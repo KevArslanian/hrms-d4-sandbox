@@ -47,7 +47,7 @@ export const competency = {
   "Requirement vs capability": { id: "Requirement vs kemampuan" },
   "Difference = level dimiliki − level dibutuhkan. Negatif dengan bukti berarti {gap}; level atau bukti yang belum ada berarti {insufficient}. Gap tertutup hanya bila penilaian baru menunjukkan level sudah memenuhi; requirement atau training yang Completed tidak menutupnya sendiri.": {
     en: "Difference = actual level − required level. Negative with evidence means {gap}; a missing level or evidence means {insufficient}. A gap closes only when a new assessment shows the level is met; a Completed requirement or training does not close it by itself.",
-    id: "Selisih = level dimiliki − level dibutuhkan. Negatif dengan bukti berarti {gap}; level atau bukti yang belum ada berarti {insufficient}. Gap tertutup hanya bila penilaian baru menunjukkan level sudah memenuhi; requirement atau training yang Completed tidak menutupnya sendiri.",
+    id: "Selisih = level dimiliki − level dibutuhkan. Negatif dengan bukti berarti {gap}; level atau bukti yang belum ada berarti {insufficient}. Gap tertutup hanya bila penilaian baru menunjukkan level sudah memenuhi; requirement atau training yang berstatus Selesai tidak menutupnya sendiri.",
   },
   "Required": { id: "Dibutuhkan" },
   "Difference": { id: "Selisih" },
@@ -69,7 +69,7 @@ export const competency = {
   "current position": { id: "posisi saat ini" },
   // rows.ts: findingLogic
   "Level belum tercatat, jadi belum bisa dibandingkan dengan minimal {required}.": { en: "No level recorded yet, so it cannot be compared with the minimum of {required}." },
-  "Level {actual} belum punya bukti, jadi belum disimpulkan Gap atau Met.": { en: "Level {actual} has no evidence yet, so it is not concluded as Gap or Met." },
+  "Level {actual} belum punya bukti, jadi belum disimpulkan Gap atau Met.": { en: "Level {actual} has no evidence yet, so it is not concluded as Gap or Met.", id: "Level {actual} belum punya bukti, jadi belum disimpulkan Gap atau Terpenuhi." },
   "Level {actual} di bawah minimal {required}: kurang {short} level.": { en: "Level {actual} is below the minimum of {required}: {short} level short." },
   "Level {actual} memenuhi minimal {required}.": { en: "Level {actual} meets the minimum of {required}." },
   // Dashboard alert landing (29 Nov 2026)

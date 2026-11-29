@@ -50,6 +50,7 @@ export const performance = {
   "Total = Σ (bobot × skor).": { en: "Total = Σ (weight × score)." },
   "Di bawah {under} Under Performance, {under}–{high} Average Performance, di atas {high} High Performance.": {
     en: "Below {under} Under Performance, {under}–{high} Average Performance, above {high} High Performance.",
+    id: "Di bawah {under} Kinerja Rendah, {under}–{high} Kinerja Rata-rata, di atas {high} Kinerja Tinggi.",
   },
   "Skala 1–5 (V3.1/V5.1) tidak punya kategori performa; kategori berlaku untuk scorecard 1–100 mulai V6.": {
     en: "The 1–5 scale (V3.1/V5.1) has no performance category; categories apply to 1–100 scorecards from V6.",
@@ -108,7 +109,7 @@ export const performance = {
   },
   "Actual diisi skor 1–100 dengan target {target}. Di bawah {under} = Under Performance, {under}–{high} = Average Performance, di atas {high} = High Performance. Skor terbobot = bobot × Actual; total = jumlah skor terbobot. Catatan realisasi ditulis di Comment.": {
     en: "Actual takes a score of 1–100 with target {target}. Below {under} = Under Performance, {under}–{high} = Average Performance, above {high} = High Performance. Weighted score = weight × Actual; total = sum of the weighted scores. Realisation notes go in Comment.",
-    id: "Aktual diisi skor 1–100 dengan target {target}. Di bawah {under} = Under Performance, {under}–{high} = Average Performance, di atas {high} = High Performance. Skor terbobot = bobot × Aktual; total = jumlah skor terbobot. Catatan realisasi ditulis di Komentar.",
+    id: "Aktual diisi skor 1–100 dengan target {target}. Di bawah {under} = Kinerja Rendah, {under}–{high} = Kinerja Rata-rata, di atas {high} = Kinerja Tinggi. Skor terbobot = bobot × Aktual; total = jumlah skor terbobot. Catatan realisasi ditulis di Komentar.",
   },
   "Kekuatan, hal yang perlu diperbaiki, dan rekomendasi pelatihan. Bisa menjadi dasar Development Requirement.": {
     en: "Strengths, points to improve and training recommendations. Can be the basis of a Development Requirement.",

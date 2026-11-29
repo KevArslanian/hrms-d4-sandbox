@@ -51,6 +51,12 @@ describe("D4 language dictionary", () => {
     expect(["Completed", "In Progress", "Planned", "Not Passed", "Met", "Insufficient Data"].map((word) => id(word))).toEqual(["Selesai", "Berjalan", "Direncanakan", "Tidak Lulus", "Terpenuhi", "Data Belum Cukup"]);
     // Daily KPI team badges, passed to StatusBadge as values rather than t() literals (29 Nov 2026).
     expect(["No entries", "Filled"].map((word) => id(word))).toEqual(["Belum ada entri", "Sudah diisi"]);
+    // Dashboard alert titles name a status the way its badge shows it, not in English beside "Kinerja Rendah" (29 Nov 2026).
+    expect(["Daily KPI Under Performance 3 hari", "Completed, gap masih terbuka"].map((title) => id(title))).toEqual(["Daily KPI Kinerja Rendah 3 hari", "Selesai, gap masih terbuka"]);
+    // Alert destinations: the Training notice and the scorecard legend use the badge words too (29 Nov 2026).
+    expect(id("Di bawah {under} Under Performance, {under}–{high} Average Performance, di atas {high} High Performance.", { under: 80, high: 85 })).toBe("Di bawah 80 Kinerja Rendah, 80–85 Kinerja Rata-rata, di atas 85 Kinerja Tinggi.");
+    expect(id("Kategori Under / Average / High berlaku mulai scorecard skala 1–100 (V6, Nov 2026).")).toBe("Kategori Rendah / Rata-rata / Tinggi berlaku mulai scorecard skala 1–100 (V6, Nov 2026).");
+    expect(id("Hasil Not Passed wajib ditindaklanjuti HR: Retraining, atau Other follow-up (coaching, rotasi, eskalasi ke atasan) dengan catatan.")).toMatch(/^Hasil Tidak Lulus wajib/);
     expect(en("Completed")).toBe("Completed");
   });
 
