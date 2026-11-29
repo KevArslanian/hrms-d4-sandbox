@@ -11,7 +11,7 @@ import { Avatar, Button, cx, StatusBadge } from "./primitives";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle: string; actions?: ReactNode }) {
   return <header className="flex flex-wrap items-end justify-between gap-4">
-    <div className="min-w-0"><h1 data-testid="page-title" className="font-display font-semibold text-[28px] leading-9 tracking-[0.01em] text-ink uppercase">{title}</h1><p className="mt-1 max-w-3xl text-sm text-ink-2">{subtitle}</p></div>
+    <div className="min-w-0"><h1 data-testid="page-title" className="text-[28px] font-semibold leading-tight text-ink sm:text-[36px]">{title}</h1><p className="mt-1 max-w-3xl text-sm text-ink-2">{subtitle}</p></div>
     {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
   </header>;
 }
@@ -38,9 +38,15 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
   </nav>;
 }
 
-/** One Back button for every page, the detail headers and the not-found state alike (Show and Tell 27 Nov, item 7). */
-function BackLink({ href, label }: { href: string; label: string }) {
-  return <Link href={href} data-testid="btn-back" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3 text-sm font-semibold text-ink hover:border-primary-500"><ArrowLeft aria-hidden="true" className="size-4" />{label}</Link>;
+/**
+ * One Back control for every page, the detail headers and the not-found state alike (Show and Tell 27 Nov, item 7).
+ * Plain arrow without a border, like the class template; the 40 px box keeps it easy to tap on a phone. The detail
+ * header shows only the arrow (the breadcrumb beside it already names the place), the not-found state keeps its label.
+ */
+function BackLink({ href, label, iconOnly = false }: { href: string; label: string; iconOnly?: boolean }) {
+  return <Link href={href} data-testid="btn-back" aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}
+    className={cx("inline-flex h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-ink hover:bg-muted hover:text-primary-600 focus-visible:outline-2 focus-visible:outline-primary-500", iconOnly ? "w-10 justify-center" : "px-2")}>
+    <ArrowLeft aria-hidden="true" className="size-5" />{!iconOnly && label}</Link>;
 }
 
 export function DetailHeader({ crumbs, backHref, name, meta, status, actions }: {
@@ -59,7 +65,7 @@ export function DetailHeader({ crumbs, backHref, name, meta, status, actions }: 
   }
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      {backHref && <BackLink href={backHref} label={t("Back")} />}
+      {backHref && <BackLink href={backHref} label={t("Back")} iconOnly />}
       <Breadcrumb items={crumbs} />
     </div>
     <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">

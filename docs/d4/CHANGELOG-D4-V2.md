@@ -684,3 +684,13 @@ PO mengizinkan migrasi `20261120120000` dan `20261124150000`. Sampai migrasi itu
 - **Butir 12, tombol Logout.** Tingginya kini 44 px, ukuran target sentuh yang dianjurkan, dan tombol berwarna merah penuh saat ditekan, karena ponsel tidak punya efek hover. Bentuknya tetap mengikuti design system kelas (tombol garis merah, frame "Standar Button").
 - **Belum dikerjakan:** dialog Review changes (R2/K2) masih menunggu keputusan PO.
 - **Bukti:** `tsc --noEmit`, `vitest run` (39 file, 693 test), dan eslint lulus. Semua butir dicek di pratinjau lokal (data contoh, peran HR, 1024 px). Situs live belum dicek karena perubahan ini belum di-merge.
+
+## Penyeragaman tampilan dengan template kelas · 29 Nov 2026
+
+Acuan kami adalah frame "HRMS D - Applicant" (PISD 3127:570) beserta pemilih bahasa (6401:685) dan tombol Logout (3127:884) di file Figma kelas.
+
+- **Judul halaman:** judul kini memakai Inter Semi Bold 36 px tanpa huruf kapital, sesuai "Heading 1" template. Di layar di bawah 640 px ukurannya 28 px supaya judul panjang seperti "Development Requirement" tidak terpotong.
+- **Toggle EN/ID:** toggle kini memakai jalur abu-abu `#eef2f6` dan bahasa terpilih berada di pil putih dengan teks biru `#1d4ed8`. Bahasa yang tidak dipilih memakai `ink-2`, bukan `#64748b` dari template, karena warna template hanya mencapai kontras 4,2:1. Di ponsel pil dibuat lebih sempit sehingga lebarnya sama dengan toggle sebelumnya.
+- **Tombol Kembali:** tombol kini berupa panah polos tanpa bingkai dengan area tekan 40 × 40 px, dan teks "Kembali" tetap dibacakan pembaca layar. Halaman "tidak ditemukan" tetap menampilkan teks tujuan di samping panah.
+- **Teks Logout:** warna teks kini `#d9364f` seperti template. Warna ini hanya mencapai kontras 3,4:1 di sidebar navy, sehingga hurufnya kami tebalkan menjadi 700 agar terhitung teks besar menurut WCAG, yang batasnya 3:1.
+- **Tidak diubah:** label login tetap "Email" karena kolomnya memang meminta alamat email. Squad CRM dan MID juga memakai "Email", sedangkan D2 dan D3 memakai "Username".
