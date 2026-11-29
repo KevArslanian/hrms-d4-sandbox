@@ -17,7 +17,7 @@ import { LineComment, targetLabel, weighted } from "../kpi/KpiFormModal";
 import type { DailyCompilation } from "../../../kpi/daily";
 import { HIGH_ABOVE, performanceBand, scaleMaxOf, scoreText, UNDER_BELOW } from "../../../kpi/scale";
 import { averageScores, BANDS, COMPETENCY_ORDER, competencySlices, dashboardAlerts, defaultPeriod, employeeHistory, gapRanking, matchesDashboardFilters, openNeedCount, performanceSlices, profilePeriod, reviewCounts, trainingsInProgress, validScorecard, withoutKpiRole, type AssignTarget, type DashboardAlert, type Slice } from "./summary";
-import { DASHBOARD_TABLE_ID, SummaryTiles, type SummaryRow } from "./SummaryTiles";
+import { SummaryTiles, type SummaryRow } from "./SummaryTiles";
 import { DevelopmentFormModal } from "../development/DevelopmentModals";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { useUrlFilters } from "./url-filters";
@@ -100,8 +100,6 @@ function PeopleDashboard() {
       </div>
       <AlertsCard snapshot={snapshot} rows={rows} period={shown} />
     </>}
-    {/* The Employees tile jumps here; the margin keeps the table header clear of the sticky top bar. */}
-    <div id={DASHBOARD_TABLE_ID} tabIndex={-1} className="scroll-mt-20 outline-none">
     <DataTable<Row> rows={rows} noun="employees" rowKey={(row) => row.employee.id}
       emptyTitle={t("Tidak ada pegawai yang cocok")} emptyText={snapshot.role === "EMPLOYEE" ? t("Ubah kata kunci atau periode, lalu coba lagi.") : t("Ubah kata kunci, filter, atau periode, lalu coba lagi.")}
       columns={[
@@ -121,7 +119,6 @@ function PeopleDashboard() {
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: profileHref(row) },
         { label: t("View Performance Review"), testId: "view-penilaian", icon: <Target />, href: row.scorecard ? `/performance/scorecard/${row.scorecard.id}` : `/performance/history/${row.employee.id}` },
       ]} />} />
-    </div>
   </>;
 }
 

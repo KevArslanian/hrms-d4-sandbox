@@ -711,3 +711,9 @@ Keputusan ini mengganti alur koreksi Daily KPI yang berlaku sejak 17 November da
 - **API dan fixture:** `POST /api/d4/kpi-daily` menolak tanggal yang sudah terisi dengan 409, dan fixture pratinjau menolak hal yang sama.
 - **Database:** migrasi `20261129120000_d4_kpi_daily_no_correction.sql` menambahkan trigger yang menolak baris kedua untuk pegawai dan tanggal yang sama, termasuk insert langsung lewat Supabase REST. Unique index tidak dapat dipakai karena 9 hari di data live sudah memiliki baris koreksi lama. Migrasi ini belum diterapkan karena memerlukan izin PO.
 - **Data lama:** baris koreksi yang dibuat sebelum keputusan ini tidak dihapus. Hari tersebut tetap dihitung dari entri terbarunya, dan History tetap menampilkan riwayat koreksinya.
+
+## Tile Pegawai sebagai pop-up dan field tanggal sebagai teks · 29 Nov 2026
+
+- **Tile Pegawai:** tile Pegawai di People Dashboard kini membuka pop-up berisi pegawai yang sesuai filter, sama seperti tiga tile lain, dan tidak lagi melompat ke tabel di bawahnya. Sebelumnya pengguna harus menggulir bolak-balik antara tile dan tabel. Setiap baris di pop-up menampilkan nama, ID, posisi, Total KPI, status kompetensi, dan tautan "Lihat Detail" ke profil pegawai. Panah ke bawah `summary-total-jump` diganti panah ke kanan seperti tile lain.
+- **Field yang tidak bisa diubah:** nilai `ReadOnlyField` (misalnya Tanggal evaluasi, Penilai, Posisi) kini tampil sebagai teks biasa tanpa kotak abu-abu. Pada Show and Tell 27 November, penguji menilai kotak itu terlihat seperti input yang dinonaktifkan dan mengundang orang untuk mengaktifkannya lewat Inspect. Field tersebut sebenarnya sudah berupa teks sejak 24 November, dan server menentukan tanggal evaluasinya sendiri.
+- **Data yang dikirim:** form Performance Review dan Finalize from Daily KPI tidak lagi mengirim tanggal evaluasi dan nama penilai ke API, karena server selalu memakai tanggal hari ini (WIB) dan akun yang sedang masuk.
