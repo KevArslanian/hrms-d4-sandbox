@@ -694,3 +694,9 @@ Acuan kami adalah frame "HRMS D - Applicant" (PISD 3127:570) beserta pemilih bah
 - **Tombol Kembali:** tombol kini berupa panah polos tanpa bingkai dengan area tekan 40 × 40 px, dan teks "Kembali" tetap dibacakan pembaca layar. Halaman "tidak ditemukan" tetap menampilkan teks tujuan di samping panah.
 - **Teks Logout:** warna teks kini `#d9364f` seperti template. Warna ini hanya mencapai kontras 3,4:1 di sidebar navy, sehingga hurufnya kami tebalkan menjadi 700 agar terhitung teks besar menurut WCAG, yang batasnya 3:1.
 - **Tidak diubah:** label login tetap "Email" karena kolomnya memang meminta alamat email. Squad CRM dan MID juga memakai "Email", sedangkan D2 dan D3 memakai "Username".
+
+## Judul header satu baris di ponsel · 29 Nov 2026
+
+- **Masalah:** di layar 375 px, judul "ANDIMA HRMS" di header turun ke dua baris, padahal template kelas (PISD 3127:570) selalu menuliskannya dalam satu baris. Ruang yang tersisa di samping ikon menu, toggle bahasa, lonceng, garis pemisah, dan avatar kurang sekitar 6 px.
+- **Perbaikan:** judul kini tidak boleh terpotong ke baris kedua. Garis pemisah sebelum avatar disembunyikan di bawah 640 px karena jarak antarikon sudah cukup memisahkan avatar. Di layar di bawah 360 px, header hanya menampilkan "HRMS", karena ruang yang tersisa sekitar 57 px tidak cukup untuk "ANDIMA HRMS" yang membutuhkan sekitar 106 px. Logo ANDIMA tetap tampil di menu samping.
+- **Pengecekan:** judul tampil satu baris tanpa geser horizontal pada lebar 320 px ("HRMS") dan 375 px ("ANDIMA HRMS"). Pada 1280 px, header tetap menampilkan kedua garis pemisah dan breadcrumb.

@@ -284,14 +284,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="-ml-2 rounded-lg p-2 hover:bg-muted sm:-ml-2" onClick={toggleMenu}>
           <span className="flex size-6 items-center justify-center rounded-[5px] bg-[#3b6ff5] text-white"><Menu aria-hidden="true" className="size-[18px]" strokeWidth={2.5} /></span>
         </button>
-        <strong className="font-display text-base font-semibold text-ink">ANDIMA HRMS</strong>
+        {/* Always one line, as in the class template. Below 360 px there is room only for "HRMS" (the drawer still shows ANDIMA). */}
+        <strong data-testid="header-title" className="whitespace-nowrap font-display text-base font-semibold text-ink"><span className="max-[359px]:hidden">ANDIMA </span>HRMS</strong>
         <span aria-hidden="true" className="hidden h-5 w-px bg-[#d9e2fc] sm:block" />
         <p data-testid="header-breadcrumb" className="hidden flex-1 truncate text-xs text-ink-2 sm:block">HRMS / {section}</p>
         <span className="flex-1 sm:hidden" />
         {mode === "fixture" && <span className="hidden rounded-full bg-warning-bg px-2.5 py-1 text-[11px] font-semibold text-warning md:inline">{t("Pratinjau · data contoh")}</span>}
         <LanguageToggle />
         <NotificationBell />
-        <span aria-hidden="true" className="h-8 w-px bg-line" />
+        {/* On a phone the gap already separates the avatar; the line would cost the title its last 9 px at 375 px. */}
+        <span aria-hidden="true" className="hidden h-8 w-px bg-line sm:block" />
         {/* The avatar opens the account profile, where everyone changes their own password (mas Bram, 25 Nov 2026). */}
         <Link href="/profile" data-testid="header-profile-link" aria-label={t("My Profile")} className="-mr-2 flex items-center gap-2.5 rounded-lg px-2 py-1 transition-colors hover:bg-muted">
           <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-avatar-me-bg text-xs font-semibold text-avatar-me">{name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("")}</span>
