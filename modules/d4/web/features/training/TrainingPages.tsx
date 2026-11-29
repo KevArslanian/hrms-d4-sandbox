@@ -190,7 +190,7 @@ export function TrainingDetailPage({ trainingId }: { trainingId: string }) {
             data-testid={`btn-record-${pending === "result" ? "result" : pending === "follow-up" ? "follow-up" : "reassessment"}`}>{pending === "result" ? t("Record Result") : pending === "follow-up" ? t("Record Follow-up") : t("Record Reassessment")}</Button></div>}
         </Card>}
         {notPassed && followUp && <Card title={t("Follow-up")} testId="training-follow-up">
-          <p className="text-sm text-ink"><span data-testid="follow-up-value" className="font-semibold">{followUp.followUp}</span> · {formatDate(followUp.createdAt, language)} · {followUp.actor}</p>
+          <p className="text-sm text-ink"><span data-testid="follow-up-value" className="font-semibold">{followUp.followUp && t(followUp.followUp)}</span> · {formatDate(followUp.createdAt, language)} · {followUp.actor}</p>
           {followUp.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink-2">{followUp.notes}</p>}
           {retrainings.map((item) => <div key={item.trainingId} data-testid={`retraining-${item.trainingId}`} className="mt-3"><SourceChip label="Retraining" reference={`${item.activity} · ${t(statusLabel(item.status))}`} href={`/training/${item.trainingId}`} /></div>)}
         </Card>}
@@ -220,7 +220,7 @@ export function TrainingHistoryPage({ trainingId }: { trainingId: string }) {
     <Card title={t("Training history")} testId="status-history">
       <Timeline empty={t("Belum ada revisi.")} entries={trainingHistory(snapshot, record.trainingId).map((item) => ({
         id: item.id, date: formatDateTime(item.createdAt, language), title: t("Revision {n}", { n: item.revision }), status: item.status, actor: item.actor,
-        body: [item.result && t("Result: {result}", { result: item.result }), item.followUp && t("Follow-up: {followUp}", { followUp: item.followUp }), item.notes].filter(Boolean).join(" · ") || undefined,
+        body: [item.result && t("Result: {result}", { result: t(item.result) }), item.followUp && t("Follow-up: {followUp}", { followUp: t(item.followUp) }), item.notes].filter(Boolean).join(" · ") || undefined,
       }))} />
     </Card>
   </>;

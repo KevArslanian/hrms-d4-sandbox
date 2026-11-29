@@ -60,6 +60,18 @@ describe("D4 language dictionary", () => {
     expect(en("Completed")).toBe("Completed");
   });
 
+  // User (30 Nov 2026): Indonesian sentences on Training and Development still named statuses and the Update Progress
+  // decisions in English, while the badges and radio options beside them were Indonesian.
+  it("keeps English status and decision words out of Indonesian texts", () => {
+    const english = /\b(Completed|In Progress|Planned|Cancelled|Passed|Not Passed|Met|Meets requirement|Retraining|Other follow-up|Decide later|Gap closed|Gap still open|[Rr]eassessment)\b/;
+    const mixed = Object.entries(DICTIONARY).map(([key, entry]) => (entry.id ?? key).replace(/\{\w+\}/g, "")).filter((text) => english.test(text));
+    expect(mixed).toEqual([]);
+    const id = translator("id");
+    expect(["Gap closed: Meets requirement", "Gap still open: Retraining", "Decide later", "Other follow-up"].map((label) => id(label)))
+      .toEqual(["Gap tertutup: Memenuhi requirement", "Gap masih terbuka: Training ulang", "Putuskan nanti", "Tindak lanjut lain"]);
+    expect(translator("en")("Other follow-up")).toBe("Other follow-up");
+  });
+
   it("uses the English singular for a count of one", () => {
     const en = translator("en");
     expect(en("{count} pegawai belum punya kategori.", { count: 1 })).toBe("1 employee has no category yet.");

@@ -104,7 +104,7 @@ export const dashboard = {
   "development requirement Completed atau training Passed, tetapi belum ada penilaian kompetensi baru yang menunjukkan level terpenuhi.": { id: "development requirement berstatus Selesai atau training dengan hasil Lulus, tetapi belum ada penilaian kompetensi baru yang menunjukkan level terpenuhi.", en: "development requirements Completed or training Passed, but no newer competency assessment shows the level met.", enOne: "development requirement Completed or training Passed, but no newer competency assessment shows the level met." },
   "Awaiting follow-up": { id: "Menunggu tindak lanjut" },
   "development requirement dengan training terakhir Not Passed dan belum ada tindak lanjut.": { id: "development requirement dengan hasil training terakhir Tidak Lulus dan belum ada tindak lanjut.", en: "development requirements whose latest training is Not Passed, with no follow-up yet.", enOne: "development requirement whose latest training is Not Passed, with no follow-up yet." },
-  "Catat Retraining atau Other follow-up di detail training.": { en: "Record Retraining or Other follow-up in the training detail." },
+  "Catat Retraining atau Other follow-up di detail training.": { en: "Record Retraining or Other follow-up in the training detail.", id: "Catat Training ulang atau Tindak lanjut lain di detail training." },
   "Gap tanpa development requirement": { en: "Gap without development requirement" },
   "gap kompetensi belum dibuatkan development requirement.": { en: "competency gaps have no development requirement yet.", enOne: "competency gap has no development requirement yet." },
   "Belum punya training": { en: "No training yet" },
