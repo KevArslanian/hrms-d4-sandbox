@@ -115,11 +115,13 @@ function Sidebar({ onNavigate, onClose }: { onNavigate: () => void; onClose: () 
     {/* On a phone the header badge is hidden, so the sidebar is where the preview says it shows sample data. */}
     {mode === "fixture" && <p className="mt-4 rounded-lg border border-[#d9e2fc]/20 px-3 py-1.5 text-center text-[11px] text-[#d9e2fc]/80">{t("Mode pratinjau · data contoh")}</p>}
     {/* Shown in the preview as well, where it ends the preview sign-in (preview-session.ts) without contacting a server.
-        The text is a lighter shade of the #d9364f border, which reaches only 3.4:1 on the dark sidebar; this one clears 4.5:1.
+        The text is the template's #d9364f (class template 3127:884). On the dark sidebar it reaches only 3.4:1, so it is drawn
+        bold: 20 px bold counts as large text, where WCAG asks 3:1. The template's semibold would need 4.5:1.
         Hover fills the button with the border red: the 10% tint it had read as no feedback at all (Gebi, 24 Nov 2026). The
-        design system shows no hover for Logout; white on #d9364f is 4.57:1. */}
+        design system shows no hover for Logout; white on #d9364f is 4.57:1. A phone has no hover (27 Nov, item 12), so the
+        button is 44 px tall, the touch target size, and fills red while pressed. */}
     <button type="button" data-testid="btn-logout" onClick={() => void signOut()} disabled={signingOut} aria-live="polite"
-      className="mt-4 h-10 w-full rounded-[20px] border-[3px] border-[#d9364f] font-display text-xl font-semibold text-[#e3697b] transition-colors hover:bg-[#d9364f] hover:text-white focus-visible:bg-[#d9364f] focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:bg-[#d9364f] disabled:text-white">
+      className="mt-4 h-11 w-full rounded-[20px] border-[3px] border-[#d9364f] font-display text-xl font-bold text-[#d9364f] transition-colors hover:bg-[#d9364f] hover:text-white active:bg-[#d9364f] active:text-white focus-visible:bg-[#d9364f] focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:bg-[#d9364f] disabled:text-white">
       {signingOut ? t("Logging out...") : "Logout"}
     </button>
   </div>;

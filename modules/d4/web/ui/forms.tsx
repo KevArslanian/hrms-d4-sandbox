@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
-import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { localToday } from "../../shared/rules";
 import type { Language } from "../../shared/text";
@@ -528,6 +528,36 @@ export function ModalActions({ onCancel, busy, submitLabel, secondary, disabled 
   </>;
 }
 
+/**
+ * Score fields refuse a digit that would go past the scale, so with "85" in the field typing 9 did nothing and 99 needed
+ * the old number cleared first (Show and Tell 27 Nov, item 9). Focusing selects the number, so typing replaces it.
+ */
+export function selectOnFocus(event: FocusEvent<HTMLInputElement>) {
+  const input = event.currentTarget;
+  // After the click's mouseup, which would otherwise drop the selection and leave only a caret.
+  setTimeout(() => input.select(), 0);
+}
+
+/**
+ * Save sits at the bottom of a long form while this message sits at the top, so on every failed save it scrolls into
+ * view and takes focus; otherwise the user presses Save, sees nothing change, and has to scroll up to find out why.
+ */
 export function FormError({ message }: { message: string }) {
-  return message ? <p role="alert" data-testid="form-error" className="mb-5 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger">{message}</p> : null;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // A timeout, not requestAnimationFrame: frames pause in a background tab, a timeout runs after React has rendered.
+    const reveal = () => setTimeout(() => {
+      const alert = box.current?.firstElementChild as HTMLElement | null;
+      alert?.scrollIntoView({ block: "nearest" });
+      alert?.focus({ preventScroll: true });
+    }, 0);
+    if (message) reveal();
+    // The same message on a second failed save does not re-render, so the form's own submit also reveals it.
+    const form = box.current?.closest("form");
+    form?.addEventListener("submit", reveal);
+    return () => form?.removeEventListener("submit", reveal);
+  }, [message]);
+  return <div ref={box} hidden={!message}>
+    {message && <p role="alert" tabIndex={-1} data-testid="form-error" className="mb-5 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger outline-none">{message}</p>}
+  </div>;
 }
