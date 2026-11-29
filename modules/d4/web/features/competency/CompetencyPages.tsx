@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { ArrowRightLeft, Eye, FilePlus2, History, Save } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { CompetencyFinding } from "../../../competency/types";
 import type { DevelopmentNeedVersion } from "../../../development/types";
 import type { EmployeeReference } from "../../../shared/types";
@@ -18,6 +18,7 @@ import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, cx, InfoGrid, Notice, SavedNotice, statusLabel, StatusBadge } from "../../ui/primitives";
 import { AlertFocusNotice, useAlertFocus } from "../dashboard/AlertFocus";
+import { alertTitle } from "../dashboard/summary";
 import { DevelopmentFormModal } from "../development/DevelopmentModals";
 import { ReassessmentBadge } from "../development/DevelopmentPages";
 import { closingRequirement, competencyOptions, competencyRows, findingLogic, formatDifference, type CompetencyRow as Row } from "./rows";
@@ -158,6 +159,13 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
   const [devRef, setDevRef] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
   const [assessedWith, setAssessedWith] = useState("");
+  // A dashboard alert links here with the requirements it is about (29 Nov 2026): their rows are marked, and the first
+  // one's control is scrolled into view, also sideways inside the wide table.
+  const { focus } = useAlertFocus();
+  useEffect(() => {
+    const row = document.querySelector("[data-alert-row]");
+    (row?.querySelector('[data-testid="btn-create-development-requirement"]') ?? row)?.scrollIntoView({ block: "center", inline: "nearest" });
+  }, []);
   const employee = employeeById(snapshot, employeeId);
   if (!employee || !visibleEmployees(snapshot).some((item) => item.id === employeeId)) return <NotFound what={t("Employee")} backHref="/competency" backLabel={t("Back to Competency Gap")} />;
   const gap = currentGap(snapshot, employee);
@@ -180,10 +188,13 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
         <ButtonLink href={`/competency/${employee.id}/history`} icon={<History className="size-4" />} testId="view-history">{t("View History")}</ButtonLink>
         {writer && <Button icon={<ArrowRightLeft className="size-4" />} onClick={() => setChanging(true)} data-testid="btn-assess-position-change">{t("Assess Position Change")}</Button>}
       </>} />
-    <Notice>{!assessed && <><Bold text={t("Status keseluruhan tetap {status} sampai penilaian untuk posisi aktif disimpan; Development Requirement dari gap baru bisa dibuat setelah itu.")} words={{ status: "Not Evaluated" }} /> </>}<Bold text={t("Bukti yang belum ada pada perbandingan persyaratan ditandai {status}, bukan otomatis Gap. Gap tidak pernah otomatis menetapkan training, promosi, atau sertifikasi.")} words={{ status: "Insufficient Data" }} /></Notice>
+    <Notice>{!assessed && <><Bold text={t("Status keseluruhan tetap {status} sampai penilaian untuk posisi aktif disimpan; Development Requirement dari gap baru bisa dibuat setelah itu.")} words={{ status: t("Not Evaluated") }} /> </>}<Bold text={t("Bukti yang belum ada pada perbandingan persyaratan ditandai {status}, bukan otomatis Gap. Gap tidak pernah otomatis menetapkan training, promosi, atau sertifikasi.")} words={{ status: t("Insufficient Data") }} /></Notice>
+    {focus && <div data-testid="alert-focus"><Notice tone="warning">{focus.key === "completed-gap-open"
+      ? t("Baris bertanda berasal dari alert \"{alert}\": requirement atau training-nya sudah selesai, tetapi gap baru tertutup setelah penilaian baru disimpan. Klik {button} di bawah tabel; gap tertutup bila level pada penilaian itu sudah memenuhi.", { alert: alertTitle(focus.key, t), button: t("Save Assessment") })
+      : t("Baris bertanda berasal dari alert \"{alert}\": gap itu belum punya development requirement. Buat dengan tombol {button} di baris tersebut.", { alert: alertTitle(focus.key, t), button: t("Create Development Requirement") })}</Notice></div>}
     <Card title={t("Requirement vs capability")} testId="requirement-vs-capability" padded={false}>
       {/* Q15: the rule behind each row, so the table shows the logic and not only the data. */}
-      <p data-testid="gap-logic" className="px-6 pb-4 text-xs leading-5 text-ink-3"><Bold text={t("Difference = level dimiliki − level dibutuhkan. Negatif dengan bukti berarti {gap}; level atau bukti yang belum ada berarti {insufficient}. Gap tertutup hanya bila penilaian baru menunjukkan level sudah memenuhi; requirement atau training yang Completed tidak menutupnya sendiri.")} words={{ gap: "Gap", insufficient: "Insufficient Data" }} /></p>
+      <p data-testid="gap-logic" className="px-6 pb-4 text-xs leading-5 text-ink-3"><Bold text={t("Difference = level dimiliki − level dibutuhkan. Negatif dengan bukti berarti {gap}; level atau bukti yang belum ada berarti {insufficient}. Gap tertutup hanya bila penilaian baru menunjukkan level sudah memenuhi; requirement atau training yang Completed tidak menutupnya sendiri.")} words={{ gap: "Gap", insufficient: t("Insufficient Data") }} /></p>
       <div className="overflow-x-auto">
         <table data-testid="competency-gap-table" className="w-full text-left text-sm max-md:block md:min-w-[980px]">
           <thead className="bg-app text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-3 max-md:hidden"><tr><th className="px-5 py-2.5">{t("Competency")}</th><th className="px-5 py-2.5">{t("Required")}</th><th className="px-5 py-2.5">{t("Actual")}</th><th className="px-5 py-2.5">{t("Difference")}</th><th className="px-5 py-2.5">{t("Evidence")}</th><th className="px-5 py-2.5">{t("Status")}</th><th className="px-5 py-2.5">Development requirement</th></tr></thead>
@@ -192,8 +203,10 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
             const linked = closingRequirement(needs, employee.id, finding.requirementId);
             const open = linked && linked.status !== "Completed";
             const logic = findingLogic(finding, t);
-            return <tr key={finding.requirementId} data-testid={`gap-${finding.requirementId}`} className="border-t border-line align-top max-md:grid max-md:grid-cols-3 max-md:gap-3 max-md:p-5">
-              <td data-label={t("Competency")} className={cx("px-5 py-3 font-semibold max-md:col-span-3", stacked)}>{finding.competencyName}</td>
+            const marked = Boolean(focus?.ids.has(finding.requirementId));
+            return <tr key={finding.requirementId} data-testid={`gap-${finding.requirementId}`} data-alert-row={marked || undefined} className={cx("border-t border-line align-top max-md:grid max-md:grid-cols-3 max-md:gap-3 max-md:p-5", marked && "bg-warning-bg")}>
+              <td data-label={t("Competency")} className={cx("px-5 py-3 font-semibold max-md:col-span-3", stacked)}>{finding.competencyName}
+                {marked && focus && <span data-testid="alert-row-label" className="mt-1 block text-xs font-semibold text-warning">{alertTitle(focus.key, t)}</span>}</td>
               <td data-label={t("Required")} className={cx("whitespace-nowrap px-5 py-3 tabular-nums", stacked)}>Level {finding.requiredLevel}</td>
               <td data-label={t("Actual")} className={cx("whitespace-nowrap px-5 py-3 tabular-nums", stacked)}>{finding.actualLevel === null ? "—" : `Level ${finding.actualLevel}`}</td>
               <td data-testid="gap-difference" data-label={t("Difference")} className={cx("px-5 py-3 tabular-nums", stacked, logic.difference !== null && logic.difference < 0 && "font-semibold text-danger")}>{formatDifference(logic.difference)}</td>

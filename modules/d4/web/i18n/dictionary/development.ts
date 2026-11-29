@@ -34,6 +34,8 @@ export const development = {
   "Retraining / Follow-up": { id: "Retraining / Tindak Lanjut" },
   "Record Reassessment": { id: "Catat Reassessment" },
   "Create Retraining": { id: "Buat Retraining" },
+  "Meets / Retraining": { id: "Memenuhi / Retraining" },
+  "Training Passed": { id: "Training Lulus" },
   "Training Completed, hasil belum dicatat": { en: "Training Completed, result not recorded yet" },
   "Closed": { id: "Ditutup" },
   "Training \"{activity}\" Completed, tetapi hasilnya belum dicatat sebagai Passed atau Not Passed. Catat hasil dan keputusannya; status requirement mengikuti.": { en: "Training \"{activity}\" is Completed, but its result is not recorded as Passed or Not Passed yet. Record the result and the decision; the requirement status follows." },

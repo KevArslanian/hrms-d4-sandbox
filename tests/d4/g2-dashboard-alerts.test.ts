@@ -17,23 +17,23 @@ const day = (employeeId: string, period: string, n: number): KpiDailyEntry => ({
 const find = (alerts: ReturnType<typeof dashboardAlerts>, key: string) => alerts.find((item) => item.key === key);
 
 describe("People Dashboard alerts (audit round 2, G2)", () => {
-  it("29 Nov 2026: an alert links to its list showing only the rows it names, and Under Performance keeps the period", () => {
-    const one = dashboardAlerts(snapshotWith(), [{ employee: first, gap: "", scorecard: under(first.id) }], null, "2026-10");
-    expect(find(one, "under-performance")?.href).toBe(`/performance?alert=under-performance&ids=${first.id}&period=2026-10`);
-    const two = dashboardAlerts(snapshotWith(), [first, second].map((employee): DashboardRow => ({ employee, gap: "", scorecard: under(employee.id) })), null, "2026-10");
-    expect(find(two, "under-performance")?.href).toBe(`/performance?alert=under-performance&ids=${encodeURIComponent(`${first.id},${second.id}`)}&period=2026-10`);
-    expect(find(two, "under-performance")?.targets).toEqual([{ name: first.fullName, id: first.id }, { name: second.fullName, id: second.id }]);
+  it("29 Nov 2026: each person of an alert has the page of their own record, and Under Performance assigns from its scorecard", () => {
+    const two = dashboardAlerts(snapshotWith(), [first, second].map((employee): DashboardRow => ({ employee, gap: "", scorecard: under(employee.id) })), "2026-10");
+    const alert = find(two, "under-performance")!;
+    expect(alert.kind).toBe("assign");
+    expect(alert.targets.map((target) => target.href)).toEqual([first, second].map((employee) => `/performance/scorecard/${under(employee.id).id}`));
+    expect(alert.targets.map((target) => target.scorecardId)).toEqual([first, second].map((employee) => under(employee.id).id));
   });
 
   it("K3: Under Performance names the period shown; the Daily KPI alerts name the running month", () => {
-    const alerts = dashboardAlerts(snapshotWith(), [{ employee: first, gap: "", scorecard: under(first.id) }], null, "2026-10", "2026-11");
+    const alerts = dashboardAlerts(snapshotWith(), [{ employee: first, gap: "", scorecard: under(first.id) }], "2026-10", "2026-11");
     expect(find(alerts, "under-performance")?.detail).toContain("Oct 2026");
     const below = [1, 2, 3].map((n) => ({ ...day(first.id, "2026-11", n), overallScore: 70 }));
-    expect(find(dashboardAlerts(snapshotWith(below), [{ employee: first, gap: "" }], null, "2026-10", "2026-11"), "daily-under")?.detail).toContain("Nov 2026");
+    expect(find(dashboardAlerts(snapshotWith(below), [{ employee: first, gap: "" }], "2026-10", "2026-11"), "daily-under")?.detail).toContain("Nov 2026");
   });
 
   it("K9: the follow-up instruction is a separate sentence the page shows to writers only", () => {
-    const alert = find(dashboardAlerts(snapshotWith(), [{ employee: first, gap: "", scorecard: under(first.id) }], null, "2026-10"), "under-performance")!;
+    const alert = find(dashboardAlerts(snapshotWith(), [{ employee: first, gap: "", scorecard: under(first.id) }], "2026-10"), "under-performance")!;
     expect(alert.detail).not.toMatch(/Assign training|HR menindaklanjuti/);
     expect(alert.action).toMatch(/Assign training/);
   });
@@ -42,12 +42,13 @@ describe("People Dashboard alerts (audit round 2, G2)", () => {
     const snapshot = snapshotWith([day(first.id, "2026-11", 3), day(first.id, "2026-11", 4), day(first.id, "2026-12", 1)]);
     expect(unfinalizedPeriods(snapshot, first.id, "2026-11")).toEqual([]);
     expect(unfinalizedPeriods(snapshot, first.id, "2026-12")).toEqual(["2026-11"]);
-    const alert = find(dashboardAlerts(snapshot, [{ employee: first, gap: "" }], null, "2026-12", "2026-12"), "daily-not-finalized");
+    const alert = find(dashboardAlerts(snapshot, [{ employee: first, gap: "" }], "2026-12", "2026-12"), "daily-not-finalized");
     expect(alert?.people).toEqual([first.fullName]);
-    expect(alert?.href).toBe(`/performance?alert=daily-not-finalized&ids=${first.id}&period=2026-11`);
+    expect(alert?.kind).toBe("finalize");
+    expect(alert?.targets).toEqual([{ name: first.fullName, employeeId: first.id, href: `/daily-kpi/${first.id}?period=2026-11`, period: "2026-11" }]);
     // Finalized: the period has a scorecard, so nothing is left to do.
     const finalized = snapshotWith(snapshot.kpiDaily, [{ ...under(first.id), period: "2026-11" }]);
-    expect(find(dashboardAlerts(finalized, [{ employee: first, gap: "" }], null, "2026-12", "2026-12"), "daily-not-finalized")).toBeUndefined();
+    expect(find(dashboardAlerts(finalized, [{ employee: first, gap: "" }], "2026-12", "2026-12"), "daily-not-finalized")).toBeUndefined();
   });
 });
 

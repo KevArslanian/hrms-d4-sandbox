@@ -24,7 +24,10 @@ export const training = {
   "Hasil belum dicatat.": { en: "Result not recorded yet." },
   "Training ini Completed tanpa hasil Passed atau Not Passed. Catat hasil dan keputusannya lewat Update Progress.": { en: "This training is Completed without a Passed or Not Passed result. Record the result and the decision with Update Progress.", id: "Training ini Completed tanpa hasil Passed atau Not Passed. Catat hasil dan keputusannya lewat Perbarui Progres." },
   "Awaiting follow-up.": { id: "Menunggu tindak lanjut." },
-  "Hasil Not Passed wajib ditindaklanjuti HR: Retraining, atau Other follow-up (coaching, rotasi, eskalasi ke atasan) dengan catatan.": { en: "HR must follow up a Not Passed result: Retraining, or Other follow-up (coaching, rotation, escalation to the manager) with notes." },
+  "Hasil Not Passed wajib ditindaklanjuti HR: Retraining, atau Other follow-up (coaching, rotasi, eskalasi ke atasan) dengan catatan.": {
+    en: "HR must follow up a Not Passed result: Retraining, or Other follow-up (coaching, rotation, escalation to the manager) with notes.",
+    id: "Hasil Tidak Lulus wajib ditindaklanjuti HR: Retraining, atau Other follow-up (coaching, rotasi, eskalasi ke atasan) dengan catatan.",
+  },
   "Training Passed. Catat hasil reassessment: Meets requirement bila level kompetensinya sudah memenuhi, atau Retraining bila penilaian ulang di Competency Gap sesudah training masih menunjukkan gap.": { en: "Training Passed. Record the reassessment: Meets requirement if the competency level now meets it, or Retraining if the reassessment in Competency Gap after the training still shows a gap." },
   "Record Follow-up": { id: "Catat Tindak Lanjut" },
   "Follow-up": { id: "Tindak lanjut" },

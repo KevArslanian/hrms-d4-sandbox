@@ -66,7 +66,7 @@ function StepButton({ step, row, onDecide, onCreate }: { step: NeedStep; row?: b
       : step.decision === "follow-up"
       ? { label: t("Retraining / Follow-up"), testId: "record-follow-up", icon: ListChecks, onClick: () => onDecide(step.training.trainingId) }
       // In the narrow list column the two choices themselves fit; "Reassessment" alone would widen it past 1024 px.
-      : { label: row ? "Meets / Retraining" : t("Record Reassessment"), testId: "record-reassessment", icon: Scale, onClick: () => onDecide(step.training.trainingId) }
+      : { label: row ? t("Meets / Retraining") : t("Record Reassessment"), testId: "record-reassessment", icon: Scale, onClick: () => onDecide(step.training.trainingId) }
     : step.kind === "create" ? { label: step.retraining ? t("Create Retraining") : t("Create Training"), testId: "next-create-training", icon: GraduationCap, onClick: onCreate } : null;
   if (!action) return null;
   const Icon = action.icon;
@@ -85,7 +85,7 @@ function NextStepCell({ snapshot, need, writer, ...handlers }: { snapshot: Snaps
   const { t } = useLanguage();
   const step = nextStep(snapshot, need);
   if (step.kind === "decide") return <div className="space-y-1.5">
-    <span className="block text-xs text-ink-2">{step.decision === "result" ? t("Training Completed, hasil belum dicatat") : `Training ${step.decision === "follow-up" ? "Not Passed" : "Passed"}`}</span>
+    <span className="block text-xs text-ink-2">{step.decision === "result" ? t("Training Completed, hasil belum dicatat") : step.decision === "follow-up" ? t("Training Not Passed") : t("Training Passed")}</span>
     {writer ? <StepButton step={step} row {...handlers} /> : <span className="block text-xs text-ink-3">{t("Menunggu keputusan HR")}</span>}
   </div>;
   // Two lines rather than a chip, so the training name is not cut to a few letters in this narrow column.
@@ -202,7 +202,7 @@ export function DevelopmentListPage() {
           && <span data-testid="not-in-position" className="mt-1 block text-xs text-ink-2">{t("Not in current position")}</span>}</> },
         { key: "next-step", header: t("Next step"), wrap: true, className: "max-w-[200px]", cell: (row) => <NextStepCell snapshot={snapshot} need={row} writer={canAssess(snapshot, row.employeeId)} onDecide={setProgressFor} onCreate={() => setTrainingFor(row)} /> },
         // The list is sorted by this date (interview 13 Nov 2026, 1:21:38). Below 1400 px it gives way (it is also on the
-        // detail page), so Method / PIC stays visible for the "Tanpa PIC" alert.
+        // detail page), so Method / PIC stays visible: since the "Tanpa PIC" alert left the dashboard (29 Nov 2026), this column is where a missing PIC shows.
         { key: "updated", header: t("Last updated"), secondary: true, cell: (row) => <>
           <span className="block">{formatDateTime(row.createdAt, language)}</span>
           <span data-testid="cell-updated-by" className="block text-xs text-ink-3">{row.actor}</span>

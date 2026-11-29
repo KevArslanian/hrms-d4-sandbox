@@ -7,23 +7,24 @@ import { followUpOf } from "../../../shared/rules";
 import type { D4LiveSnapshot, KpiAssessment } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { catalogFor, KPI_TARGET, type KpiCatalog } from "../../../kpi/catalog";
-import { byProgress, canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScore, formatScorecard, includesText, listScore, pendingCompilation, positionOf, scorecardsOf, thisMonth, trainingHistory, trainings, trainingsOf, visibleEmployees } from "../../data/selectors";
+import { byProgress, canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScore, formatScorecard, includesText, listScore, pendingCompilation, positionOf, scorecardsOf, trainingHistory, trainings, trainingsOf, visibleEmployees } from "../../data/selectors";
 import { DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, FormModal, PeriodFilter, SearchInput, SelectFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
-import { Button, Card, cx, Notice, SavedNotice, slug, statusLabel, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, Card, Notice, SavedNotice, slug, statusLabel, StatusBadge } from "../../ui/primitives";
 import { LineComment, targetLabel, weighted } from "../kpi/KpiFormModal";
 import type { DailyCompilation } from "../../../kpi/daily";
 import { HIGH_ABOVE, performanceBand, scaleMaxOf, scoreText, UNDER_BELOW } from "../../../kpi/scale";
-import { averageScores, BANDS, COMPETENCY_ORDER, competencySlices, dashboardAlerts, defaultPeriod, employeeHistory, gapRanking, matchesDashboardFilters, openNeedCount, performanceSlices, profilePeriod, reviewCounts, trainingsInProgress, validScorecard, withoutKpiRole, type AssignTarget, type DashboardAlert, type Slice } from "./summary";
+import { averageScores, BANDS, COMPETENCY_ORDER, competencySlices, dashboardAlerts, defaultPeriod, employeeHistory, gapRanking, matchesDashboardFilters, needsWithoutTrainingOf, openNeedCount, performanceSlices, profilePeriod, reviewCounts, trainingsInProgress, validScorecard, withoutKpiRole, type AlertTarget, type DashboardAlert, type Slice } from "./summary";
 import { SummaryTiles, type SummaryRow } from "./SummaryTiles";
 import { DevelopmentFormModal } from "../development/DevelopmentModals";
+import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { useUrlFilters } from "./url-filters";
 
 /** `notPassed`: the latest training is Completed but Not Passed, "awaiting" until HR records a follow-up (K2). */
-type Row = SummaryRow & { training?: string; notPassed?: "awaiting" | "followed" };
+type Row = SummaryRow & { openNeeds: number; training?: string; notPassed?: "awaiting" | "followed" };
 
 /** One period per employee: the selected period, else the latest started scorecard, else the latest started evaluation (FR-06.1). */
 function periodData(snapshot: D4LiveSnapshot, employeeId: string, period: string) {
@@ -66,6 +67,7 @@ function PeopleDashboard() {
       compiled: data.period ? pendingCompilation(snapshot, employee.id, data.period) : null,
       gap: currentCompetencyStatus(snapshot, employee),
       openNeeds: openNeedCount(snapshot, employee.id),
+      needTraining: needsWithoutTrainingOf(snapshot, employee.id).length,
       training: latest?.status,
       notPassed: latest?.status === "Completed" && latest.result === "Not Passed" ? (followUpOf(trainingHistory(snapshot, latest.trainingId)) ? "followed" as const : "awaiting" as const) : undefined,
       trainingInProgress: trainingsInProgress(snapshot, employee.id).length > 0,
@@ -111,9 +113,9 @@ function PeopleDashboard() {
         { key: "gap", header: t("Competency"), cell: (row) => <StatusBadge status={row.gap} /> },
         { key: "needs", header: t("Open dev."), className: "tabular-nums", secondary: true, cell: (row) => row.openNeeds || "—" },
         // Wraps so "Completed, awaiting follow-up" takes two lines; on one line the table scrolled sideways at 1024 and 768 px.
-        { key: "training", header: t("Training"), wrap: true, cell: (row) => row.notPassed ? <><span data-testid="training-not-passed" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-1 text-[11px] font-semibold leading-none text-warning"><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />Not Passed</span>
+        { key: "training", header: t("Training"), wrap: true, cell: (row) => row.notPassed ? <><span data-testid="training-not-passed" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-1 text-[11px] font-semibold leading-none text-warning"><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{t("Not Passed")}</span>
           {/* The stored status stays visible, since the training status filter matches on it. */}
-          <span className="mt-1 block text-xs text-ink-3">{row.notPassed === "awaiting" ? t("Completed, awaiting follow-up") : "Completed"}</span></> : row.training ? <StatusBadge status={row.training} /> : "—" },
+          <span className="mt-1 block text-xs text-ink-3">{row.notPassed === "awaiting" ? t("Completed, awaiting follow-up") : t("Completed")}</span></> : row.training ? <StatusBadge status={row.training} /> : "—" },
       ]}
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.employee.fullName })} actions={[
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: profileHref(row) },
@@ -232,84 +234,72 @@ function GapRankingCard({ snapshot, rows }: { snapshot: D4LiveSnapshot; rows: re
   </Card>;
 }
 
-// The page an alert link opens, named on the link so it says where it goes (29 Nov 2026).
-const ALERT_PAGES: Record<string, string> = { "/performance": "Performance Review", "/daily-kpi": "Daily KPI", "/competency": "Competency Gap", "/development": "Development Requirement", "/training": "Training Tracking" };
-const alertPage = (href: string) => ALERT_PAGES[href.split("?")[0]] ?? "";
+// Daily KPI alerts of the running month, shown apart from the follow-ups on reviews, gaps and trainings.
+const DAILY_ALERTS = new Set(["daily-under", "daily-all-top"]);
+type AlertForm = { kind: "assign" | "finalize"; target: AlertTarget };
 
 /**
- * Alerts in two groups (follow-ups on reviews, gaps and trainings; Daily KPI of this month). Each row is the title, one
- * sentence with the count, the first names, and a link to its list showing only the rows it names. The instruction and
- * the per-person actions (Assign training, Q16) sit in the people pop-up, so the card stays short (29 Nov 2026).
+ * Alerts that ask HR or a manager to act (29 Nov 2026). Each row is the title, one sentence with the count, the first
+ * names, and one button named after the follow-up. For one person the button does it: Assign training and Finalize
+ * open their form here, the others open that person's page where it is done. For several people it opens a list with
+ * the same button per person. A role that cannot act, or a row about the user themself, gets a View link instead.
  */
 function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows: readonly Row[]; period: string }) {
-  const { catalog: catalogSet } = useD4();
   const { t } = useLanguage();
-  const alerts = dashboardAlerts(snapshot, rows, catalogSet && catalogFor(catalogSet, thisMonth()), period, undefined, t);
+  const alerts = dashboardAlerts(snapshot, rows, period, undefined, t);
   const writer = canWrite(snapshot);
-  const [assignFor, setAssignFor] = useState<AssignTarget | null>(null);
-  const [savedNeed, setSavedNeed] = useState<{ needId: string; name: string } | null>(null);
+  const [form, setForm] = useState<AlertForm | null>(null);
+  const [saved, setSaved] = useState<{ text: string; href: string } | null>(null);
   const [peopleFor, setPeopleFor] = useState<DashboardAlert | null>(null);
-  // W9: nobody assigns training to themselves, so the actor's own row gets no button.
-  const assignOf = (alert: DashboardAlert) => writer ? alert.assign?.filter((item) => canAssess(snapshot, item.employeeId)) ?? [] : [];
   const groups = [
-    { key: "follow-up", title: t("Performance dan development"), items: alerts.filter((alert) => !alert.href.startsWith("/daily-kpi")) },
-    { key: "daily", title: "Daily KPI", items: alerts.filter((alert) => alert.href.startsWith("/daily-kpi")) },
+    { key: "follow-up", title: t("Performance dan development"), items: alerts.filter((alert) => !DAILY_ALERTS.has(alert.key)) },
+    { key: "daily", title: "Daily KPI", items: alerts.filter((alert) => DAILY_ALERTS.has(alert.key)) },
   ].filter((group) => group.items.length);
-  const assignPeople = peopleFor ? assignOf(peopleFor) : [];
+  const start = (alert: DashboardAlert, target: AlertTarget) => { setPeopleFor(null); setForm({ kind: alert.kind as AlertForm["kind"], target }); };
+  const compiled = form?.kind === "finalize" && form.target.period ? pendingCompilation(snapshot, form.target.employeeId, form.target.period) : null;
+  // A writer's own row only links (assertNotSelf), so the row says why instead of leaving a lone "View".
+  const ownNote = (target: AlertTarget) => writer && target.employeeId === snapshot.actorEmployeeId
+    ? <span data-testid="alert-own-row" className="block text-xs text-ink-3">{t("Data Anda sendiri: ditindaklanjuti HR atau manager lain.")}</span> : null;
   return <Card title={t("Alerts")} testId="dashboard-alerts">
-    {savedNeed && <div className="mb-3"><SavedNotice text={t("Development requirement untuk {name} tersimpan.", { name: savedNeed.name })} href={`/development/${savedNeed.needId}`} /></div>}
-    {groups.length ? <div className={cx("grid gap-x-10 gap-y-6", groups.length > 1 && "xl:grid-cols-2")}>
+    {saved && <div className="mb-3"><SavedNotice text={saved.text} href={saved.href} /></div>}
+    {groups.length ? <div className="space-y-6">
       {groups.map((group) => <section key={group.key} data-testid={`alert-group-${group.key}`} aria-label={group.title}>
         <h3 className="text-xs font-semibold text-ink-3">{group.title}</h3>
         <ul className="mt-1 divide-y divide-line">{group.items.map((alert) => <li key={alert.key} data-testid={`alert-${alert.key}`} className="py-3 last:pb-0">
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">{alert.title}{alert.label && <span data-testid={`alert-label-${alert.key}`} className="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">{alert.label}</span>}</p>
           <p className="mt-0.5 text-sm text-ink-2"><span className="font-semibold tabular-nums">{alert.count}</span> {alert.detail}</p>
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-            {/* Pak Emanuel, 17 Nov 2026: who an alert is about must be readable on the dashboard itself, not only after Open. */}
-            <p className="min-w-0 text-xs text-ink-3">{alert.people.slice(0, 3).join(", ")}
-              {alert.people.length > 3 && <> · <button type="button" data-testid={`btn-alert-people-${alert.key}`} onClick={() => setPeopleFor(alert)}
-                className="rounded font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">
-                {t("Lihat semua {count} pegawai", { count: alert.people.length })}</button></>}</p>
-            <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
-              {/* Q16: Under Performance employees get training straight from the dashboard, one by one in the pop-up. */}
-              {assignOf(alert).length > 0 && <button type="button" data-testid={`btn-alert-assign-${alert.key}`} onClick={() => setPeopleFor(alert)}
-                className="rounded text-sm font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">{t("Assign training")}</button>}
-              <AlertLink href={alert.href} testId={`link-alert-${alert.key}`} />
-            </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {/* Pak Emanuel, 17 Nov 2026: who an alert is about must be readable on the dashboard itself. */}
+            <div className="min-w-0"><p className="text-xs text-ink-3">{alert.people.slice(0, 3).join(", ")}{alert.people.length > 3 && ` ${t("dan {count} lainnya", { count: alert.people.length - 3 })}`}</p>
+              {alert.targets.length === 1 && ownNote(alert.targets[0])}</div>
+            <div className="ml-auto">{alert.targets.length === 1
+              ? <AlertAction alert={alert} target={alert.targets[0]} canAct={writer && canAssess(snapshot, alert.targets[0].employeeId)} onStart={start} />
+              : <Button variant="secondary" data-testid={`btn-alert-people-${alert.key}`} onClick={() => setPeopleFor(alert)}>
+                {writer ? t("{action} · {count} pegawai", { action: alert.button, count: alert.targets.length }) : t("Lihat {count} pegawai", { count: alert.targets.length })}</Button>}</div>
           </div>
         </li>)}</ul>
       </section>)}
-    </div> : <p className="text-sm text-ink-3">{t("Tidak ada alert untuk daftar ini.")}</p>}
+    </div> : <p data-testid="alerts-empty" className="text-sm text-ink-3">{t("Tidak ada alert untuk daftar ini.")}</p>}
     {peopleFor && <FormModal title={peopleFor.title} description={[`${peopleFor.count} ${peopleFor.detail}`, writer && peopleFor.action].filter(Boolean).join(" ")} onClose={() => setPeopleFor(null)}
       footer={<Button data-testid="btn-close-alert-people" onClick={() => setPeopleFor(null)}>{t("Close")}</Button>}>
-      <ul data-testid="alert-people" className="divide-y divide-line">{peopleFor.people.map((name) => {
-        const assign = assignPeople.find((item) => item.name === name);
-        return <li key={name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
-          <span className="min-w-0 truncate text-sm text-ink">{name}</span>
-          <span className="flex items-center gap-4">
-            {assign && <button type="button" data-testid={`btn-assign-training-${assign.employeeId}`} onClick={() => { setPeopleFor(null); setAssignFor(assign); }}
-              className="rounded text-sm font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">{t("Assign training")}</button>}
-            <AlertLink href={forPerson(peopleFor, name)} />
-          </span>
-        </li>;
-      })}</ul>
+      <ul data-testid="alert-people" className="divide-y divide-line">{peopleFor.targets.map((target) => <li key={target.href} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
+        <span className="min-w-0"><span className="block truncate text-sm text-ink">{target.name}</span>{ownNote(target)}</span>
+        <AlertAction alert={peopleFor} target={target} canAct={writer && canAssess(snapshot, target.employeeId)} onStart={start} />
+      </li>)}</ul>
     </FormModal>}
-    {assignFor && <DevelopmentFormModal employeeId={assignFor.employeeId} sourceType="performance_context" sourceRef={assignFor.scorecardId} onClose={() => setAssignFor(null)} onSaved={(needId) => setSavedNeed({ needId, name: assignFor.name })} />}
+    {form?.kind === "assign" && form.target.scorecardId && <DevelopmentFormModal employeeId={form.target.employeeId} sourceType="performance_context" sourceRef={form.target.scorecardId} onClose={() => setForm(null)}
+      onSaved={(needId) => setSaved({ text: t("Development requirement untuk {name} tersimpan.", { name: form.target.name }), href: `/development/${needId}` })} />}
+    {form?.kind === "finalize" && compiled && form.target.period && <FinalizeDailyModal employeeId={form.target.employeeId} period={form.target.period} compiled={compiled} onClose={() => setForm(null)}
+      onSaved={(id) => setSaved({ text: t("Performance Review {name} tersimpan dari Daily KPI.", { name: form.target.name }), href: `/performance/scorecard/${id}` })} />}
   </Card>;
 }
 
-function AlertLink({ href, testId }: { href: string; testId?: string }) {
+/** The follow-up for one person: a form on the dashboard, their page, or only a View link when the user cannot act. */
+function AlertAction({ alert, target, canAct, onStart }: { alert: DashboardAlert; target: AlertTarget; canAct: boolean; onStart: (alert: DashboardAlert, target: AlertTarget) => void }) {
   const { t } = useLanguage();
-  return <Link href={href} data-testid={testId} className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-primary-600 hover:underline">
-    {t("Buka {page}", { page: alertPage(href) })}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>;
-}
-
-/** The alert's list narrowed to the rows of one person. */
-function forPerson(alert: DashboardAlert, name: string) {
-  const [path, query = ""] = alert.href.split("?");
-  const params = new URLSearchParams(query);
-  params.set("ids", alert.targets.filter((target) => target.name === name).map((target) => target.id).join(","));
-  return `${path}?${params}`;
+  const id = `${alert.key}-${target.employeeId}`;
+  if (canAct && alert.kind !== "open") return <Button variant="secondary" data-testid={`btn-alert-${id}`} onClick={() => onStart(alert, target)}>{alert.button}</Button>;
+  return <ButtonLink href={target.href} testId={`alert-${id}`} icon={<ArrowUpRight aria-hidden="true" className="size-4" />}>{canAct ? alert.button : t("Lihat")}</ButtonLink>;
 }
 
 function ScoreCell({ scorecard, compiled, listScale }: { scorecard?: KpiAssessment; compiled?: DailyCompilation | null; listScale: number }) {

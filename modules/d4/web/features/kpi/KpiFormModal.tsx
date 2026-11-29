@@ -263,7 +263,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
       {employee && !lines.length ? <Notice tone="warning">{position ? noKpiText(catalog?.version, t) : t("Pegawai belum memiliki posisi aktif, jadi KPI-nya belum bisa ditentukan.")}</Notice> : <div className="overflow-x-auto rounded-2xl border border-line">
         <table data-testid="kpi-lines-table" className="w-full text-left text-sm max-md:block md:min-w-[640px]">
           <thead className="bg-app text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-3 max-md:hidden">
-            <tr><th className="w-10 px-3 py-2.5">No</th><th className="px-3 py-2.5">Core KPI</th><th className="w-20 px-3 py-2.5">{t("Weight")}</th><th className="w-28 px-3 py-2.5 whitespace-nowrap">{t("Actual 1–{max}", { max })}</th>{max === 100 && <th className="w-24 px-3 py-2.5 whitespace-nowrap">{`Gap vs ${KPI_TARGET}`}</th>}<th className="w-24 px-3 py-2.5 text-right">{t("Weighted")}</th></tr>
+            <tr><th className="w-10 px-3 py-2.5">No</th><th className="px-3 py-2.5">Core KPI</th><th className="w-20 px-3 py-2.5">{t("Weight")}</th><th className="w-28 px-3 py-2.5 whitespace-nowrap">{t("Actual 1–{max}", { max })}</th>{max === 100 && <th className="w-24 px-3 py-2.5 whitespace-nowrap">{t("Gap vs {target}", { target: KPI_TARGET })}</th>}<th className="w-24 px-3 py-2.5 text-right">{t("Weighted")}</th></tr>
           </thead>
           {/* V1: Comment gets its own full-width row under each KPI, so the KPI name and the comment both have room. */}
           {lines.map((line, index) => <tbody key={`${roleOrder}-${line.indicator_order}`} data-testid={`kpi-line-${line.indicator_order}`} className="border-t border-line max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:p-4">
@@ -277,7 +277,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
                 if (text !== null) setLine(index, actualInput(text));
               }} className={cx(inputStyle, "tabular-nums aria-[invalid=true]:border-danger")} />
                 {basis?.lines[index] && <SavedScore before={basis.lines[index].raw_score} now={line.raw_score} testId={`saved-score-${line.indicator_order}`} />}</td>
-              {max === 100 && <td data-label={`Gap vs ${KPI_TARGET}`} data-testid={`kpi-gap-${line.indicator_order}`} className={cx("px-3 pt-2.5 tabular-nums text-ink-2", mobileLabel)}>{validScore(line.raw_score, max) ? formatGap(line.raw_score, catalog?.version, t) : "—"}</td>}
+              {max === 100 && <td data-label={t("Gap vs {target}", { target: KPI_TARGET })} data-testid={`kpi-gap-${line.indicator_order}`} className={cx("px-3 pt-2.5 tabular-nums text-ink-2", mobileLabel)}>{validScore(line.raw_score, max) ? formatGap(line.raw_score, catalog?.version, t) : "—"}</td>}
               <td data-label={t("Weighted")} className={cx("px-3 pt-2.5 text-right font-semibold tabular-nums", mobileLabel, "max-md:text-left")}>{scoreText(weighted(line, max))}</td>
             </tr>
             <tr className="max-md:contents">

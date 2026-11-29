@@ -108,7 +108,6 @@ describe("daily rules", () => {
 
 describe("Daily KPI on the People Dashboard and in the Performance Review form", async () => {
   const { d4ReferenceFixture } = await import("@/modules/d4/shared/fixtures");
-  const { catalogFor, seedCatalogSet } = await import("@/modules/d4/kpi/catalog");
   const { localMonth } = await import("@/modules/d4/shared/rules");
   const { dashboardAlerts } = await import("@/modules/d4/web/features/dashboard/summary");
   const { withDaily } = await import("@/modules/d4/web/features/kpi/KpiFormModal");
@@ -120,29 +119,29 @@ describe("Daily KPI on the People Dashboard and in the Performance Review form",
   const alerts = (kpiDaily: KpiDailyEntry[] | undefined) => {
     const snapshot = { reference: d4ReferenceFixture, role: "HR", actorEmployeeId: "", kpi: [], performance: [], competency: [], developmentVersions: [], trainingVersions: [], kpiDaily } as unknown as Snapshot;
     const rows = [low, none].map((employee) => ({ employee, gap: "" }));
-    const catalog = catalogFor(seedCatalogSet(d4ReferenceFixture.positions), period);
-    return Object.fromEntries(dashboardAlerts(snapshot, rows, catalog).map((alert) => [alert.key, alert.people]));
+    return Object.fromEntries(dashboardAlerts(snapshot, rows).map((alert) => [alert.key, alert.people]));
   };
 
-  it("raises 'Under' after three entries in a row below 80 and 'missing' for an employee without entries", () => {
+  // 29 Nov 2026: who has no entry yet shows on the Daily KPI team list, not as an alert.
+  it("raises 'Under' after three entries in a row below 80, and no alert for an employee without entries", () => {
     const result = alerts([day(1, 90), day(2, 79), day(3, 70), day(4, 60)]);
     expect(result["daily-under"]).toEqual([low.fullName]);
-    expect(result["daily-missing"]).toEqual([none.fullName]);
+    expect(result["daily-missing"]).toBeUndefined();
     // Below the target 85 but Average (80–85) is not Under Performance.
     expect(alerts([day(1, 84), day(2, 80), day(3, 82)])["daily-under"]).toBeUndefined();
   });
 
-  it("raises 'High' after three entries in a row above 85, and 'all 100' for any entry with 100 on every KPI", () => {
+  // 29 Nov 2026: three High days are a marker on the Daily KPI team list; all 100 stays an alert (a score to check).
+  it("raises 'all 100' for any entry with 100 on every KPI, and no alert for three High days", () => {
     const result = alerts([day(1, 86), day(2, 90), day(3, 100)]);
-    expect(result["daily-high"]).toEqual([low.fullName]);
+    expect(result["daily-high"]).toBeUndefined();
     expect(result["daily-all-top"]).toEqual([low.fullName]);
-    expect(alerts([day(1, 90), day(2, 85), day(3, 90)])["daily-high"]).toBeUndefined();
   });
 
   it("raises nothing before the daily table exists", () => {
     const result = alerts(undefined);
     expect(result["daily-under"]).toBeUndefined();
-    expect(result["daily-missing"]).toBeUndefined();
+    expect(result["daily-all-top"]).toBeUndefined();
   });
 
   it("pre-fills Actual with the rounded averages", () => {
