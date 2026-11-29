@@ -706,6 +706,7 @@ Acuan kami adalah frame "HRMS D - Applicant" (PISD 3127:570) beserta pemilih bah
 Keputusan ini mengganti alur koreksi Daily KPI yang berlaku sejak 17 November dan yang dicatat sebagai "tidak diubah" pada 26 November. Mulai sekarang skor harian yang sudah disimpan tidak bisa diubah dengan cara apa pun.
 
 - **Tampilan:** tanggal yang sudah terisi ditampilkan sebagai teks, tanpa kolom input dan tanpa tombol Simpan, disertai pemberitahuan "Skor yang sudah disimpan tidak bisa diubah". Tombol Koreksi di tabel "Periode ini", pemberitahuan koreksi, dan perbandingan skor lama dihapus.
+- **Kalender tanggal:** tanggal yang sudah terisi kini ditandai centang di kalender field Tanggal dan tidak bisa diklik, sehingga tampilan skor yang sudah tersimpan tidak bisa dibuka lagi dari kalender.
 - **Konfirmasi sebelum simpan:** karena kesalahan ketik tidak bisa diperbaiki lagi, tombol Simpan kini membuka dialog berisi skor per KPI dan total, dengan pilihan "Periksa lagi" atau "Simpan".
 - **API dan fixture:** `POST /api/d4/kpi-daily` menolak tanggal yang sudah terisi dengan 409, dan fixture pratinjau menolak hal yang sama.
 - **Database:** migrasi `20261129120000_d4_kpi_daily_no_correction.sql` menambahkan trigger yang menolak baris kedua untuk pegawai dan tanggal yang sama, termasuk insert langsung lewat Supabase REST. Unique index tidak dapat dipakai karena 9 hari di data live sudah memiliki baris koreksi lama. Migrasi ini belum diterapkan karena memerlukan izin PO.
