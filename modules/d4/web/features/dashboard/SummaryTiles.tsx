@@ -182,11 +182,9 @@ function NeedList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: read
         <ul className="mt-2 space-y-2">
           {openNeedsOf(snapshot, row.employee.id).map((need) => {
             const training = latestTrainingOf(snapshot, need);
-            const running = training && (training.status === "Planned" || training.status === "In Progress");
+            // This list only creates trainings; progress is updated from the Training in progress list (29 Nov 2026).
             return <Item key={need.needId} testId={`summary-need-${need.needId}`}
-              action={writer && !training ? <Button variant="secondary" data-testid={`btn-summary-create-training-${need.needId}`} onClick={() => onAction({ kind: "training", employeeId: row.employee.id, needId: need.needId, name: row.employee.fullName })}>{t("Create Training")}</Button>
-                : writer && running ? <Button variant="secondary" data-testid={`btn-summary-update-progress-${training.trainingId}`} onClick={() => onAction({ kind: "progress", trainingId: training.trainingId, name: row.employee.fullName })}>{t("Update Progress")}</Button>
-                : undefined}>
+              action={writer && !training ? <Button variant="secondary" data-testid={`btn-summary-create-training-${need.needId}`} onClick={() => onAction({ kind: "training", employeeId: row.employee.id, needId: need.needId, name: row.employee.fullName })}>{t("Create Training")}</Button> : undefined}>
               <Link href={`/development/${need.needId}`} className={cx("text-sm text-ink", textLink)}>{need.objective}</Link>
               <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
                 {/* A Completed training shows its result, so a Not Passed one does not read as done (Q16). */}
