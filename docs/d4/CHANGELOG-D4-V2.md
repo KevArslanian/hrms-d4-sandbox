@@ -700,3 +700,13 @@ Acuan kami adalah frame "HRMS D - Applicant" (PISD 3127:570) beserta pemilih bah
 - **Masalah:** di layar 375 px, judul "ANDIMA HRMS" di header turun ke dua baris, padahal template kelas (PISD 3127:570) selalu menuliskannya dalam satu baris. Ruang yang tersisa di samping ikon menu, toggle bahasa, lonceng, garis pemisah, dan avatar kurang sekitar 6 px.
 - **Perbaikan:** judul kini tidak boleh terpotong ke baris kedua. Garis pemisah sebelum avatar disembunyikan di bawah 640 px karena jarak antarikon sudah cukup memisahkan avatar. Di layar di bawah 360 px, header hanya menampilkan "HRMS", karena ruang yang tersisa sekitar 57 px tidak cukup untuk "ANDIMA HRMS" yang membutuhkan sekitar 106 px. Logo ANDIMA tetap tampil di menu samping.
 - **Pengecekan:** judul tampil satu baris tanpa geser horizontal pada lebar 320 px ("HRMS") dan 375 px ("ANDIMA HRMS"). Pada 1280 px, header tetap menampilkan kedua garis pemisah dan breadcrumb.
+
+## Daily KPI tanpa revisi · 29 Nov 2026
+
+Keputusan ini mengganti alur koreksi Daily KPI yang berlaku sejak 17 November dan yang dicatat sebagai "tidak diubah" pada 26 November. Mulai sekarang skor harian yang sudah disimpan tidak bisa diubah dengan cara apa pun.
+
+- **Tampilan:** tanggal yang sudah terisi ditampilkan sebagai teks, tanpa kolom input dan tanpa tombol Simpan, disertai pemberitahuan "Skor yang sudah disimpan tidak bisa diubah". Tombol Koreksi di tabel "Periode ini", pemberitahuan koreksi, dan perbandingan skor lama dihapus.
+- **Konfirmasi sebelum simpan:** karena kesalahan ketik tidak bisa diperbaiki lagi, tombol Simpan kini membuka dialog berisi skor per KPI dan total, dengan pilihan "Periksa lagi" atau "Simpan".
+- **API dan fixture:** `POST /api/d4/kpi-daily` menolak tanggal yang sudah terisi dengan 409, dan fixture pratinjau menolak hal yang sama.
+- **Database:** migrasi `20261129120000_d4_kpi_daily_no_correction.sql` menambahkan trigger yang menolak baris kedua untuk pegawai dan tanggal yang sama, termasuk insert langsung lewat Supabase REST. Unique index tidak dapat dipakai karena 9 hari di data live sudah memiliki baris koreksi lama. Migrasi ini belum diterapkan karena memerlukan izin PO.
+- **Data lama:** baris koreksi yang dibuat sebelum keputusan ini tidak dihapus. Hari tersebut tetap dihitung dari entri terbarunya, dan History tetap menampilkan riwayat koreksinya.
