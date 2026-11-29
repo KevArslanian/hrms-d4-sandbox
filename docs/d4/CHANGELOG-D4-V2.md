@@ -666,3 +666,21 @@ PO mengizinkan migrasi `20261120120000` dan `20261124150000`. Sampai migrasi itu
   - `tests/d4/profile-password.test.ts`.
   - Dicek di pratinjau lokal (1024 px dan 375 px): hover Logout berwarna `rgb(217,54,79)` dengan teks putih; validasi field; toast sukses putih.
   - Jalur live (login ulang + updateUser) belum dicoba dengan akun asli.
+
+## Sisa temuan Show and Tell 27 Nov dan form satu alur (R3) · 29 Nov 2026
+
+- **Form satu alur (revisi dosen 10 Nov, R3).** Pekerjaan ini sudah dibuat pada 11 Nov di branch lokal `fix/D4-alur-form`, tetapi belum pernah di-commit. Sekarang dipindahkan ke atas `main`.
+  - `FormError` menggulir dirinya ke pandangan dan mengambil fokus setiap kali Simpan gagal, karena pada form yang lebih tinggi dari layar pesan error di atas tidak terlihat dari tombol Simpan di bawah.
+  - Competency Gap: kartu Penilaian dengan tombol Simpan Penilaian dipindah ke bawah tabel Requirement vs capability, supaya pengguna membaca yang akan disimpan sebelum menyimpan.
+  - Add Development Requirement: bila pegawai belum punya penilaian kompetensi, keterangannya memuat tautan langsung ke penilaian pegawai itu.
+  - Performance Review: keterangan isian dari Daily KPI memuat tautan ke entri harian pegawai di tab baru, sehingga isian form tidak hilang.
+  - Position Change Assessment: pesan "Pilih posisi baru." juga tampil di bawah kolomnya.
+- **Butir 6, riwayat penilaian.** Riwayat Performance Review di halaman History kini dikelompokkan per periode, dengan jumlah versi per periode. Di atasnya ada keterangan bahwa penilaian ulang menambah versi baru (tidak menimpa), versi terbaru yang dipakai, dan satu periode hanya bisa direvisi satu kali. Versi dan tanggal simpan di halaman detail sudah ada sejak PR #86.
+- **Butir 7, tombol Back.** Semua halaman detail sudah memakai tombol Back yang sama di `DetailHeader`. Satu-satunya yang berbeda adalah halaman "tidak ditemukan", yang masih memakai tautan teks; kini halaman itu memakai komponen `BackLink` yang sama.
+- **Butir 8, angka bulat.** Sudah benar di `main` sejak PR #86 (`scoreText`): nilai bulat tampil tanpa desimal. Nilai pecahan tetap dua desimal ("82.50"), sesuai test `bug-qa-23nov`. Dicek di People Dashboard dan daftar Performance Review: tidak ada ".00".
+- **Butir 9, mengetik Actual.** Penyebabnya: kolom skor menolak angka yang membuat nilai melewati skala. Jadi bila kolom sudah berisi 85, mengetik 9 tidak berbuat apa-apa, dan pengguna harus menghapus angka lama dulu. Kolom Actual di Performance Review dan skor di Daily KPI kini memilih seluruh angkanya saat difokus (`selectOnFocus`), sehingga ketikan baru menggantikan angka lama. Dicek di pratinjau lokal: kolom berisi 85, diklik, lalu diketik 99, dan hasilnya 99.
+- **Butir 10, "Baru disimpan".** Aturannya tetap satu untuk kelima daftar (`pinJustSaved`): baris yang baru disimpan tampil paling atas dengan label itu sampai halaman ditinggalkan. Label kini menjelaskan aturan tersebut saat disorot.
+- **Butir 11, Not Evaluated dan Insufficient Data.** Badge kedua status memuat penjelasan saat disorot. Daftar Competency Gap juga memuat satu baris keterangan untuk kedua status, karena penjelasan saat disorot tidak muncul di layar sentuh.
+- **Butir 12, tombol Logout.** Tingginya kini 44 px, ukuran target sentuh yang dianjurkan, dan tombol berwarna merah penuh saat ditekan, karena ponsel tidak punya efek hover. Bentuknya tetap mengikuti design system kelas (tombol garis merah, frame "Standar Button").
+- **Belum dikerjakan:** dialog Review changes (R2/K2) masih menunggu keputusan PO.
+- **Bukti:** `tsc --noEmit`, `vitest run` (39 file, 693 test), dan eslint lulus. Semua butir dicek di pratinjau lokal (data contoh, peran HR, 1024 px). Situs live belum dicek karena perubahan ini belum di-merge.
