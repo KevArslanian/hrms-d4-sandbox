@@ -153,9 +153,10 @@ function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
   return <ul className="divide-y divide-line">
     {rows.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-56"><Person row={row} /></div>
-      {/* Fixed widths from sm up, so KPI, badges and the link line up from row to row like table columns. */}
+      {/* Fixed widths from sm up, so KPI, badges and the link line up from row to row like table columns. The KPI column
+          fits "KPI 88.35 / 100" on one line; at 96 px a decimal score broke in two on the live data. */}
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="tabular-nums text-ink sm:w-24 sm:text-right"><span className="text-xs text-ink-3">KPI </span>{row.scorecard ? formatScorecard(row.scorecard) : row.compiled ? formatScorecard({ overallScore: row.compiled.total, definitionVersion: row.compiled.definitionVersion }) : "—"}</span>
+        <span className="whitespace-nowrap tabular-nums text-ink sm:w-32 sm:text-right"><span className="text-xs text-ink-3">KPI </span>{row.scorecard ? formatScorecard(row.scorecard) : row.compiled ? formatScorecard({ overallScore: row.compiled.total, definitionVersion: row.compiled.definitionVersion }) : "—"}</span>
         <span className="flex flex-wrap gap-1.5 sm:w-44">{!row.scorecard && row.compiled && <StatusBadge status="Compiled" />}<StatusBadge status={row.gap} /></span>
         <Link href={profileHref(row)} aria-label={t("View Detail") + ": " + row.employee.fullName} className="inline-flex items-center gap-1 font-semibold text-primary-600 hover:underline">{t("View Detail")}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>
       </div>
