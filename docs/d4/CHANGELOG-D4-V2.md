@@ -718,3 +718,7 @@ Keputusan ini mengganti alur koreksi Daily KPI yang berlaku sejak 17 November da
 - **Field yang tidak bisa diubah:** nilai `ReadOnlyField` (misalnya Tanggal evaluasi, Penilai, Posisi) kini tampil sebagai teks biasa tanpa kotak abu-abu. Pada Show and Tell 27 November, penguji menilai kotak itu terlihat seperti input yang dinonaktifkan dan mengundang orang untuk mengaktifkannya lewat Inspect. Field tersebut sebenarnya sudah berupa teks sejak 24 November, dan server menentukan tanggal evaluasinya sendiri.
 - **Perbaikan setelah rilis:** di data live, skor desimal seperti "KPI 88.35 / 100" di pop-up Pegawai patah menjadi dua baris karena kolomnya hanya 96 px. Kolom KPI kini 128 px dan tidak boleh patah baris. Di pratinjau masalah ini tidak terlihat karena data contohnya bernilai bulat.
 - **Data yang dikirim:** form Performance Review dan Finalize from Daily KPI tidak lagi mengirim tanggal evaluasi dan nama penilai ke API, karena server selalu memakai tanggal hari ini (WIB) dan akun yang sedang masuk.
+
+## Dialog Need training hanya untuk membuat training · 29 Nov 2026
+
+- Dialog kartu **Need training** kini hanya menawarkan **Create Training** untuk requirement yang belum punya training. Tombol **Update Progress** untuk training Planned atau In Progress dihapus dari dialog ini, sehingga pembaruan progres hanya dilakukan dari dialog kartu **Training in progress**. Status training terakhir tetap tampil di setiap requirement sebagai informasi. Catatan 23 November di atas yang menyebut Update Progress di Need training tidak berlaku lagi.
