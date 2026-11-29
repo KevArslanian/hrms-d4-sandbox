@@ -189,12 +189,15 @@ describe("Under Performance: assign training from the alert (Q16)", () => {
     const snapshot: Snapshot = { ...base, kpiAssessments: [low, ...base.kpiAssessments!] };
     const rows: DashboardRow[] = snapshot.reference.employees.map((employee) => ({ employee, gap: currentCompetencyStatus(snapshot, employee), scorecard: employee.id === ALFA ? low : undefined }));
     const alert = dashboardAlerts(snapshot, rows).find((item) => item.key === "under-performance")!;
-    expect(alert.assign).toEqual([{ employeeId: ALFA, name: snapshot.reference.employees.find((item) => item.id === ALFA)!.fullName, scorecardId: "T-KPI-UNDER" }]);
+    expect(alert.targets).toEqual([{ employeeId: ALFA, name: snapshot.reference.employees.find((item) => item.id === ALFA)!.fullName, scorecardId: "T-KPI-UNDER", href: "/performance/scorecard/T-KPI-UNDER" }]);
     // DevelopmentFormModal preselects sourceRef only when it is one of its performance_context options.
     expect(sourceOptions(snapshot, ALFA, "performance_context").map((item) => item.ref)).toContain("T-KPI-UNDER");
     // Average or unrated rows get no action.
     const average = rows.map((row) => row.employee.id === ALFA ? { ...row, scorecard: { ...low, overallScore: 80 } } : row);
     expect(dashboardAlerts(snapshot, average).find((item) => item.key === "under-performance")).toBeUndefined();
+    // 29 Nov 2026: once a requirement is raised from that scorecard, the review has its follow-up and leaves the alert.
+    const assigned = { ...snapshot, developmentVersions: [{ ...snapshot.developmentVersions[0], id: "T-DEV-PERF", needId: "T-DEV-PERF", employeeId: ALFA, sourceType: "performance_context" as const, sourceRef: "T-KPI-UNDER" }, ...snapshot.developmentVersions] };
+    expect(dashboardAlerts(assigned, rows).find((item) => item.key === "under-performance")).toBeUndefined();
   });
 
   it("the fixture source saves the requirement the form submits for that scorecard", async () => {

@@ -72,4 +72,7 @@ export const competency = {
   "Level {actual} belum punya bukti, jadi belum disimpulkan Gap atau Met.": { en: "Level {actual} has no evidence yet, so it is not concluded as Gap or Met." },
   "Level {actual} di bawah minimal {required}: kurang {short} level.": { en: "Level {actual} is below the minimum of {required}: {short} level short." },
   "Level {actual} memenuhi minimal {required}.": { en: "Level {actual} meets the minimum of {required}." },
+  // Dashboard alert landing (29 Nov 2026)
+  "Baris bertanda berasal dari alert \"{alert}\": requirement atau training-nya sudah selesai, tetapi gap baru tertutup setelah penilaian baru disimpan. Klik {button} di bawah tabel; gap tertutup bila level pada penilaian itu sudah memenuhi.": { en: "The marked row comes from the alert \"{alert}\": its requirement or training is finished, but the gap closes only after a new assessment is saved. Click {button} below the table; the gap closes when that assessment shows the level is met." },
+  "Baris bertanda berasal dari alert \"{alert}\": gap itu belum punya development requirement. Buat dengan tombol {button} di baris tersebut.": { en: "The marked row comes from the alert \"{alert}\": that gap has no development requirement yet. Create one with the {button} button in that row." },
 } satisfies Dictionary;

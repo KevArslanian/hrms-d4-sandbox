@@ -4,7 +4,7 @@ import { Check, CheckCircle2, Eye, History } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { compileDaily, dailyEntriesOf, dailyHistoryOf, type DailyCompilation } from "../../../kpi/daily";
+import { bandRun, compileDaily, dailyEntriesOf, dailyHistoryOf, type DailyCompilation } from "../../../kpi/daily";
 import { catalogFor, indicatorsFor, KPI_TARGET, roleForPosition, scorableSet, targetOf } from "../../../kpi/catalog";
 import { performanceBand, scaleMaxOf, typedScore } from "../../../kpi/scale";
 import { canFillDaily } from "../../../shared/rules";
@@ -356,7 +356,9 @@ function TeamDailyKpi() {
         { key: "score", header: t("Compiled score / Gap vs {target}", { target: KPI_TARGET }), className: "tabular-nums", cell: (row) => row.compiled ? <><span className="block font-semibold">{formatScore(row.compiled.total, scaleMaxOf(row.compiled.definitionVersion))}</span>
           <span data-testid="compiled-gap" className="block text-xs text-ink-3">{formatGap(row.compiled.total, row.compiled.definitionVersion, t)}</span></> : "—" },
         { key: "status", header: t("Status"), cell: (row) => <><StatusBadge status={!row.compiled ? "No entries" : performanceBand(row.compiled.total, row.compiled.definitionVersion) ?? "Filled"} />
-          {row.scorecard && <Link href={`/performance/scorecard/${row.scorecard.id}`} data-testid="daily-finalized" className="mt-1 block text-xs font-semibold text-primary-600 hover:underline">Finalized</Link>}</> },
+          {/* 29 Nov 2026: three High days in a row is good news, not a follow-up, so it is marked here instead of in the dashboard alerts. */}
+          {bandRun(dailyEntriesOf(snapshot.kpiDaily ?? [], row.employee.id, period), "High Performance") >= 3 && <span data-testid="daily-high-run" className="mt-1 block text-xs font-semibold text-success">{t("Kinerja Tinggi 3 hari berturut-turut")}</span>}
+          {row.scorecard && <Link href={`/performance/scorecard/${row.scorecard.id}`} data-testid="daily-finalized" className="mt-1 block text-xs font-semibold text-primary-600 hover:underline">{t("Finalized")}</Link>}</> },
       ]}
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.employee.fullName })} actions={[
         { label: t("View Detail"), testId: "view-entries", icon: <Eye />, href: `/daily-kpi/${row.employee.id}` },
@@ -374,7 +376,9 @@ export function DailyKpiEmployeePage({ employeeId }: { employeeId: string }) {
   const { t, language } = useLanguage();
   const employee = employeeById(snapshot, employeeId);
   const periods = [...new Set([thisMonth(), ...(snapshot.kpiDaily ?? []).filter((entry) => entry.employeeId === employeeId).map((entry) => entry.period)])].sort().reverse();
-  const [period, setPeriod] = useState(periods[0]);
+  // The "not finalized" alert links here with ?period=<ended month>, so the page opens on the month the alert is about.
+  const params = useSearchParams();
+  const [period, setPeriod] = useState(() => periods.find((item) => item === params.get("period")) ?? periods[0]);
   if (!employee || !visibleEmployees(snapshot).some((item) => item.id === employeeId)) return <NotFound what={t("Employee")} backHref="/daily-kpi" backLabel={t("Back to Daily KPI")} />;
   const entries = dailyEntriesOf(snapshot.kpiDaily ?? [], employeeId, period).reverse();
   return <>

@@ -99,6 +99,55 @@ function withBulk(snapshot: D4LiveSnapshot, n: number): D4LiveSnapshot {
   };
 }
 
+// Design capture (29 Nov 2026): NEXT_PUBLIC_D4_FIXTURE_ALERTS=1 adds records so every dashboard alert appears, some for
+// one employee and some for several, plus the own-row case and three High days. Off by default, so tests keep the base data.
+const ALERT_SCENARIOS = process.env.NEXT_PUBLIC_D4_FIXTURE_ALERTS === "1";
+const fixtureId = (suffix: string) => `d4000000-0000-4000-8000-0000000000${suffix}`;
+
+/** Entries of one employee with one score on every KPI per day, on the catalog of that period; none when the position has no KPI. */
+function dailyDays(employeeId: string, period: string, days: readonly number[], score: (index: number) => number): KpiDailyEntry[] {
+  const periodCatalog = catalogFor(seedCatalogSet(d4ReferenceFixture.positions), period);
+  const roleOrder = periodCatalog ? roleForPosition(periodCatalog, d4ReferenceFixture.employees.find((item) => item.id === employeeId)?.positionId) : 0;
+  const indicators = periodCatalog ? indicatorsFor(periodCatalog, roleOrder) : [];
+  if (!periodCatalog || !scorableSet(indicators)) return [];
+  return days.map((day, index) => {
+    const entryDate = `${period}-${String(day).padStart(2, "0")}`;
+    const lines = indicators.map((row) => ({ indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: targetOf(row), actual: String(score(index)), raw_score: score(index), comment: "" }));
+    return { id: `FIX-D4-ALERT-DAILY-${employeeId.slice(-2)}-${entryDate}`, definitionVersion: periodCatalog.version, employeeId, entryDate, period, roleOrder, roleName: indicators[0].role_name, lines, overallScore: total(lines), createdAt: `${entryDate}T10:00:00.000Z` };
+  });
+}
+
+/** A finalized V6 scorecard of November 2026 with one score on every KPI. */
+function v6Scorecard(id: string, employeeId: string, score: number, evaluator = "Mrs. Maya"): KpiAssessment[] {
+  const [first] = dailyDays(employeeId, "2026-11", [25], () => score);
+  if (!first) return [];
+  return [{ id, definitionVersion: first.definitionVersion, employeeId, roleOrder: first.roleOrder, roleName: first.roleName, period: "2026-11", evaluationDate: "2026-11-25",
+    evaluatorName: evaluator, status: "completed", lines: first.lines, overallScore: first.overallScore, generalNotes: "Sample Under Performance scorecard for the alert preview.",
+    evidenceReference: null, createdAt: "2026-11-25T08:00:00.000Z", actor: evaluator }];
+}
+
+function withAlertScenarios(snapshot: D4LiveSnapshot): D4LiveSnapshot {
+  const [wulan, dian, maya, bhumi, desty, andito, ismi, gema] = ["10", "11", "12", "13", "14", "15", "09", "51"].map(fixtureId);
+  return {
+    ...snapshot,
+    // Under Performance for three people, Mrs. Maya among them: HR cannot assess themself, so her row only links.
+    kpiAssessments: [...(snapshot.kpiAssessments ?? []), ...v6Scorecard("FIX-D4-ALERT-KPI-1", wulan, 72), ...v6Scorecard("FIX-D4-ALERT-KPI-2", bhumi, 75), ...v6Scorecard("FIX-D4-ALERT-KPI-3", maya, 78, "Mr. Gema Arsisto")],
+    kpiDaily: [...(snapshot.kpiDaily ?? []),
+      // October ended with a compiled score and no scorecard: Daily KPI not finalized, one person.
+      ...dailyDays(andito, "2026-10", [20, 21, 22], () => 4),
+      // Three days under 80 in a row, two people.
+      ...dailyDays(dian, "2026-11", [24, 25, 26], (index) => [76, 74, 72][index]),
+      ...dailyDays(desty, "2026-11", [24, 25, 26], (index) => [78, 75, 77][index]),
+      // 100 on every KPI, one person.
+      ...dailyDays(gema, "2026-11", [26], () => 100),
+      // Three High days in a row: a marker on the Daily KPI team list, not an alert.
+      ...dailyDays(ismi, "2026-11", [24, 25, 26], (index) => [88, 90, 92][index])],
+    // Kak Dian's Coretax briefing Passed, but no newer competency assessment: the completed gap is still open, one person.
+    trainingVersions: [...snapshot.trainingVersions, { ...snapshot.trainingVersions.find((item) => item.trainingId === "FIX-D4-TRN-002")!,
+      id: "FIX-D4-TRN-V2-002", revision: 2, status: "Completed", result: "Passed", notes: "Sample result: passed the post-test.", createdAt: "2026-11-12T09:00:00.000Z" }],
+  };
+}
+
 function initialSnapshot(): D4LiveSnapshot {
   const alfa = ALFA;
   const finance = "d4000000-0000-4000-8000-000000000008";
@@ -160,7 +209,8 @@ const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(
 const delay = () => new Promise((resolve) => setTimeout(resolve, 250));
 
 export function createFixtureSource(): D4DataSource {
-  let state = BULK_ROWS ? withBulk(initialSnapshot(), BULK_ROWS) : initialSnapshot();
+  const base = ALERT_SCENARIOS ? withAlertScenarios(initialSnapshot()) : initialSnapshot();
+  let state = BULK_ROWS ? withBulk(base, BULK_ROWS) : base;
   const update = (patch: Partial<D4LiveSnapshot>) => { state = { ...state, ...patch }; };
   const assertWriter = () => { if (state.role !== "HR" && state.role !== "MANAGER") throw new Error("Hanya HR atau manager yang dapat menyimpan perubahan."); };
   // The evaluator is always the signed-in actor, never a free-text value from the form.

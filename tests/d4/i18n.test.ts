@@ -49,6 +49,8 @@ describe("D4 language dictionary", () => {
   it("translates status words in Indonesian and keeps them in English", () => {
     const id = translator("id"), en = translator("en");
     expect(["Completed", "In Progress", "Planned", "Not Passed", "Met", "Insufficient Data"].map((word) => id(word))).toEqual(["Selesai", "Berjalan", "Direncanakan", "Tidak Lulus", "Terpenuhi", "Data Belum Cukup"]);
+    // Daily KPI team badges, passed to StatusBadge as values rather than t() literals (29 Nov 2026).
+    expect(["No entries", "Filled"].map((word) => id(word))).toEqual(["Belum ada entri", "Sudah diisi"]);
     expect(en("Completed")).toBe("Completed");
   });
 

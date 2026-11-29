@@ -66,7 +66,7 @@ function StepButton({ step, row, onDecide, onCreate }: { step: NeedStep; row?: b
       : step.decision === "follow-up"
       ? { label: t("Retraining / Follow-up"), testId: "record-follow-up", icon: ListChecks, onClick: () => onDecide(step.training.trainingId) }
       // In the narrow list column the two choices themselves fit; "Reassessment" alone would widen it past 1024 px.
-      : { label: row ? "Meets / Retraining" : t("Record Reassessment"), testId: "record-reassessment", icon: Scale, onClick: () => onDecide(step.training.trainingId) }
+      : { label: row ? t("Meets / Retraining") : t("Record Reassessment"), testId: "record-reassessment", icon: Scale, onClick: () => onDecide(step.training.trainingId) }
     : step.kind === "create" ? { label: step.retraining ? t("Create Retraining") : t("Create Training"), testId: "next-create-training", icon: GraduationCap, onClick: onCreate } : null;
   if (!action) return null;
   const Icon = action.icon;
@@ -85,7 +85,7 @@ function NextStepCell({ snapshot, need, writer, ...handlers }: { snapshot: Snaps
   const { t } = useLanguage();
   const step = nextStep(snapshot, need);
   if (step.kind === "decide") return <div className="space-y-1.5">
-    <span className="block text-xs text-ink-2">{step.decision === "result" ? t("Training Completed, hasil belum dicatat") : `Training ${step.decision === "follow-up" ? "Not Passed" : "Passed"}`}</span>
+    <span className="block text-xs text-ink-2">{step.decision === "result" ? t("Training Completed, hasil belum dicatat") : step.decision === "follow-up" ? t("Training Not Passed") : t("Training Passed")}</span>
     {writer ? <StepButton step={step} row {...handlers} /> : <span className="block text-xs text-ink-3">{t("Menunggu keputusan HR")}</span>}
   </div>;
   // Two lines rather than a chip, so the training name is not cut to a few letters in this narrow column.

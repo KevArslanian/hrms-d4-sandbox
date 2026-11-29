@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { DailyCompilation } from "../../../kpi/daily";
 import { performanceBand } from "../../../kpi/scale";
-import { canAssess, formatDate, formatPeriod, formatScorecard, type Snapshot } from "../../data/selectors";
+import { alertHref, canAssess, formatDate, formatPeriod, formatScorecard, type Snapshot } from "../../data/selectors";
 import { FormModal } from "../../ui/forms";
 import { Button, ButtonLink, cx, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
@@ -13,7 +13,7 @@ import { KpiFormModal } from "../kpi/KpiFormModal";
 import { BulkTrainingModal } from "../training/BulkModals";
 import { TrainingFormModal, TrainingProgressModal } from "../training/TrainingModals";
 import { bulkSummary, type BulkNeed } from "../../data/bulk";
-import { latestTrainingOf, needsWithoutTraining, openNeedsOf, tileMembers, trainingsInProgress, type DashboardRow, type TileRow } from "./summary";
+import { needsWithoutTraining, needsWithoutTrainingOf, tileMembers, trainingsInProgress, type DashboardRow, type TileRow } from "./summary";
 import { msg } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
 
@@ -48,7 +48,7 @@ export function SummaryTiles({ snapshot, rows, period, noKpi }: { snapshot: Snap
   const tiles = [
     { key: "total", label: t("Employees"), value: rows.length, hint: t("sesuai filter"), opens: rows.length > 0 },
     // UAT-19: the partner asked for "jumlah karyawan yang butuh training"; testId summary-dev stays for Katalon.
-    { key: "dev", label: t("Need training"), value: members.dev.length, hint: t("punya development requirement yang belum selesai"), opens: members.dev.length > 0 },
+    { key: "dev", label: t("Need training"), value: members.dev.length, hint: t("punya development requirement yang belum punya training"), opens: members.dev.length > 0 },
     { key: "training", label: t("Training in progress"), value: members.training.length, hint: t("punya training In Progress"), opens: members.training.length > 0 },
     // Opens while anyone can be reviewed, since the list starts with who is still waiting for a review.
     { key: "kpi", label: t("Performance Review complete"), value: reviewed, opens: reviewable > 0,
@@ -76,7 +76,7 @@ export function SummaryTiles({ snapshot, rows, period, noKpi }: { snapshot: Snap
       })}
     </section>
 
-    {open && !action && <TileDialog tile={open} period={period} members={members} employees={rows.length} reviewable={reviewable} onClose={close}>
+    {open && !action && <TileDialog tile={open} period={period} members={members} needIds={members.dev.flatMap((row) => needsWithoutTrainingOf(snapshot, row.employee.id).map((need) => need.needId))} employees={rows.length} reviewable={reviewable} onClose={close}>
       {saved && <div className="mb-4"><SavedNotice text={saved.text} href={saved.href} /></div>}
       {open === "total" && <EmployeeList rows={rows} />}
       {open === "dev" && <NeedList snapshot={snapshot} rows={members.dev} onAction={setAction} />}
@@ -100,25 +100,26 @@ export function SummaryTiles({ snapshot, rows, period, noKpi }: { snapshot: Snap
 type Members = ReturnType<typeof tileMembers<SummaryRow>>;
 
 // Titles and labels are dictionary keys; TileDialog translates them and fills {period}.
-const DIALOGS: Record<TileKey, { title: string; page?: (period: string) => string; pageLabel?: string }> = {
+const DIALOGS: Record<TileKey, { title: string; page?: (period: string, needIds: readonly string[]) => string; pageLabel?: string }> = {
   // The full list is the table on this same page, so there is no page to open.
   total: { title: msg("Employees") },
-  dev: { title: msg("Need training"), page: () => "/development", pageLabel: msg("Open Development Requirement") },
+  // Only the requirements listed here: the whole page would put Planned and In Progress ones back beside them (29 Nov 2026).
+  dev: { title: msg("Need training"), page: (_period, needIds) => alertHref("/development", "requirement-no-training", needIds), pageLabel: msg("Open Development Requirement") },
   training: { title: msg("Training in progress"), page: () => "/training?status=In%20Progress", pageLabel: msg("Open Training Tracking") },
   kpi: { title: msg("Performance Review {period}"), page: (period) => period ? `/performance?period=${period}` : "/performance", pageLabel: msg("Buka Performance Review") },
 };
 
-function TileDialog({ tile, period, members, employees, reviewable, onClose, children }: { tile: TileKey; period: string; members: Members; employees: number; reviewable: number; onClose: () => void; children: ReactNode }) {
+function TileDialog({ tile, period, members, needIds, employees, reviewable, onClose, children }: { tile: TileKey; period: string; members: Members; needIds: readonly string[]; employees: number; reviewable: number; onClose: () => void; children: ReactNode }) {
   const { t, language } = useLanguage();
   const dialog = DIALOGS[tile];
   // Need training and Training in progress are the state today, so only the review list names the period.
   const description = tile === "total" ? t("{count} pegawai sesuai filter.", { count: employees })
-    : tile === "dev" ? t("{count} pegawai sesuai filter punya development requirement yang belum selesai.", { count: members.dev.length })
+    : tile === "dev" ? t("{count} pegawai sesuai filter punya development requirement yang belum punya training.", { count: members.dev.length })
     : tile === "training" ? t("{count} pegawai sesuai filter punya training In Progress.", { count: members.training.length })
     : t("{reviewed} dari {count} pegawai sesuai filter sudah direview.", { reviewed: members.reviewed.length, count: reviewable });
   return <FormModal title={t(dialog.title, { period: formatPeriod(period, language) })} description={description} size="lg" onClose={onClose}
     footer={<>
-      {dialog.page && dialog.pageLabel && <ButtonLink href={dialog.page(period)} testId={`summary-page-${tile}`} icon={<ArrowUpRight aria-hidden="true" className="size-4" />}>{t(dialog.pageLabel)}</ButtonLink>}
+      {dialog.page && dialog.pageLabel && <ButtonLink href={dialog.page(period, needIds)} testId={`summary-page-${tile}`} icon={<ArrowUpRight aria-hidden="true" className="size-4" />}>{t(dialog.pageLabel)}</ButtonLink>}
       <Button data-testid="btn-summary-close" onClick={onClose}>{t("Close")}</Button>
     </>}>
     <div data-testid={`summary-dialog-${tile}`}>{children}</div>
@@ -180,19 +181,11 @@ function NeedList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: read
       return <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="py-4 first:pt-0 last:pb-0">
         <Person row={row} />
         <ul className="mt-2 space-y-2">
-          {openNeedsOf(snapshot, row.employee.id).map((need) => {
-            const training = latestTrainingOf(snapshot, need);
-            // This list only creates trainings; progress is updated from the Training in progress list (29 Nov 2026).
-            return <Item key={need.needId} testId={`summary-need-${need.needId}`}
-              action={writer && !training ? <Button variant="secondary" data-testid={`btn-summary-create-training-${need.needId}`} onClick={() => onAction({ kind: "training", employeeId: row.employee.id, needId: need.needId, name: row.employee.fullName })}>{t("Create Training")}</Button> : undefined}>
+          {/* Only requirements still without a training; Planned and In Progress ones are tracked in Training Tracking (29 Nov 2026). */}
+          {needsWithoutTrainingOf(snapshot, row.employee.id).map((need) => <Item key={need.needId} testId={`summary-need-${need.needId}`}
+              action={writer ? <Button variant="secondary" data-testid={`btn-summary-create-training-${need.needId}`} onClick={() => onAction({ kind: "training", employeeId: row.employee.id, needId: need.needId, name: row.employee.fullName })}>{t("Create Training")}</Button> : undefined}>
               <Link href={`/development/${need.needId}`} className={cx("text-sm text-ink", textLink)}>{need.objective}</Link>
-              <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
-                {/* A Completed training shows its result, so a Not Passed one does not read as done (Q16). */}
-                {training ? <><StatusBadge status={training.status} />{training.status === "Completed" && training.result && <span className={cx("font-semibold", training.result === "Not Passed" ? "text-warning" : "text-success")}>{t(training.result)}</span>}<Link href={`/training/${training.trainingId}`} className={cx("min-w-0 truncate", textLink)}>{training.activity}</Link></>
-                  : <span className="font-semibold text-warning">{t("Belum punya training")}</span>}
-              </span>
-            </Item>;
-          })}
+            </Item>)}
         </ul>
       </li>;
     })}

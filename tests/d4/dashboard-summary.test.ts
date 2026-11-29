@@ -4,7 +4,7 @@ import type { KpiAssessment } from "@/modules/d4/supabase/types";
 import type { TrainingVersion } from "@/modules/d4/training/types";
 import { currentCompetencyStatus, currentGap, employeeSearchText, includesText, positionOf, type Snapshot } from "@/modules/d4/web/data/selectors";
 import { catalogFor, seedCatalogSet } from "@/modules/d4/kpi/catalog";
-import { averageScores, competencySlices, dashboardAlerts, defaultPeriod, employeeHistory, gapRanking, latestTrainingOf, openNeedsOf, performanceSlices, profilePeriod, reviewCounts, tileMembers, trainingsInProgress, withoutKpiRole, type DashboardRow } from "@/modules/d4/web/features/dashboard/summary";
+import { averageScores, competencySlices, dashboardAlerts, defaultPeriod, employeeHistory, gapRanking, latestTrainingOf, needsWithoutTrainingOf, openNeedsOf, performanceSlices, profilePeriod, reviewCounts, tileMembers, trainingsInProgress, withoutKpiRole, type DashboardRow } from "@/modules/d4/web/features/dashboard/summary";
 
 async function hrSnapshot(): Promise<Snapshot> {
   vi.stubEnv("NEXT_PUBLIC_D4_FIXTURE_ROLE", "HR");
@@ -132,8 +132,6 @@ describe("People Dashboard charts", () => {
     const decided = { ...noNeeds, developmentVersions: [need("Completed"), need("Completed", { id: "T-Decided", revision: 2, reassessment: "Meets requirement" })] };
     expect(keys(decided)).toContain("completed-gap-open");
 
-    const noPic = { ...noNeeds, developmentVersions: [need("In Progress", { pic: "" })] };
-    expect(keys(noPic)).toContain("requirement-no-pic");
 
     const training = (id: string, date: string, status: TrainingVersion["status"], result: string): TrainingVersion => ({
       ...(base.trainingVersions[0] as TrainingVersion), id, trainingId: id, revision: 1, employeeId: target!.id, developmentNeedId: "T-NEED", date, status, result, createdAt: `${date}T08:00:00.000Z`,
@@ -143,14 +141,11 @@ describe("People Dashboard charts", () => {
     const retrained = { ...notPassed, trainingVersions: [...notPassed.trainingVersions, training("T2", "2026-10-20", "Planned", "")] };
     expect(keys(retrained)).not.toContain("training-not-passed");
 
-    // PST 2 (Kei): an open requirement without a running or finished training is who still needs training.
-    const waiting = { ...noNeeds, developmentVersions: [need("Planned")] };
-    expect(keys(waiting)).toContain("requirement-no-training");
-    // The "Need training" tile counts every open requirement, so this narrower alert must not reuse that name.
-    expect(dashboardAlerts(waiting, rowsOf(waiting)).find((alert) => alert.key === "requirement-no-training")?.title).toBe("Belum punya training");
-    expect(keys({ ...waiting, trainingVersions: [training("T3", "2026-10-01", "Cancelled", "")] })).toContain("requirement-no-training");
-    expect(keys({ ...waiting, trainingVersions: [training("T4", "2026-10-01", "Planned", "")] })).not.toContain("requirement-no-training");
-    expect(keys(completed)).not.toContain("requirement-no-training");
+    // 29 Nov 2026: only alerts asking HR or a manager to act stay. A requirement waiting for training is the Need
+    // training tile and the bell; a missing PIC shows in Development Requirement.
+    const waiting = { ...noNeeds, developmentVersions: [need("Planned", { pic: "" })] };
+    expect(keys(waiting)).not.toContain("requirement-no-training");
+    expect(keys(waiting)).not.toContain("requirement-no-pic");
   });
 });
 
@@ -158,7 +153,7 @@ describe("summary tiles open the people they count (Pak Emanuel, 17 Nov 2026)", 
   const ids = (list: readonly DashboardRow[]) => list.map((row) => row.employee.id);
 
   it("puts every row in one Performance Review group, and the training tiles list the rows they count", () => {
-    const row = (id: string, openNeeds: number, trainingInProgress: boolean, card?: KpiAssessment) => ({ employee: employee(id), gap: "Gap", openNeeds, trainingInProgress, scorecard: card });
+    const row = (id: string, needTraining: number, trainingInProgress: boolean, card?: KpiAssessment) => ({ employee: employee(id), gap: "Gap", needTraining, trainingInProgress, scorecard: card });
     const rows = [row("a", 0, false, scorecard(90, "V6")), row("b", 2, true, scorecard(90, "V6", 4)), row("c", 1, false), row("d", 0, true)];
     const members = tileMembers(rows, [rows[3]]);
     expect(ids(members.reviewed)).toEqual(["a"]);
@@ -182,6 +177,9 @@ describe("summary tiles open the people they count (Pak Emanuel, 17 Nov 2026)", 
       training("T4a", "T4", 1, "2026-10-05", "In Progress"), training("T4b", "T4", 2, "2026-10-05", "Completed"),
     ] };
     expect(openNeedsOf(snapshot, target.id).map((item) => item.needId)).toEqual(["N-OPEN"]);
+    // Need training lists only requirements without a training: N-OPEN has a Planned one, so it is not mixed in (29 Nov 2026).
+    expect(needsWithoutTrainingOf(snapshot, target.id)).toEqual([]);
+    expect(needsWithoutTrainingOf({ ...snapshot, trainingVersions: [training("T3", "T3", 1, "2026-10-25", "Cancelled")] }, target.id).map((item) => item.needId)).toEqual(["N-OPEN"]);
     expect(latestTrainingOf(snapshot, need("N-OPEN", "Planned"))?.trainingId).toBe("T2");
     expect(latestTrainingOf({ ...snapshot, trainingVersions: [training("T3", "T3", 1, "2026-10-25", "Cancelled")] }, need("N-OPEN", "Planned"))).toBeUndefined();
     expect(trainingsInProgress(snapshot, target.id)).toEqual([]);

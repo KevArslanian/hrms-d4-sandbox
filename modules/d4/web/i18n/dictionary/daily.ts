@@ -63,6 +63,8 @@ export const daily = {
   "Days filled (/{days})": { id: "Hari terisi (/{days})" },
   "{filled} / {total} days": { id: "{filled} / {total} hari" },
   "Filled": { id: "Sudah diisi" },
+  "No entries": { id: "Belum ada entri" },
+  "Finalized": { id: "Sudah difinalisasi" },
   "Not filled": { id: "Belum diisi" },
   "Dibuka di form": { en: "Open in the form" },
   "Last entry": { id: "Entri terakhir" },
@@ -79,4 +81,5 @@ export const daily = {
   "Current": { id: "Berlaku" },
   "Superseded": { id: "Diganti" },
   "Skor tidak berubah, hanya komentar.": { en: "Scores unchanged, only comments." },
+  "Kinerja Tinggi 3 hari berturut-turut": { en: "High Performance 3 days in a row" },
 } satisfies Dictionary;

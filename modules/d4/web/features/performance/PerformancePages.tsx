@@ -2,7 +2,7 @@
 
 import { CalendarClock, CheckCircle2, Eye, History, Plus, Target } from "lucide-react";
 import { useMemo, useState } from "react";
-import { catalogFor, roleForPosition } from "../../../kpi/catalog";
+import { catalogFor, KPI_TARGET, roleForPosition } from "../../../kpi/catalog";
 import type { DailyCompilation } from "../../../kpi/daily";
 import { scaleMaxOf } from "../../../kpi/scale";
 import type { PerformanceEvaluation } from "../../../performance/types";
@@ -113,7 +113,7 @@ export function PerformanceListPage() {
           // The small lines may wrap (the score stays on one line), so they do not widen the table past the Status badge.
           : row.evaluation ? <span data-testid="legacy-evaluation" className="whitespace-normal text-xs text-ink-3">{t("Old evaluation, no KPI score")}</span>
           : row.hasKpi ? "—" : <span className="whitespace-normal text-xs text-ink-3">{t("Not in catalog {version} yet", { version: catalog?.version ?? "" })}</span> },
-        { key: "gap", header: "Gap vs 85", className: "tabular-nums", optional: true, cell: (row) => row.scorecard ? formatGap(row.scorecard.overallScore, row.scorecard.definitionVersion, t)
+        { key: "gap", header: t("Gap vs {target}", { target: KPI_TARGET }), className: "tabular-nums", optional: true, cell: (row) => row.scorecard ? formatGap(row.scorecard.overallScore, row.scorecard.definitionVersion, t)
           : row.compiled ? formatGap(row.compiled.total, row.compiled.definitionVersion, t) : "—" },
         // The evaluator sits under the notes, as Department sits under Position: as a column of its own it pushed the
         // Status badge under the ⋮ column at 1400–1500 px.
