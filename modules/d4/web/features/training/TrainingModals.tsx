@@ -90,8 +90,8 @@ export function TrainingFormModal({ employeeId, developmentNeedId, onClose, onSa
 }
 
 const FOLLOW_UP_OPTIONS = [
-  { value: "Retraining", label: "Retraining", description: msg("Training ulang untuk requirement yang sama, dibuat dengan status Planned.") },
-  { value: "Other follow-up", label: "Other follow-up", description: msg("Coaching, rotasi, atau eskalasi ke atasan. Catatan wajib.") },
+  { value: "Retraining", label: msg("Retraining"), description: msg("Training ulang untuk requirement yang sama, dibuat dengan status Planned.") },
+  { value: "Other follow-up", label: msg("Other follow-up"), description: msg("Coaching, rotasi, atau eskalasi ke atasan. Catatan wajib.") },
 ];
 const LATER = "Decide later";
 /** Update Progress closes as soon as the training is saved; the list refreshes behind it (PST 2). */
@@ -150,11 +150,11 @@ export function TrainingProgressModal({ trainingId, onClose, onSaved }: { traini
   const retrainingReason = need && reassessing ? retrainingBlockedReason(need, finding, completedAt(trainingHistory(snapshot, record.trainingId)),
     lastAssessedAt(snapshot.competency, record.employeeId, employeeById(snapshot, record.employeeId)?.positionId), t) : "";
   const options = result === "Passed" ? [
-    { value: "Meets requirement", label: "Gap closed: Meets requirement", description: blocked ? t("Belum bisa: level kompetensinya belum memenuhi. Perbarui dulu di data kompetensi pegawai (modul D3).") : t("Gap tertutup. Requirement ditutup (Completed)."), testId: "meets-requirement", disabled: Boolean(blocked) },
+    { value: "Meets requirement", label: t("Gap closed: Meets requirement"), description: blocked ? t("Belum bisa: level kompetensinya belum memenuhi. Perbarui dulu di data kompetensi pegawai (modul D3).") : t("Gap tertutup. Requirement ditutup (Completed)."), testId: "meets-requirement", disabled: Boolean(blocked) },
     ...(reassessing
-      ? [{ value: "Retraining", label: "Gap still open: Retraining", description: retrainingReason || t("Penilaian ulang sesudah training masih menunjukkan level di bawah requirement. Requirement dibuka lagi dan training ulang dibuat (Planned)."), testId: "retraining", disabled: Boolean(retrainingReason) }]
-      : [{ value: LATER, label: LATER, description: t("Hasil Passed disimpan sekarang. Setelah kompetensinya dinilai ulang di Competency Gap, pilih Meets requirement atau Retraining dari Next step."), testId: "decide-later" }]),
-  ] : FOLLOW_UP_OPTIONS.map((item) => ({ ...item, description: t(item.description) }));
+      ? [{ value: "Retraining", label: t("Gap still open: Retraining"), description: retrainingReason || t("Penilaian ulang sesudah training masih menunjukkan level di bawah requirement. Requirement dibuka lagi dan training ulang dibuat (Planned)."), testId: "retraining", disabled: Boolean(retrainingReason) }]
+      : [{ value: LATER, label: t(LATER), description: t("Hasil Passed disimpan sekarang. Setelah kompetensinya dinilai ulang di Competency Gap, pilih Meets requirement atau Retraining dari Next step."), testId: "decide-later" }]),
+  ] : FOLLOW_UP_OPTIONS.map((item) => ({ ...item, label: t(item.label), description: t(item.description) }));
   const saveResult = status === "Completed" ? result : "";
   const sameResult = status === record.status && saveResult === record.result;
   const unchanged = sameResult && !notes.trim() && (!deciding || !decision || later);
@@ -186,7 +186,7 @@ export function TrainingProgressModal({ trainingId, onClose, onSaved }: { traini
       {status === "Completed" && (decided
         ? <div className="grid gap-4 sm:grid-cols-2">
             <ReadOnlyField label={t("Result")} testId="result" value={t(record.result)} />
-            <ReadOnlyField label={t("Decision")} testId="decision" value={followUpOf(trainingHistory(snapshot, record.trainingId)) ?? reassessmentFor(snapshot, record.developmentNeedId) ?? "—"} />
+            <ReadOnlyField label={t("Decision")} testId="decision" value={t(followUpOf(trainingHistory(snapshot, record.trainingId)) ?? reassessmentFor(snapshot, record.developmentNeedId) ?? "—")} />
           </div>
         : <ResultField value={result} onChange={(value) => { setResult(value); setDecision(""); setError(""); }} error={touched && !result ? t("Result wajib dipilih.") : undefined} hint={false} />)}
       {deciding && <>

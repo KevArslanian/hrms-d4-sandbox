@@ -330,7 +330,7 @@ export function employeeHistory(snapshot: Snapshot, employeeId: string, t: Trans
       entries.push({ id: `training-${version.id}`, kind: "training", day: dayOf(version.createdAt), createdAt: version.createdAt, actor: version.actor,
         date: formatDate(version.createdAt, t.language), status: version.status, href: `/training/${training.trainingId}`,
         title: `Training v${version.revision}: ${version.activity}`,
-        body: [version.result && t("Result: {result}", { result: version.result }), version.followUp && t("Follow-up: {followUp}", { followUp: version.followUp }), version.notes].filter(Boolean).join(" · ") || undefined });
+        body: [version.result && t("Result: {result}", { result: t(version.result) }), version.followUp && t("Follow-up: {followUp}", { followUp: t(version.followUp) }), version.notes].filter(Boolean).join(" · ") || undefined });
     }
   }
   return entries.sort((a, b) => b.day.localeCompare(a.day) || b.createdAt.localeCompare(a.createdAt));
