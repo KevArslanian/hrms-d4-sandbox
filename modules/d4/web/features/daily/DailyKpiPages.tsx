@@ -138,10 +138,11 @@ function MyDailyKpi({ team }: { team: boolean }) {
   }
 
   const compiled = compileDaily(snapshot.kpiDaily ?? [], snapshot.actorEmployeeId, period);
-  const missed = missedWorkingDays(period, today(), new Set(days.map((entry) => entry.entryDate)));
+  const filledDays = new Set(days.map((entry) => entry.entryDate));
+  const missed = missedWorkingDays(period, today(), filledDays);
   const todayOpen = !savedFor(today());
   const entryFields = <>
-    <DateField label={t("Date")} testId="daily-date" required min={`${period}-01`} max={today()} value={date} onChange={(event) => chooseDate(event.target.value)} />
+    <DateField label={t("Date")} testId="daily-date" required min={`${period}-01`} max={today()} filled={filledDays} value={date} onChange={(event) => chooseDate(event.target.value)} />
     <ReadOnlyField label={t("Position KPI")} testId="daily-role" value={indicators[0].role_name} />
     <ReadOnlyField label={t("Catalog")} testId="daily-catalog" value={catalogText(catalog, roleOrder, t)} />
   </>;
