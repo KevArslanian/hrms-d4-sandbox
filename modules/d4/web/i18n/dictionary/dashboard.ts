@@ -17,6 +17,7 @@ export const dashboard = {
   "Summary": { id: "Ringkasan" },
   "Employees": { id: "Pegawai" },
   "sesuai filter": { en: "matching the filters" },
+  "{count} pegawai sesuai filter.": { en: "{count} employees match the filters.", enOne: "{count} employee matches the filters." },
   "Need training": { id: "Butuh training" },
   "punya development requirement yang belum selesai": { en: "with an unfinished development requirement" },
   "Training in progress": { id: "Training berjalan" },
