@@ -118,13 +118,14 @@ function Sidebar({ onNavigate, onClose }: { onNavigate: () => void; onClose: () 
       {/* On a phone the header badge is hidden, so the sidebar is where the preview says it shows sample data. */}
       {mode === "fixture" && <p className="mb-3 rounded-lg border border-[#d9e2fc]/20 px-3 py-1.5 text-center text-[11px] text-[#d9e2fc]/80">{t("Mode pratinjau · data contoh")}</p>}
       {/* Shown in the preview as well, where it ends the preview sign-in (preview-session.ts) without contacting a server.
-          Shape and type follow the group site: fully rounded, 2 px border, Poppins medium 16 px. Two values differ from it on
-          purpose. The button stays 44 px tall, the touch target asked in Show and Tell 27 Nov item 12 (the group's is 40 px).
-          The text is #e36477, a lighter tint of the border red: #d9364f text reaches only 3.4:1 on this sidebar, below the
-          4.5:1 that 16 px medium text needs, while #e36477 reaches 4.7:1. Hover and press fill the button #d9364f with white
-          text (4.57:1); the 10% tint it once had read as no feedback at all (Gebi, 24 Nov 2026), and a phone has no hover. */}
+          Shape, size and colours copy the group site exactly (user decision, 30 Nov 2026): fully rounded, 2 px border,
+          Poppins medium 16 px, 40 px tall, #d9364f text. It replaced a 44 px button with #e36477 text; the user wants both
+          sites identical even though #d9364f text reaches only 3.4:1 on this sidebar, below the 4.5:1 WCAG asks of 16 px
+          medium text, and Show and Tell 27 Nov item 12 asked for a 44 px target. Hover and press fill the button #d9364f
+          with white text (4.57:1); the 10% tint it once had read as no feedback at all (Gebi, 24 Nov 2026), and a phone
+          has no hover. */}
       <button type="button" data-testid="btn-logout" onClick={() => void signOut()} disabled={signingOut} aria-live="polite"
-        className="h-11 w-full rounded-full border-2 border-[#d9364f] font-display text-base font-medium text-[#e36477] transition-colors hover:bg-[#d9364f] hover:text-white active:bg-[#d9364f] active:text-white focus-visible:bg-[#d9364f] focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:bg-[#d9364f] disabled:text-white">
+        className="h-10 w-full rounded-full border-2 border-[#d9364f] font-display text-base font-medium text-[#d9364f] transition-colors hover:bg-[#d9364f] hover:text-white active:bg-[#d9364f] active:text-white focus-visible:bg-[#d9364f] focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:bg-[#d9364f] disabled:text-white">
         {signingOut ? t("Logging out...") : "Logout"}
       </button>
     </div>
