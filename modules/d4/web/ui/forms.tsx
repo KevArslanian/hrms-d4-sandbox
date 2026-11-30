@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
 import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { localToday } from "../../shared/rules";
@@ -198,6 +198,16 @@ export function SelectFilter({ label, testId, value, onChange, options, emptyOpt
     emptyLabel={emptyOption ? (inPanel ? t("All") : t("All {label}", { label: label.toLowerCase() })) : undefined}
     testId={`filter-${testId ?? slug(sourceText(label))}`} wrapperClassName={inPanel ? undefined : width} highlightActive={emptyOption} icon={icon} />;
   return inPanel ? <div className={width}><label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-ink-2">{label}</label>{select}</div> : select;
+}
+
+/**
+ * Order of a list, last in the Filter panel (team feedback, 30 Nov 2026): the list's own order of what needs action
+ * first, or the latest change first. "" is the default order, so it stays out of the URL and Reset clears it.
+ */
+export function SortFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useLanguage();
+  return <SelectFilter label={t("Sort by")} testId="sort" value={value || "progress"} onChange={(next) => onChange(next === "progress" ? "" : next)} emptyOption={false}
+    icon={<ArrowDownUp aria-hidden="true" className="size-4 shrink-0 text-ink-3" />} options={[{ value: "progress", label: t("Progress") }, { value: "updated", label: t("Last updated") }]} />;
 }
 
 /* ---------- Form fields ---------- */

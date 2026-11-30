@@ -86,7 +86,6 @@ export const dashboard = {
   "Buat requirement": { en: "Create requirement" },
   "Buat development requirement dari gap itu di Competency Gap pegawai itu.": { en: "Create a development requirement from that gap in the employee's Competency Gap." },
   "Lihat entri Daily KPI": { en: "View Daily KPI entries" },
-  "Performance dan development": { en: "Performance and development" },
   "Training Not Passed": { id: "Training Tidak Lulus" },
   // A list opened from an alert link (AlertFocus.tsx)
   "Hanya menampilkan {count} data dari alert \"{alert}\".": { en: "Showing only the {count} items from the \"{alert}\" alert.", enOne: "Showing only the {count} item from the \"{alert}\" alert." },

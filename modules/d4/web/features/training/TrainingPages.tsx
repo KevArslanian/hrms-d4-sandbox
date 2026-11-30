@@ -7,10 +7,10 @@ import type { TrainingVersion } from "../../../training/types";
 import { completedAt, followUpOf } from "../../../shared/rules";
 import { msg } from "../../../shared/text";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { byProgress, canAssess, canWrite, developmentNeeds, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatPeriod, includesText, recentLabel, sourceFinding, trainingById, trainingDecision, trainingHistory, trainings, trainingSource, visibleEmployees } from "../../data/selectors";
+import { byProgress, canAssess, canWrite, developmentNeeds, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatPeriod, includesText, recentLabel, sourceFinding, trainingById, trainingDecision, trainingHistory, trainings, trainingSource, visibleEmployees, byRecent } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DataTable, PersonCell } from "../../ui/DataTable";
-import { FilterBar, PeriodFilter, SearchInput, SelectFilter } from "../../ui/forms";
+import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, InfoGrid, Notice, RecentBadge, SavedNotice, SourceChip, statusLabel, StatusBadge } from "../../ui/primitives";
@@ -44,6 +44,7 @@ export function TrainingListPage() {
   const [period, setPeriod] = useState("");
   // The People Dashboard "Training in progress" dialog links here with ?status=In%20Progress.
   const [status, setStatus] = useState(() => params.get("status") ?? "");
+  const [sort, setSort] = useState("");
   const [progressFor, setProgressFor] = useState<string | null>(null);
   const { focus, clear: clearFocus } = useAlertFocus();
   const [savedId, setSavedId] = useState("");
@@ -68,9 +69,9 @@ export function TrainingListPage() {
   const archived = status || focus ? [] : matching.filter((item) => isTrainingArchived(snapshot, item));
   const archivedCompleted = archived.filter((item) => item.status === "Completed").length;
   const archivedCancelled = archived.length - archivedCompleted;
+  const trainee = (item: TrainingVersion) => employeeById(snapshot, item.employeeId)?.fullName ?? "";
   const rows = matching.filter((item) => focus ? focus.ids.has(item.trainingId) : status || !isTrainingArchived(snapshot, item))
-    .sort(byProgress((item) => trainingDecision(snapshot, item) ? 0 : TRAINING_RANK[item.status] ?? 3,
-      (item) => employeeById(snapshot, item.employeeId)?.fullName ?? ""));
+    .sort(sort === "updated" ? byRecent((item) => item.createdAt, trainee) : byProgress((item) => trainingDecision(snapshot, item) ? 0 : TRAINING_RANK[item.status] ?? 3, trainee));
   const filtered = Boolean(search || department || period || status);
   // Bulk progress is for trainings still running; a finished one takes its decision per person from its Next step.
   const selectable = (item: TrainingVersion) => (item.status === "Planned" || item.status === "In Progress") && canAssess(snapshot, item.employeeId);
@@ -80,11 +81,12 @@ export function TrainingListPage() {
   return <>
     <PageHeader title="Training Tracking" subtitle={t("Pantau training dan development dari requirement sumber sampai hasilnya.")}
       actions={canWrite(snapshot) && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="btn-add-training">{t("Add Training")}</Button>} />
-    <FilterBar canReset={filtered} onReset={() => { setSearch(""); setDepartment(""); setPeriod(""); setStatus(""); }}
+    <FilterBar canReset={filtered || Boolean(sort)} onReset={() => { setSearch(""); setDepartment(""); setPeriod(""); setStatus(""); setSort(""); }}
       search={<SearchInput value={search} onChange={setSearch} placeholder={t("Search name or position")} />}
       period={<PeriodFilter label={t("Periods")} testId="all-periods" value={period} onChange={setPeriod} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />}>
       {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Departments")} testId="all-departments" value={department} onChange={setDepartment} options={snapshot.reference.departments.map((item) => ({ value: item.id, label: item.name }))} />}
       <SelectFilter label={t("Status")} testId="all-status" value={status} onChange={setStatus} options={["Planned", "In Progress", "Completed", "Cancelled"].map((item) => ({ value: item, label: t(statusLabel(item)) }))} />
+      <SortFilter value={sort} onChange={setSort} />
     </FilterBar>
     <AlertFocusNotice focus={focus} count={rows.length} onClear={clearFocus} />
     {/* PST 2: no "Show Completed" link beside the filter; the Status filter is the one way in, and its panel holds Reset. */}

@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Eye, Target } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Eye, Target } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { followUpOf } from "../../../shared/rules";
 import type { D4LiveSnapshot, KpiAssessment } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { catalogFor, KPI_TARGET, type KpiCatalog } from "../../../kpi/catalog";
-import { byProgress, canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScore, formatScorecard, includesText, listScore, pendingCompilation, positionOf, scorecardsOf, trainingHistory, trainings, trainingsOf, visibleEmployees } from "../../data/selectors";
+import { byProgress, canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScore, formatScorecard, includesText, listScore, pendingCompilation, positionOf, scorecardsOf, trainingHistory, trainings, trainingsOf, visibleEmployees, positionsIn, byRecent, lastSavedBy } from "../../data/selectors";
 import { DataTable, PersonCell } from "../../ui/DataTable";
-import { FilterBar, FormModal, PeriodFilter, SearchInput, SelectFilter } from "../../ui/forms";
+import { FilterBar, FormModal, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, Notice, SavedNotice, slug, statusLabel, StatusBadge } from "../../ui/primitives";
@@ -50,7 +50,10 @@ function PeopleDashboard() {
   const snapshot = useSnapshot();
   const { catalog: catalogSet } = useD4();
   const { t, language } = useLanguage();
-  const { values: { q: search, position, department, period, band, competency, training }, set, reset } = useUrlFilters(["q", "position", "department", "period", "band", "competency", "training"]);
+  // `tile` is the open summary dialog: in the URL, so Back from a page opened in it shows the dialog again (30 Nov 2026).
+  const { values: { q: search, position, department, period, band, competency, training, tile, sort }, set, reset } = useUrlFilters(["q", "position", "department", "period", "band", "competency", "training", "tile", "sort"]);
+  // "Last updated" on this page: the latest record of any kind saved for the employee, as every column reads one.
+  const changed = useMemo(() => lastSavedBy(snapshot.kpiAssessments ?? [], snapshot.performance, snapshot.kpiDaily ?? [], snapshot.trainingVersions, snapshot.developmentVersions, snapshot.competency), [snapshot]);
   const periods = useMemo(() => [...new Set([...(snapshot.kpiAssessments ?? []), ...snapshot.performance, ...(snapshot.kpiDaily ?? [])].map((item) => item.period))].sort().reverse(), [snapshot]);
   const shown = period || defaultPeriod(periods);
   const catalog = useMemo(() => catalogSet && shown ? catalogFor(catalogSet, shown) : null, [catalogSet, shown]);
@@ -75,25 +78,28 @@ function PeopleDashboard() {
   }).filter((row) => includesText(employeeSearchText(snapshot, row.employee), search) && (!position || row.employee.positionId === position) && (!department || row.employee.departmentId === department)
     && matchesDashboardFilters(row, { band, competency, training }))
     // Compiled (waiting for HR) first, then without a Performance Review for the period, then reviewed.
-    .sort(byProgress((row) => row.compiled ? 0 : row.scorecard ? 2 : 1, (row) => row.employee.fullName)), [snapshot, search, position, department, shown, band, competency, training]);
+    .sort(sort === "updated" ? byRecent((row) => changed.get(row.employee.id), (row) => row.employee.fullName) : byProgress((row) => row.compiled ? 0 : row.scorecard ? 2 : 1, (row) => row.employee.fullName)), [snapshot, search, position, department, shown, band, competency, training, sort, changed]);
 
   const noKpi = withoutKpiRole(snapshot, rows, catalog);
+  // A position outside the newly chosen department would leave the list empty with nothing in the Position box to say why.
+  const pickDepartment = (value: string) => { set("department")(value); if (position && !positionsIn(snapshot, value).some((item) => item.id === position)) set("position")(""); };
   const profileHref = (row: Row) => `/dashboard/employee/${row.employee.id}${row.period ? `?period=${row.period}` : ""}`;
 
   return <>
     <PageHeader title="People Dashboard" subtitle={t("KPI, performance, gap kompetensi, development, dan training per pegawai untuk periode yang sama.")} />
     {/* The dashboard always shows one period, so there is no "All" choice (decision 13 Nov 2026); it starts on the latest one that has started. */}
-    <FilterBar canReset={Boolean(search || position || department || period || band || competency || training)} onReset={reset}
+    <FilterBar canReset={Boolean(search || position || department || period || band || competency || training || sort)} onReset={reset}
       search={<SearchInput value={search} onChange={set("q")} placeholder={t("Search name or position")} />}
       period={<PeriodFilter label={t("Period")} testId="latest-period" emptyOption={false} value={shown} onChange={set("period")} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />}>
-      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Departments")} testId="all-departments" value={department} onChange={set("department")} options={snapshot.reference.departments.map((item) => ({ value: item.id, label: item.name }))} />}
+      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Departments")} testId="all-departments" value={department} onChange={pickDepartment} options={snapshot.reference.departments.map((item) => ({ value: item.id, label: item.name }))} />}
       {/* FR-D4-004 B: performance category (1–100 scorecards only); the Katalon id keeps the old "categories" name. */}
       {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Performance")} testId="all-categories" value={band} onChange={set("band")} options={BANDS.map((item) => ({ value: item, label: t(item) }))} />}
-      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Positions")} testId="all-positions" value={position} onChange={set("position")} options={snapshot.reference.positions.map((item) => ({ value: item.id, label: item.title }))} />}
+      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Positions")} testId="all-positions" value={position} onChange={set("position")} options={positionsIn(snapshot, department).map((item) => ({ value: item.id, label: item.title }))} />}
       {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Competency status")} testId="all-competency-status" value={competency} onChange={set("competency")} options={COMPETENCY_ORDER.map((item) => ({ value: item, label: t(item) }))} />}
       {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Training status")} testId="all-training-status" value={training} onChange={set("training")} options={["Planned", "In Progress", "Completed", "Cancelled"].map((item) => ({ value: item, label: t(statusLabel(item)) }))} />}
+      {snapshot.role !== "EMPLOYEE" && <SortFilter value={sort} onChange={set("sort")} />}
     </FilterBar>
-    <SummaryTiles snapshot={snapshot} rows={rows} period={shown} noKpi={noKpi} />
+    <SummaryTiles snapshot={snapshot} rows={rows} period={shown} noKpi={noKpi} open={tile} onOpen={set("tile")} />
     {snapshot.role !== "EMPLOYEE" && rows.length > 0 && <>
       <div className="grid gap-6 xl:grid-cols-3">
         <PerformanceCard rows={rows} catalog={catalog} noKpi={noKpi.length} />
@@ -234,8 +240,6 @@ function GapRankingCard({ snapshot, rows }: { snapshot: D4LiveSnapshot; rows: re
   </Card>;
 }
 
-// Daily KPI alerts of the running month, shown apart from the follow-ups on reviews, gaps and trainings.
-const DAILY_ALERTS = new Set(["daily-under", "daily-all-top"]);
 type AlertForm = { kind: "assign" | "finalize"; target: AlertTarget };
 
 /**
@@ -251,10 +255,6 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
   const [form, setForm] = useState<AlertForm | null>(null);
   const [saved, setSaved] = useState<{ text: string; href: string } | null>(null);
   const [peopleFor, setPeopleFor] = useState<DashboardAlert | null>(null);
-  const groups = [
-    { key: "follow-up", title: t("Performance dan development"), items: alerts.filter((alert) => !DAILY_ALERTS.has(alert.key)) },
-    { key: "daily", title: "Daily KPI", items: alerts.filter((alert) => DAILY_ALERTS.has(alert.key)) },
-  ].filter((group) => group.items.length);
   const start = (alert: DashboardAlert, target: AlertTarget) => { setPeopleFor(null); setForm({ kind: alert.kind as AlertForm["kind"], target }); };
   const compiled = form?.kind === "finalize" && form.target.period ? pendingCompilation(snapshot, form.target.employeeId, form.target.period) : null;
   // A writer's own row only links (assertNotSelf), so the row says why instead of leaving a lone "View".
@@ -262,10 +262,12 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
     ? <span data-testid="alert-own-row" className="block text-xs text-ink-3">{t("Data Anda sendiri: ditindaklanjuti HR atau manager lain.")}</span> : null;
   return <Card title={t("Alerts")} testId="dashboard-alerts">
     {saved && <div className="mb-3"><SavedNotice text={saved.text} href={saved.href} /></div>}
-    {groups.length ? <div className="space-y-6">
-      {groups.map((group) => <section key={group.key} data-testid={`alert-group-${group.key}`} aria-label={group.title}>
-        <h3 className="text-xs font-semibold text-ink-3">{group.title}</h3>
-        <ul className="mt-1 divide-y divide-line">{group.items.map((alert) => <li key={alert.key} data-testid={`alert-${alert.key}`} className="py-3 last:pb-0">
+    {/* One list with a line between every two alerts, as before 29 Nov: two headed groups left the last follow-up and the
+        Daily KPI heading without one (team feedback, 30 Nov 2026). dashboardAlerts already puts the Daily KPI alerts last. */}
+    {alerts.length ? <ul className="divide-y divide-line">
+      {alerts.map((alert) => <li key={alert.key} data-testid={`alert-${alert.key}`} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+        <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+        <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">{alert.title}{alert.label && <span data-testid={`alert-label-${alert.key}`} className="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">{alert.label}</span>}</p>
           <p className="mt-0.5 text-sm text-ink-2"><span className="font-semibold tabular-nums">{alert.count}</span> {alert.detail}</p>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -277,9 +279,9 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
               : <Button variant="secondary" data-testid={`btn-alert-people-${alert.key}`} onClick={() => setPeopleFor(alert)}>
                 {writer ? t("{action} · {count} pegawai", { action: alert.button, count: alert.targets.length }) : t("Lihat {count} pegawai", { count: alert.targets.length })}</Button>}</div>
           </div>
-        </li>)}</ul>
-      </section>)}
-    </div> : <p data-testid="alerts-empty" className="text-sm text-ink-3">{t("Tidak ada alert untuk daftar ini.")}</p>}
+        </div>
+      </li>)}
+    </ul> : <p data-testid="alerts-empty" className="text-sm text-ink-3">{t("Tidak ada alert untuk daftar ini.")}</p>}
     {peopleFor && <FormModal title={peopleFor.title} description={[`${peopleFor.count} ${peopleFor.detail}`, writer && peopleFor.action].filter(Boolean).join(" ")} onClose={() => setPeopleFor(null)}
       footer={<Button data-testid="btn-close-alert-people" onClick={() => setPeopleFor(null)}>{t("Close")}</Button>}>
       <ul data-testid="alert-people" className="divide-y divide-line">{peopleFor.targets.map((target) => <li key={target.href} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">

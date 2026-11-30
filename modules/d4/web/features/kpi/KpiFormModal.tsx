@@ -114,6 +114,12 @@ export function totalComparison(saved: number, now: number | null, t: Translate 
 }
 
 // Field label above the value on phones, where each KPI line is a card instead of a table row.
+// The review saved last in this tab. The Performance Review list pins it when it opens next, so a review saved from
+// History, a detail page or the dashboard rises there too (team feedback, 30 Nov 2026: a revision saved there did not).
+let lastSaved = "";
+export const savedReviewId = () => lastSaved;
+export const rememberSavedReview = (id: string) => { lastSaved = id; };
+
 const mobileLabel = "max-md:p-0 max-md:before:mb-1 max-md:before:block max-md:before:text-[11px] max-md:before:font-semibold max-md:before:uppercase max-md:before:tracking-[0.04em] max-md:before:text-ink-3 max-md:before:content-[attr(data-label)]";
 const inputStyle = "h-9 w-full rounded-2xl border border-ink-3 px-3 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/15 text-sm disabled:cursor-not-allowed disabled:bg-muted disabled:text-ink-3";
 
@@ -232,7 +238,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
     setError("");
     const result = await run((source) => source.createKpiAssessment({ employeeId: employee, roleOrder, period, status: "completed", lines, generalNotes: notes, evidenceReference: evidence.trim() || null, revisionOf: existing?.id ?? null }),
       t("Performance Review tersimpan."));
-    if (result.ok) { onSaved?.(result.value); onClose(); } else setError(result.error);
+    if (result.ok) { rememberSavedReview(result.value); onSaved?.(result.value); onClose(); } else setError(result.error);
   }
 
   return <FormModal size="lg" title="Performance Review" description={t("Core KPI posisi pegawai dari katalog {version} (nama bisa diubah, bobot dan target tetap), lalu Notes dan Reference, disimpan sekaligus dengan Save.", { version: catalog?.version ?? "" })} onClose={onClose}

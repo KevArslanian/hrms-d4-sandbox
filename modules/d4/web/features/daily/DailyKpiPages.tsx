@@ -12,10 +12,10 @@ import { msg, type Language } from "../../../shared/text";
 import type { EmployeeReference } from "../../../shared/types";
 import type { KpiAssessment, KpiDailyEntry } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { byProgress, canAssess, departmentOf, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatGap, formatPeriod, formatScore, includesText, positionOf, scorecardsOf, thisMonth, today, visibleEmployees } from "../../data/selectors";
+import { byProgress, canAssess, departmentOf, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatGap, formatPeriod, formatScore, includesText, positionOf, scorecardsOf, thisMonth, today, visibleEmployees, byRecent, lastSavedBy } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DataTable, PersonCell } from "../../ui/DataTable";
-import { DateField, FilterBar, FormError, PeriodFilter, ReadOnlyField, SearchInput, selectOnFocus } from "../../ui/forms";
+import { DateField, FilterBar, FormError, PeriodFilter, ReadOnlyField, SearchInput, selectOnFocus, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, cx, InfoGrid, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
@@ -312,6 +312,7 @@ function TeamDailyKpi() {
   const params = useSearchParams();
   const [search, setSearch] = useState(() => params.get("q") ?? "");
   const [period, setPeriod] = useState(thisMonth());
+  const [sort, setSort] = useState("");
   const { focus, clear: clearFocus } = useAlertFocus();
   const [finalizing, setFinalizing] = useState<TeamRow | null>(null);
   const [saved, setSaved] = useState<{ employeeId: string; scorecardId: string } | null>(null);
@@ -321,7 +322,9 @@ function TeamDailyKpi() {
   const workingDays = workingDaysSoFar(period, today());
   // An empty Saturday or Sunday is not a missed working day, so it is not shown in red.
   const weekend = [0, 6].includes(new Date(`${today()}T12:00:00Z`).getUTCDay());
-  const all = useMemo<TeamRow[]>(() => visibleEmployees(snapshot)
+  const all = useMemo<TeamRow[]>(() => {
+    const changed = lastSavedBy((snapshot.kpiDaily ?? []).filter((entry) => entry.period === period));
+    return visibleEmployees(snapshot)
     // Employees whose position has no KPI role have nothing to fill, unless they already have entries.
     .filter((employee) => (catalog && roleForPosition(catalog, employee.positionId)) || (snapshot.kpiDaily ?? []).some((entry) => entry.employeeId === employee.id && entry.period === period))
     .map((employee) => {
@@ -330,7 +333,9 @@ function TeamDailyKpi() {
       const scorecard = scorecardsOf(snapshot, employee.id).find((item) => item.period === period);
       return { employee, position: positionOf(snapshot, employee)?.title ?? "—", compiled, last: compiled?.days.at(-1)?.entryDate, scorecard };
     // No entry in the period first, then entries but none today, then filled today (only the running period has a "today").
-    }).sort(byProgress((row) => !row.compiled ? 0 : period === thisMonth() && row.last === today() ? 2 : 1, (row) => row.employee.fullName)), [snapshot, catalog, period]);
+    // "Last updated": the entry of the period saved most recently, which is not always the latest day (a missed day filled later).
+    }).sort(sort === "updated" ? byRecent((row) => changed.get(row.employee.id), (row) => row.employee.fullName) : byProgress((row) => !row.compiled ? 0 : period === thisMonth() && row.last === today() ? 2 : 1, (row) => row.employee.fullName));
+  }, [snapshot, catalog, period, sort]);
   const rows = useMemo(() => all.filter((row) => includesText(employeeSearchText(snapshot, row.employee), search) && (!focus || focus.ids.has(row.employee.id))), [all, snapshot, search, focus]);
 
   // The working-day count is the same on every row, so it sits in the column header once (24 Nov 2026).
@@ -344,9 +349,11 @@ function TeamDailyKpi() {
       <h2 className="font-display text-lg font-semibold text-ink">{t("Team · {period}", { period: formatPeriod(period, language) })}</h2>
       <p data-testid="team-daily-rule" className="mt-1 text-xs leading-5 text-ink-3">{running ? t("Hari kerja dihitung Senin sampai Jumat hingga hari ini; hari libur belum diperhitungkan.") : t("Hari kerja dihitung Senin sampai Jumat; hari libur belum diperhitungkan.")} {t(COMPILED_RULE)}</p>
     </div>
-    <FilterBar canReset={Boolean(search || period !== thisMonth())} onReset={() => { setSearch(""); setPeriod(thisMonth()); }}
+    <FilterBar canReset={Boolean(search || period !== thisMonth() || sort)} onReset={() => { setSearch(""); setPeriod(thisMonth()); setSort(""); }}
       search={<SearchInput value={search} onChange={setSearch} placeholder={t("Search name or position")} />}
-      period={<PeriodFilter label={t("Period")} testId="daily-period" value={period} onChange={(value) => setPeriod(value || thisMonth())} emptyOption={false} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />} />
+      period={<PeriodFilter label={t("Period")} testId="daily-period" value={period} onChange={(value) => setPeriod(value || thisMonth())} emptyOption={false} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />}>
+      <SortFilter value={sort} onChange={setSort} />
+    </FilterBar>
     <AlertFocusNotice focus={focus} count={rows.length} onClear={clearFocus} />
     {saved && <SavedNotice text={t("Performance Review {name} · {period} difinalisasi dari Daily KPI.", { name: employeeById(snapshot, saved.employeeId)?.fullName ?? "", period: formatPeriod(period, language) })} href={`/performance/scorecard/${saved.scorecardId}`} />}
     <DataTable<TeamRow> rows={rows} noun="employees" rowKey={(row) => row.employee.id} justSaved={all.find((row) => row.employee.id === saved?.employeeId)}

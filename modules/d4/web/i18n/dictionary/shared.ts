@@ -80,6 +80,8 @@ export const shared = {
   "History": { id: "Riwayat" },
   "Keep editing": { id: "Lanjut mengisi" },
   "Last updated": { id: "Terakhir diubah" },
+  "Sort by": { id: "Urutkan" },
+  "Progress": { id: "Progres" },
   "My Performance": { id: "Kinerja Saya" },
   "Next step": { id: "Langkah berikutnya" },
   "Notes": { id: "Catatan" },

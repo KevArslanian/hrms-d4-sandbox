@@ -33,10 +33,9 @@ const textLink = "hover:text-primary-600 hover:underline";
  * every time (29 Nov 2026). An action replaces the list for as long as its form is open and returns to it afterwards, so the user never
  * stacks two dialogs and never loses their place.
  */
-export function SummaryTiles({ snapshot, rows, period, noKpi }: { snapshot: Snapshot; rows: readonly SummaryRow[]; period: string; noKpi: readonly DashboardRow[] }) {
+export function SummaryTiles({ snapshot, rows, period, noKpi, open: requested, onOpen }: { snapshot: Snapshot; rows: readonly SummaryRow[]; period: string; noKpi: readonly DashboardRow[]; open: string; onOpen: (tile: string) => void }) {
   const { t, language } = useLanguage();
   const members = tileMembers(rows, noKpi);
-  const [open, setOpen] = useState<TileKey | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const [saved, setSaved] = useState<{ text: string; href: string } | null>(null);
   // K4: employees whose position has no KPI can never be reviewed, so they are not part of the share HR can complete.
@@ -55,8 +54,10 @@ export function SummaryTiles({ snapshot, rows, period, noKpi }: { snapshot: Snap
       hint: `${t("dari {count} pegawai yang bisa direview ({percent}%)", { count: reviewable, percent: reviewable ? Math.round((reviewed / reviewable) * 100) : 0 })} · ${formatPeriod(period, language)}${compiled ? ` · ${t("{count} Compiled, menunggu finalisasi", { count: compiled })}` : ""}` },
   ] as const;
 
-  const show = (key: TileKey) => { setSaved(null); setOpen(key); };
-  const close = () => { setOpen(null); setSaved(null); };
+  // The dialog named in the URL, if that tile can open now (a link may name a list the filters have since emptied).
+  const open = tiles.find((tile) => tile.key === requested && tile.opens)?.key ?? null;
+  const show = (key: TileKey) => { setSaved(null); onOpen(key); };
+  const close = () => { onOpen(""); setSaved(null); };
   const back = () => setAction(null);
   const notice = (text: string, href: string) => setSaved({ text, href });
 

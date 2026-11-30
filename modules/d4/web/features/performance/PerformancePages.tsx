@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarClock, CheckCircle2, Eye, History, Plus, Target } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { catalogFor, KPI_TARGET, roleForPosition } from "../../../kpi/catalog";
 import type { DailyCompilation } from "../../../kpi/daily";
 import { scaleMaxOf } from "../../../kpi/scale";
@@ -9,16 +9,16 @@ import type { PerformanceEvaluation } from "../../../performance/types";
 import type { EmployeeReference } from "../../../shared/types";
 import type { KpiAssessment } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { canAssess, canWrite, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, byProgress, formatScorecard, includesText, latestScorecard, listScore, pendingCompilation, positionOf, revisionTag, scorecardsOf, thisMonth, visibleEmployees } from "../../data/selectors";
+import { canAssess, canWrite, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, byProgress, formatScorecard, includesText, latestScorecard, listScore, pendingCompilation, positionOf, revisionTag, scorecardsOf, thisMonth, visibleEmployees, positionsIn, byRecent, lastSavedBy } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DataTable, PersonCell } from "../../ui/DataTable";
-import { FilterBar, PeriodFilter, SearchInput, SelectFilter } from "../../ui/forms";
+import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, InfoGrid, Notice, SourceChip, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
 import { ReopenPeriodModal } from "./ReopenPeriodModal";
-import { noKpiText, KpiFormModal } from "../kpi/KpiFormModal";
+import { noKpiText, KpiFormModal, rememberSavedReview, savedReviewId } from "../kpi/KpiFormModal";
 import { CatalogNotice, SavedScorecardNotice, scorecardStatus } from "../kpi/KpiPages";
 import { useUrlFilters } from "../dashboard/url-filters";
 import { AlertFocusNotice, useAlertFocus } from "../dashboard/AlertFocus";
@@ -48,13 +48,17 @@ export function PerformanceListPage() {
   const { t, language } = useLanguage();
   const writer = canWrite(snapshot);
   // In the URL, so Back from a detail page keeps them and dashboard alerts can link with ?q=<name>&period= (N4, K15, W1).
-  const { values: { q: search, position, department, period, status: progress }, set, reset } = useUrlFilters(["q", "position", "department", "period", "status"]);
+  const { values: { q: search, position, department, period, status: progress, sort }, set, reset } = useUrlFilters(["q", "position", "department", "period", "status", "sort"]);
+  // "Last updated" here: the latest review, old evaluation or daily entry saved for the employee (what the row shows).
+  const changed = useMemo(() => lastSavedBy(snapshot.kpiAssessments ?? [], snapshot.performance, snapshot.kpiDaily ?? []), [snapshot]);
   const { focus, clear: clearFocus } = useAlertFocus();
   const [adding, setAdding] = useState<{ employeeId?: string } | null>(null);
   const [finalizing, setFinalizing] = useState<Row | null>(null);
   const [reopening, setReopening] = useState(false);
   // R2: what was just saved; a finalized period is looked up in the current snapshot, since the modal returns no id.
-  const [saved, setSaved] = useState<{ id: string } | { employeeId: string; period: string } | null>(null);
+  const [saved, setSaved] = useState<{ id: string } | { employeeId: string; period: string } | null>(() => savedReviewId() ? { id: savedReviewId() } : null);
+  // Pinned on this visit only: leaving the list forgets it, including a review saved here.
+  useEffect(() => () => rememberSavedReview(""), []);
   const savedScorecard = saved ? ("id" in saved ? (snapshot.kpiAssessments ?? []).find((item) => item.id === saved.id) : scorecardsOf(snapshot, saved.employeeId).find((item) => item.period === saved.period)) : undefined;
 
   // Old evaluations count too, so a period that only has them can still be chosen (K20).
@@ -80,8 +84,10 @@ export function PerformanceListPage() {
   const rows = useMemo(() => all.filter((row) => includesText(employeeSearchText(snapshot, row.employee), search)
     && (!position || row.employee.positionId === position) && (!department || row.employee.departmentId === department)
     && (!progress || rowStatus(row) === progress) && (!focus || focus.ids.has(row.employee.id)))
-    .sort(byProgress(performanceRank, (row) => row.employee.fullName)), [all, snapshot, search, position, department, progress, focus]);
+    .sort(sort === "updated" ? byRecent((row) => changed.get(row.employee.id), (row) => row.employee.fullName) : byProgress(performanceRank, (row) => row.employee.fullName)), [all, snapshot, search, position, department, progress, focus, sort, changed]);
   const listScale = scaleMaxOf(catalog?.version);
+  // A position outside the newly chosen department would leave the list empty with nothing in the Position box to say why.
+  const pickDepartment = (value: string) => { set("department")(value); if (position && !positionsIn(snapshot, value).some((item) => item.id === position)) set("position")(""); };
 
   return <>
     <PageHeader title="Performance Review" subtitle={t("Core KPI dan Notes per pegawai dan periode, dalam satu penilaian.")}
@@ -90,12 +96,13 @@ export function PerformanceListPage() {
         <Button icon={<Plus className="size-4" />} onClick={() => setAdding({})} data-testid="btn-add-penilaian">{t("Add Performance Review")}</Button>
       </>} />
     <CatalogNotice />
-    <FilterBar canReset={Boolean(search || position || department || period || progress)} onReset={reset}
+    <FilterBar canReset={Boolean(search || position || department || period || progress || sort)} onReset={reset}
       search={<SearchInput value={search} onChange={set("q")} placeholder={t("Search name or position")} />}
       period={<PeriodFilter label={t("Periods")} testId="latest-period" value={period} onChange={set("period")} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />}>
-      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Departments")} testId="all-departments" value={department} onChange={set("department")} options={snapshot.reference.departments.map((item) => ({ value: item.id, label: item.name }))} />}
+      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Departments")} testId="all-departments" value={department} onChange={pickDepartment} options={snapshot.reference.departments.map((item) => ({ value: item.id, label: item.name }))} />}
       <SelectFilter label={t("Status")} testId="all-status" value={progress} onChange={set("status")} options={STATUS_FILTER.map((item) => ({ value: item, label: t(item) }))} />
-      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Positions")} testId="all-positions" value={position} onChange={set("position")} options={snapshot.reference.positions.map((item) => ({ value: item.id, label: item.title }))} />}
+      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Positions")} testId="all-positions" value={position} onChange={set("position")} options={positionsIn(snapshot, department).map((item) => ({ value: item.id, label: item.title }))} />}
+      <SortFilter value={sort} onChange={set("sort")} />
     </FilterBar>
     <AlertFocusNotice focus={focus} count={rows.length} onClear={clearFocus} />
     <SavedScorecardNotice scorecard={savedScorecard} />

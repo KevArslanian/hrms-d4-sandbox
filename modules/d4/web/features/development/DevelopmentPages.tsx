@@ -9,7 +9,7 @@ import { useSnapshot } from "../../data/D4DataProvider";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { canAssess, canWrite, describeSource, developmentById, developmentHistory, developmentNeeds, employeeById, employeeMeta, formatDate, formatDateTime, formatPeriod, nextStep, recentLabel, REASSESSMENT_PENDING, reassessmentFor, revisionChanges, sourceFinding, sourceTypeLabel, trainings, visibleEmployees, type NeedStep, type Snapshot } from "../../data/selectors";
 import { DataTable, PersonCell } from "../../ui/DataTable";
-import { FilterBar, PeriodFilter, SearchInput, SelectFilter } from "../../ui/forms";
+import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, InfoGrid, Notice, RecentBadge, SavedNotice, SourceChip, statusLabel, StatusBadge } from "../../ui/primitives";
@@ -135,6 +135,7 @@ export function DevelopmentListPage() {
   const [period, setPeriod] = useState("");
   const [competency, setCompetency] = useState("");
   const [priority, setPriority] = useState("");
+  const [sort, setSort] = useState("");
   const [adding, setAdding] = useState(false);
   const [closingFor, setClosingFor] = useState<string | null>(null);
   const [editFor, setEditFor] = useState<string | null>(null);
@@ -146,7 +147,7 @@ export function DevelopmentListPage() {
   // FR-04.8: filter by employee, source, period (month the requirement was last recorded) and status; FR-D4-002 B adds competency and priority.
   const periods = useMemo(() => [...new Set(developmentNeeds(snapshot).map((need) => need.createdAt.slice(0, 7)))].sort().reverse(), [snapshot]);
   const { focus, clear: clearFocus } = useAlertFocus();
-  const rows = useMemo(() => developmentRows(snapshot, { search, department, sourceType, status, period, competency, priority, ids: focus?.ids }), [snapshot, search, department, sourceType, status, period, competency, priority, focus]);
+  const rows = useMemo(() => developmentRows(snapshot, { search, department, sourceType, status, period, competency, priority, sort, ids: focus?.ids }), [snapshot, search, department, sourceType, status, period, competency, priority, sort, focus]);
   const archived = useMemo(() => archivedCount(snapshot, { search, department, sourceType, status, period, competency, priority }), [snapshot, search, department, sourceType, status, period, competency, priority]);
   const filtered = Boolean(search || department || sourceType || status || period || competency || priority);
   // A Completed requirement takes no new training (assertNeedOpen), and nobody adds training for themselves.
@@ -160,7 +161,7 @@ export function DevelopmentListPage() {
   return <>
     <PageHeader title="Development Requirement" subtitle={t("Kebutuhan development dan training dengan alasan dan sumber yang dapat ditelusuri.")}
       actions={writer && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="btn-add-requirement">{t("Add Requirement")}</Button>} />
-    <FilterBar canReset={filtered} onReset={() => { setSearch(""); setDepartment(""); setSourceType(""); setStatus(""); setPeriod(""); setCompetency(""); setPriority(""); }}
+    <FilterBar canReset={filtered || Boolean(sort)} onReset={() => { setSearch(""); setDepartment(""); setSourceType(""); setStatus(""); setPeriod(""); setCompetency(""); setPriority(""); setSort(""); }}
       search={<SearchInput value={search} onChange={setSearch} placeholder={t("Search name or position")} />}
       period={<PeriodFilter label={t("Periods")} testId="all-periods" value={period} onChange={setPeriod} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />}>
       <SelectFilter label={t("Sources")} testId="all-sources" value={sourceType} onChange={setSourceType} options={(Object.keys(sourceTypeLabel) as DevelopmentSourceType[]).map((key) => ({ value: key, label: t(sourceTypeLabel[key]) }))} />
@@ -168,6 +169,7 @@ export function DevelopmentListPage() {
       {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Departments")} testId="all-departments" value={department} onChange={setDepartment} options={snapshot.reference.departments.map((item) => ({ value: item.id, label: item.name }))} />}
       <SelectFilter label={t("Competencies")} testId="all-competencies" value={competency} onChange={setCompetency} options={competencyOptions(snapshot)} />
       <SelectFilter label={t("Priorities")} testId="all-priorities" value={priority} onChange={setPriority} options={["High", "Medium", "Low"].map((item) => ({ value: item, label: t(statusLabel(item)) }))} />
+      <SortFilter value={sort} onChange={setSort} />
     </FilterBar>
     <AlertFocusNotice focus={focus} count={rows.length} onClear={clearFocus} />
     {!focus && archived > 0 && <p data-testid="archived-hint" className="px-1 text-xs text-ink-2">
