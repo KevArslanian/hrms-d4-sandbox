@@ -251,8 +251,8 @@ const ALERT_LINK = "rounded text-sm font-semibold text-primary-600 hover:underli
  * Alerts that ask HR or a manager to act (29 Nov 2026), laid out as on the group site andima-hrms-pi (user request,
  * 30 Nov 2026): the title, one sentence with the count, the first names right under it, and text links. HR and managers
  * get Assign training or Finalize, which opens its form here for one person, or for several a list of the people with
- * the button for each. Everyone gets "Open <page>": the page of the one person, or the list showing only the alert's
- * rows. A row about the user themself only links, and says why.
+ * the button for each. Everyone gets Open at the top right: the page of the one person, or the list showing only the
+ * alert's rows. A row about the user themself only links, and says why.
  */
 function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows: readonly Row[]; period: string }) {
   const { t } = useLanguage();
@@ -277,18 +277,19 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
         return <li key={alert.key} data-testid={`alert-${alert.key}`} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
           <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">{alert.title}{alert.label && <span data-testid={`alert-label-${alert.key}`} className="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">{alert.label}</span>}</p>
+            {/* Open goes in the title row, top right as in the photo the user sent (30 Nov 2026), which also puts it before
+                the follow-up below in the tab order. */}
+            <div className="flex items-start justify-between gap-3">
+              <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-ink">{alert.title}{alert.label && <span data-testid={`alert-label-${alert.key}`} className="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">{alert.label}</span>}</p>
+              <AlertLink href={alert.href} testId={one ? `link-alert-${alert.key}-${one.employeeId}` : `link-alert-${alert.key}`} />
+            </div>
             <p className="mt-0.5 text-sm text-ink-2"><span className="font-semibold tabular-nums">{alert.count}</span> {alert.detail}</p>
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
               {/* Pak Emanuel, 17 Nov 2026: who an alert is about must be readable on the dashboard itself. */}
               <div className="min-w-0"><p className="text-xs text-ink-3">{alert.people.slice(0, 3).join(", ")}{alert.people.length > 3 && ` ${t("dan {count} lainnya", { count: alert.people.length - 3 })}`}</p>
                 {one && ownNote(one)}</div>
-              <div className="ml-auto">{one
-                ? <AlertActions alert={alert} target={one} canAct={canAct(one)} onStart={start} />
-                : <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-                  {alert.button && alert.targets.some(canAct) && <button type="button" data-testid={`btn-alert-people-${alert.key}`} onClick={() => setPeopleFor(alert)} className={ALERT_LINK}>{alert.button}</button>}
-                  <AlertLink href={alert.href} testId={`link-alert-${alert.key}`} />
-                </span>}</div>
+              {alert.button && (one ? canAct(one) : alert.targets.some(canAct)) && <button type="button" data-testid={one ? `btn-alert-${alert.key}-${one.employeeId}` : `btn-alert-people-${alert.key}`}
+                onClick={() => one ? start(alert, one) : setPeopleFor(alert)} className={`${ALERT_LINK} ml-auto`}>{alert.button}</button>}
             </div>
           </div>
         </li>;
@@ -317,10 +318,12 @@ function AlertActions({ alert, target, canAct, onStart }: { alert: DashboardAler
   </span>;
 }
 
+/** A bare "Open", as in the user's photo (30 Nov 2026): at 320 px "Open Performance Review" took 200 of the title row's
+ *  210 px. The page name stays in the accessible name, so a screen reader's list of links does not repeat "Open". */
 function AlertLink({ href, testId }: { href: string; testId: string }) {
   const { t } = useLanguage();
-  return <Link href={href} data-testid={testId} className={`${ALERT_LINK} inline-flex items-center gap-1`}>
-    {t("Buka {page}", { page: ALERT_PAGES[href.split(/[/?]/)[1]] ?? "" })}<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" /></Link>;
+  return <Link href={href} data-testid={testId} aria-label={t("Buka {page}", { page: ALERT_PAGES[href.split(/[/?]/)[1]] ?? "" })}
+    className={`${ALERT_LINK} inline-flex shrink-0 items-center gap-1 whitespace-nowrap`}>{t("Buka")}<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" /></Link>;
 }
 
 function ScoreCell({ scorecard, compiled, listScale }: { scorecard?: KpiAssessment; compiled?: DailyCompilation | null; listScale: number }) {

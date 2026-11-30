@@ -75,7 +75,8 @@ export const dashboard = {
   "Assign training": { id: "Tugaskan training" },
   "dan {count} lainnya": { en: "and {count} more" },
   "Tidak ada alert untuk daftar ini.": { en: "No alerts for this list." },
-  // The page an alert link opens, as named in the sidebar ("Buka Daily KPI").
+  // An alert link shows "Buka"; its accessible name adds the page it opens, as named in the sidebar ("Buka Daily KPI").
+  "Buka": { en: "Open" },
   "Buka {page}": { en: "Open {page}" },
   "Data Anda sendiri: ditindaklanjuti HR atau manager lain.": { en: "Your own record: HR or another manager follows it up." },
   "Finalize menjadikan skor Compiled itu Performance Review periode tersebut.": { id: "Finalisasi menjadikan skor Terkompilasi itu Performance Review periode tersebut.", en: "Finalize turns that Compiled score into the Performance Review of that period." },
