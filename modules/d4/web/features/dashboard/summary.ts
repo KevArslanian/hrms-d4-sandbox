@@ -209,18 +209,19 @@ const ALERT_TITLES: Record<string, string> = {
 export const alertTitle = (key: string, t: Translate = plainText) => ALERT_TITLES[key] ? t(ALERT_TITLES[key]) : "";
 
 /**
- * What an alert's button does for one person (29 Nov 2026): `assign` and `finalize` open their form on the dashboard,
- * `open` goes to the page of that person where the follow-up is done. `href` is that page; for the first two it is
- * where a role that cannot act sees the record.
+ * What an alert offers for one person (29 Nov 2026): `assign` and `finalize` have a button that opens their form on the
+ * dashboard, `open` only the Open link to the page where the follow-up is done. `href` is that page, the person's own
+ * record, except for the Daily KPI alerts, which open the team list on Daily KPI showing that person (30 Nov 2026).
  */
 export type AlertKind = "assign" | "finalize" | "open";
-export type AlertTarget = { name: string; employeeId: string; href: string; scorecardId?: string; period?: string };
+export type AlertTarget = { name: string; employeeId: string; href: string; scorecardId?: string; trainingId?: string; period?: string };
 /**
  * `label`: state shown next to the title, e.g. a Not Passed training still awaiting HR's follow-up (Q16).
  * `action`: the follow-up sentence, shown only to HR and managers since the other roles cannot do it (K9).
- * `button`: the name of the follow-up on the button. `targets`: one per person and destination page.
+ * `button`: the name of the follow-up of `assign` and `finalize`. `targets`: one per person and destination page.
+ * `href`: the alert's Open link, the page of its one target, or for several the list showing only their rows.
  */
-export type DashboardAlert = { key: string; title: string; detail: string; action?: string; kind: AlertKind; button: string; count: number; people: string[]; targets: AlertTarget[]; label?: string };
+export type DashboardAlert = { key: string; title: string; detail: string; action?: string; kind: AlertKind; button?: string; href: string; count: number; people: string[]; targets: AlertTarget[]; label?: string };
 
 /** Ended periods whose Daily KPI compilation was never finalized into a scorecard, so they do not vanish at month end (W1). */
 export const unfinalizedPeriods = (snapshot: Snapshot, employeeId: string, today = localMonth()) =>
@@ -263,31 +264,38 @@ export function dashboardAlerts(snapshot: Snapshot, rows: readonly DashboardRow[
     }).map((need) => need.sourceRef);
     found.completedGap.push(...stillOpen.map(() => to(alertHref(`/competency/${employeeId}`, "completed-gap-open", stillOpen))));
     if (snapshot.kpiDaily) {
+      // The team list on Daily KPI narrowed to this person, so Open does not land on the own-entry form above it.
       const days = dailyEntriesOf(snapshot.kpiDaily, employeeId, today);
-      if (bandRun(days, "Under Performance") >= 3) found.dailyUnder.push(to(`/daily-kpi/${employeeId}`));
-      if (days.some(allTopScores)) found.dailyAllTop.push(to(`/daily-kpi/${employeeId}`));
+      if (bandRun(days, "Under Performance") >= 3) found.dailyUnder.push(to(alertHref("/daily-kpi", "daily-under", [employeeId])));
+      if (days.some(allTopScores)) found.dailyAllTop.push(to(alertHref("/daily-kpi", "daily-all-top", [employeeId])));
     }
     for (const need of needs) {
       if (need.status === "Completed") continue;
       const last = latestTrainingOf(snapshot, need);
       // Q16: waits for HR's follow-up. Retraining adds a newer training; any recorded follow-up clears it.
-      if (last?.status === "Completed" && last.result === "Not Passed" && !followUpOf(trainingHistory(snapshot, last.trainingId))) found.notPassed.push(to(`/training/${last.trainingId}`));
+      if (last?.status === "Completed" && last.result === "Not Passed" && !followUpOf(trainingHistory(snapshot, last.trainingId))) found.notPassed.push(to(`/training/${last.trainingId}`, { trainingId: last.trainingId }));
     }
   }
   const month = formatPeriod(today, t.language);
-  const alerts: (Omit<DashboardAlert, "count" | "people" | "targets" | "title"> & { list: AlertTarget[] })[] = [
-    { key: "under-performance", list: found.under, kind: "assign", button: t("Assign training"), detail: period ? t("pegawai di bawah 80 pada {period}.", { period: formatPeriod(period, t.language), count: found.under.length }) : t("pegawai di bawah 80 pada periode ini.", { count: found.under.length }), action: t("Tindak lanjuti dengan Assign training: development requirement dari Performance Review-nya.") },
-    { key: "daily-not-finalized", list: found.unfinalized, kind: "finalize", button: t("Finalize"), detail: t("pegawai punya skor Compiled dari Daily KPI periode yang sudah berakhir, belum menjadi Performance Review.", { count: found.unfinalized.length }), action: t("Finalize menjadikan skor Compiled itu Performance Review periode tersebut.") },
-    { key: "training-not-passed", list: found.notPassed, kind: "open", button: t("Catat tindak lanjut"), label: t("Awaiting follow-up"), detail: t("development requirement dengan training terakhir Not Passed dan belum ada tindak lanjut.", { count: found.notPassed.length }), action: t("Catat Retraining atau Other follow-up di detail training.") },
-    { key: "completed-gap-open", list: found.completedGap, kind: "open", button: t("Nilai ulang kompetensi"), detail: t("development requirement Completed atau training Passed, tetapi belum ada penilaian kompetensi baru yang menunjukkan level terpenuhi.", { count: found.completedGap.length }), action: t("Simpan penilaian kompetensi baru di Competency Gap pegawai itu.") },
-    { key: "gap-no-requirement", list: found.noPlan, kind: "open", button: t("Buat requirement"), detail: t("gap kompetensi belum dibuatkan development requirement.", { count: found.noPlan.length }), action: t("Buat development requirement dari gap itu di Competency Gap pegawai itu.") },
-    { key: "daily-under", list: found.dailyUnder, kind: "open", button: t("Lihat entri Daily KPI"), detail: t("pegawai dengan total Daily KPI di bawah {limit} pada tiga entri terakhir berturut-turut di {period}.", { limit: UNDER_BELOW, period: month, count: found.dailyUnder.length }), action: t("Panggil pegawai ini untuk ditindaklanjuti.") },
-    { key: "daily-all-top", list: found.dailyAllTop, kind: "open", button: t("Lihat entri Daily KPI"), detail: t("pegawai mengisi 100 untuk semua KPI pada entri Daily KPI di {period}.", { period: month, count: found.dailyAllTop.length }), action: t("Periksa kewajaran skor itu bersama pegawai.") },
+  // `page`: the list Open leads to when an alert names several people, narrowed to them with ?alert=&ids=.
+  const alerts: (Omit<DashboardAlert, "count" | "people" | "targets" | "title" | "href"> & { list: AlertTarget[]; page: string })[] = [
+    { key: "under-performance", list: found.under, page: "/performance", kind: "assign", button: t("Assign training"), detail: period ? t("pegawai di bawah 80 pada {period}.", { period: formatPeriod(period, t.language), count: found.under.length }) : t("pegawai di bawah 80 pada periode ini.", { count: found.under.length }), action: t("Tindak lanjuti dengan Assign training: development requirement dari Performance Review-nya.") },
+    { key: "daily-not-finalized", list: found.unfinalized, page: "/performance", kind: "finalize", button: t("Finalize"), detail: t("pegawai punya skor Compiled dari Daily KPI periode yang sudah berakhir, belum menjadi Performance Review.", { count: found.unfinalized.length }), action: t("Finalize menjadikan skor Compiled itu Performance Review periode tersebut.") },
+    { key: "training-not-passed", list: found.notPassed, page: "/training", kind: "open", label: t("Awaiting follow-up"), detail: t("development requirement dengan training terakhir Not Passed dan belum ada tindak lanjut.", { count: found.notPassed.length }), action: t("Catat Retraining atau Other follow-up di detail training.") },
+    { key: "completed-gap-open", list: found.completedGap, page: "/competency", kind: "open", detail: t("development requirement Completed atau training Passed, tetapi belum ada penilaian kompetensi baru yang menunjukkan level terpenuhi.", { count: found.completedGap.length }), action: t("Simpan penilaian kompetensi baru di Competency Gap pegawai itu.") },
+    { key: "gap-no-requirement", list: found.noPlan, page: "/competency", kind: "open", detail: t("gap kompetensi belum dibuatkan development requirement.", { count: found.noPlan.length }), action: t("Buat development requirement dari gap itu di Competency Gap pegawai itu.") },
+    { key: "daily-under", list: found.dailyUnder, page: "/daily-kpi", kind: "open", detail: t("pegawai dengan total Daily KPI di bawah {limit} pada tiga entri terakhir berturut-turut di {period}.", { limit: UNDER_BELOW, period: month, count: found.dailyUnder.length }), action: t("Panggil pegawai ini untuk ditindaklanjuti.") },
+    { key: "daily-all-top", list: found.dailyAllTop, page: "/daily-kpi", kind: "open", detail: t("pegawai mengisi 100 untuk semua KPI pada entri Daily KPI di {period}.", { period: month, count: found.dailyAllTop.length }), action: t("Periksa kewajaran skor itu bersama pegawai.") },
   ];
-  return alerts.filter((item) => item.list.length).map(({ list, ...item }) => ({
-    ...item, title: alertTitle(item.key, t), count: list.length, people: [...new Set(list.map((target) => target.name))],
-    targets: list.filter((target, index) => list.findIndex((other) => other.href === target.href) === index),
-  }));
+  return alerts.filter((item) => item.list.length).map(({ list, page, ...item }) => {
+    const targets = list.filter((target, index) => list.findIndex((other) => other.href === target.href) === index);
+    // Training Tracking narrows by training, the other lists by employee. Performance Review opens on the rows' period:
+    // the one the dashboard shows for Under Performance, the latest ended month for a compilation not finalized.
+    const ids = [...new Set(targets.map((target) => target.trainingId ?? target.employeeId))];
+    const at = item.key === "daily-not-finalized" ? targets.map((target) => target.period ?? "").sort().at(-1) : item.key === "under-performance" ? period : "";
+    return { ...item, title: alertTitle(item.key, t), count: list.length, people: [...new Set(list.map((target) => target.name))], targets,
+      href: targets.length === 1 ? targets[0].href : alertHref(page, item.key, ids, at || undefined) };
+  });
 }
 
 export type HistoryEntry = TimelineEntry & { kind: "competency" | "performance" | "development" | "training"; day: string; createdAt: string };

@@ -44,10 +44,8 @@
   --color-neutral: #5d6c82;
   --color-neutral-bg: #f1f5f9;
   --color-teal: #069494;
-  /* D3 avatar accent: employee initials on green, signed-in user on mint. */
+  /* D3 avatar accent: employee initials on green. */
   --color-avatar: #16a37a;
-  --color-avatar-me-bg: #b4f9ca;
-  --color-avatar-me: #0b6b4f;
   --color-people: #c94fea;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

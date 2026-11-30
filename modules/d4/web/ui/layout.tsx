@@ -10,9 +10,16 @@ import { Avatar, Button, cx, StatusBadge } from "./primitives";
 
 /* ---------- Page header ---------- */
 
+/**
+ * The group site's page header (user request, 30 Nov 2026): the module name above the title, the title in Poppins bold
+ * 24 px with tight tracking, the description in ink-3. The module name is primary-600 instead of the group's #3b6ff5,
+ * which reaches only 4.2:1 on the page background at 11 px.
+ */
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle: string; actions?: ReactNode }) {
+  const { t } = useLanguage();
   return <header className="flex flex-wrap items-end justify-between gap-4">
-    <div className="min-w-0"><h1 data-testid="page-title" className="text-[28px] font-semibold leading-tight text-ink sm:text-[36px]">{title}</h1><p className="mt-1 max-w-3xl text-sm text-ink-2">{subtitle}</p></div>
+    <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.08em] text-primary-600">{t("Performance & Training")}</p>
+      <h1 data-testid="page-title" className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">{title}</h1><p className="mt-1 max-w-3xl text-sm text-ink-3">{subtitle}</p></div>
     {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
   </header>;
 }
@@ -99,7 +106,7 @@ export function DetailHeader({ crumbs, backHref, name, meta, status, actions }: 
       <div className="flex flex-wrap items-center gap-5 px-6 py-5">
         <Avatar name={name} size="lg" />
         <div className="min-w-[220px] flex-1">
-          <div className="flex flex-wrap items-center gap-3"><h1 data-testid="detail-name" className="font-display font-semibold text-2xl text-ink">{name}</h1>{status && <StatusBadge status={status} />}</div>
+          <div className="flex flex-wrap items-center gap-3"><h1 data-testid="detail-name" className="font-display text-2xl font-bold tracking-tight text-ink">{name}</h1>{status && <StatusBadge status={status} />}</div>
           <p className="mt-1 text-sm text-ink-2">{meta.filter(Boolean).join(" · ")}</p>
         </div>
         {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
