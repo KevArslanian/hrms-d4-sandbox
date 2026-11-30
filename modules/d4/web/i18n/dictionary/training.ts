@@ -13,6 +13,7 @@ export const training = {
   "Buat dengan Add Training: pilih requirement setiap pegawai yang ikut.": { en: "Create one with Add Training: choose the requirement of each employee taking part.", id: "Buat dengan Tambah Training: pilih requirement setiap pegawai yang ikut." },
   "Belum ada training yang tercatat.": { en: "No trainings recorded yet." },
   "Update Progress": { id: "Perbarui Progres" },
+  "Update Progress ({count} selected)": { id: "Perbarui Progres ({count} dipilih)" },
   "Source requirement": { id: "Requirement sumber" },
   "Training date": { id: "Tanggal training" },
   "Open Source Requirement": { id: "Buka Requirement Sumber" },

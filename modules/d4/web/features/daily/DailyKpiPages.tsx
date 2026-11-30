@@ -103,7 +103,8 @@ function MyDailyKpi({ team }: { team: boolean }) {
     setOpened(next); setLines(next.lines); setTouched(false); setError("");
   }
   const dateTrigger = () => document.querySelector<HTMLElement>("[data-testid='input-daily-date']");
-  function chooseDate(value: string) { if (dirty && value !== date) setDiscarding({ date: value, back: dateTrigger() }); else openDate(value); }
+  // A day in the month calendar stays on screen, so focus returns to it; a day in the Date popup closes with the popup.
+  function chooseDate(value: string, from?: HTMLElement) { if (dirty && value !== date) setDiscarding({ date: value, back: from ?? dateTrigger() }); else openDate(value); }
   function discard() {
     if (!discarding) return;
     if ("date" in discarding) openDate(discarding.date); else router.push(discarding.href);
@@ -142,8 +143,7 @@ function MyDailyKpi({ team }: { team: boolean }) {
   const filledDays = new Set(days.map((entry) => entry.entryDate));
   const missed = missedWorkingDays(period, today(), filledDays);
   const todayOpen = !savedFor(today());
-  const entryFields = <>
-    <DateField label={t("Date")} testId="daily-date" required min={`${period}-01`} max={today()} filled={filledDays} value={date} onChange={(event) => chooseDate(event.target.value)} />
+  const roleFields = <>
     <ReadOnlyField label={t("Position KPI")} testId="daily-role" value={indicators[0].role_name} />
     <ReadOnlyField label={t("Catalog")} testId="daily-catalog" value={catalogText(catalog, roleOrder, t)} />
   </>;
@@ -162,12 +162,20 @@ function MyDailyKpi({ team }: { team: boolean }) {
                 so the picked date shows up in Date right next to where it was clicked. */}
             <div className="grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start">
               <MonthDays period={period} missed={missed} todayOpen={todayOpen} selected={date} onPick={chooseDate} />
-              <div className="grid gap-4 sm:grid-cols-3 md:grid-cols-1">{entryFields}</div>
+              {/* The calendar is the date picker here, so Date is plain text: a second calendar behind a Date field showed the
+                  same month twice (team feedback, 30 Nov 2026). */}
+              <div className="grid gap-4 sm:grid-cols-3 md:grid-cols-1">
+                <ReadOnlyField label={t("Date")} testId="daily-date" value={formatDate(date, language)} />
+                {roleFields}
+              </div>
             </div>
           </div>
           : <>
             {date === today() && todayOpen && <div data-testid="daily-reminder"><Notice tone="warning">{t("Daily KPI hari ini belum diisi. Isi sebelum pulang.")}</Notice></div>}
-            <div className="grid gap-4 sm:grid-cols-3">{entryFields}</div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <DateField label={t("Date")} testId="daily-date" required min={`${period}-01`} max={today()} filled={filledDays} value={date} onChange={(event) => chooseDate(event.target.value)} />
+              {roleFields}
+            </div>
           </>}
         {existing && <div data-testid="daily-locked"><Notice>{t("Daily KPI {date} sudah tersimpan. Skor yang sudah disimpan tidak bisa diubah. Pilih tanggal lain yang belum diisi.", { date: formatDate(date, language) })}</Notice></div>}
         <ol className="divide-y divide-line rounded-2xl border border-line">
@@ -437,7 +445,7 @@ const DOT = "absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-
 const SWATCH = "relative inline-flex size-5 shrink-0 items-center justify-center text-[10px] tabular-nums";
 
 /** Working days up to today in Monday–Friday columns, so a gap lines up under its weekday; filled days stay as context. */
-function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: string; missed: readonly string[]; todayOpen: boolean; selected: string; onPick: (day: string) => void }) {
+function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: string; missed: readonly string[]; todayOpen: boolean; selected: string; onPick: (day: string, from: HTMLElement) => void }) {
   const { t, language } = useLanguage();
   const now = today();
   const open = new Set(todayOpen ? [...missed, now] : missed);
@@ -457,7 +465,7 @@ function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: st
         const isToday = day === now, picked = day === selected;
         const mark = cx("relative inline-flex size-9 items-center justify-center tabular-nums sm:size-8", picked ? PICKED : isToday ? TODAY : "rounded-lg");
         return open.has(day)
-          ? <button key={day} type="button" style={style} data-testid={isToday ? "daily-today" : `missed-${day}`} aria-pressed={picked} onClick={() => onPick(day)}
+          ? <button key={day} type="button" style={style} data-testid={isToday ? "daily-today" : `missed-${day}`} aria-pressed={picked} onClick={(event) => onPick(day, event.currentTarget)}
             aria-label={[shortDay(day, language), isToday && t("Today"), t("Not filled")].filter(Boolean).join(", ")}
             className="group flex h-10 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500 sm:h-9">
             <span className={cx(mark, !picked && !isToday && "font-semibold text-ink group-hover:bg-primary-50 group-hover:text-primary-600", !picked && isToday && "group-hover:bg-primary-50")}>

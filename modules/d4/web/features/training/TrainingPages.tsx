@@ -100,7 +100,9 @@ export function TrainingListPage() {
       emptyTitle={filtered ? t("Tidak ada training yang cocok") : archived.length ? t("Semua training sudah selesai") : t("Belum ada training")}
       emptyText={filtered ? t("Ubah kata kunci atau reset filter.") : archived.length ? t("Pilih Status Completed atau Cancelled di Filter untuk melihatnya.") : canWrite(snapshot) ? t("Buat dengan Add Training: pilih requirement setiap pegawai yang ikut.") : t("Belum ada training yang tercatat.")}
       selection={canWrite(snapshot) ? { selected, onChange: setSelected, selectable, rowLabel,
-        actions: <Button variant="primary" icon={<RefreshCw className="size-4" />} onClick={() => setBulkOpen(true)} data-testid="btn-bulk-update-progress">{t("Update Progress")}</Button> } : undefined}
+        // The count tells this button (every selected training) apart from Update Progress in a row's menu (one training),
+        // which Pak Emanuel asked about and the team raised again on 30 Nov 2026; both stay.
+        actions: <Button variant="primary" icon={<RefreshCw className="size-4" />} onClick={() => setBulkOpen(true)} data-testid="btn-bulk-update-progress">{t("Update Progress ({count} selected)", { count: bulkTrainings.length })}</Button> } : undefined}
       columns={[
         { key: "employee", header: t("Employee"), cell: (row) => { const employee = employeeById(snapshot, row.employeeId); return <PersonCell name={employee?.fullName ?? "—"} code={employee?.employeeId ?? ""} />; } },
         { key: "activity", header: t("Training"), wrap: true, cell: (row) => <>

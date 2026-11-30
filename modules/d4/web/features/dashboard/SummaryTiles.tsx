@@ -151,18 +151,28 @@ function Item({ testId, children, action }: { testId: string; children: ReactNod
 function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
   const { t } = useLanguage();
   if (!rows.length) return <Empty />;
-  return <ul className="divide-y divide-line">
+  const detail = <>{t("View Detail")}<ArrowUpRight aria-hidden="true" className="size-4" /></>;
+  return <>
+    {/* "KPI" once above the column instead of beside every score: the lecturer flagged the repeated label, and the team
+        raised it again on this list (30 Nov 2026). A phone has no columns, so there each score keeps its own label.
+        The invisible link copy gives the header the link's width, so the two headings sit over their columns. */}
+    <div data-testid="summary-person-header" aria-hidden="true" className="hidden items-center justify-between gap-x-4 border-b border-line pb-2 text-xs font-semibold text-ink-3 sm:flex">
+      <span className="min-w-0 flex-1 basis-56">{t("Employee")}</span>
+      <span className="flex items-center gap-3"><span className="w-32 text-right">KPI</span><span className="w-44">{t("Competency")}</span><span className="invisible inline-flex items-center gap-1 text-sm">{detail}</span></span>
+    </div>
+    <ul className="divide-y divide-line">
     {rows.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-56"><Person row={row} /></div>
       {/* Fixed widths from sm up, so KPI, badges and the link line up from row to row like table columns. The KPI column
-          fits "KPI 88.35 / 100" on one line; at 96 px a decimal score broke in two on the live data. */}
+          fits "88.35 / 100" on one line; at 96 px a decimal score broke in two on the live data. */}
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="whitespace-nowrap tabular-nums text-ink sm:w-32 sm:text-right"><span className="text-xs text-ink-3">KPI </span>{row.scorecard ? formatScorecard(row.scorecard) : row.compiled ? formatScorecard({ overallScore: row.compiled.total, definitionVersion: row.compiled.definitionVersion }) : "—"}</span>
+        <span className="whitespace-nowrap tabular-nums text-ink sm:w-32 sm:text-right"><span className="text-xs text-ink-3 sm:sr-only">KPI </span>{row.scorecard ? formatScorecard(row.scorecard) : row.compiled ? formatScorecard({ overallScore: row.compiled.total, definitionVersion: row.compiled.definitionVersion }) : "—"}</span>
         <span className="flex flex-wrap gap-1.5 sm:w-44">{!row.scorecard && row.compiled && <StatusBadge status="Compiled" />}<StatusBadge status={row.gap} /></span>
-        <Link href={profileHref(row)} aria-label={t("View Detail") + ": " + row.employee.fullName} className="inline-flex items-center gap-1 font-semibold text-primary-600 hover:underline">{t("View Detail")}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>
+        <Link href={profileHref(row)} aria-label={t("View Detail") + ": " + row.employee.fullName} className="inline-flex items-center gap-1 font-semibold text-primary-600 hover:underline">{detail}</Link>
       </div>
     </li>)}
-  </ul>;
+    </ul>
+  </>;
 }
 
 function NeedList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: readonly SummaryRow[]; onAction: (action: Action) => void }) {
