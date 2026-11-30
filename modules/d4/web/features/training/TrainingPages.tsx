@@ -102,8 +102,8 @@ export function TrainingListPage() {
       emptyTitle={filtered ? t("Tidak ada training yang cocok") : archived.length ? t("Semua training sudah selesai") : t("Belum ada training")}
       emptyText={filtered ? t("Ubah kata kunci atau reset filter.") : archived.length ? t("Pilih Status Completed atau Cancelled di Filter untuk melihatnya.") : canWrite(snapshot) ? t("Buat dengan Add Training: pilih requirement setiap pegawai yang ikut.") : t("Belum ada training yang tercatat.")}
       selection={canWrite(snapshot) ? { selected, onChange: setSelected, selectable, rowLabel,
-        // The count tells this button (every selected training) apart from Update Progress in a row's menu (one training),
-        // which Pak Emanuel asked about and the team raised again on 30 Nov 2026; both stay.
+        // While any training is checked this is the only Update Progress: a row's menu drops its own (user's call, 30 Nov
+        // 2026, after Pak Emanuel and the team asked why it showed twice). The count says how many trainings it changes.
         actions: <Button variant="primary" icon={<RefreshCw className="size-4" />} onClick={() => setBulkOpen(true)} data-testid="btn-bulk-update-progress">{t("Update Progress ({count} selected)", { count: bulkTrainings.length })}</Button> } : undefined}
       columns={[
         { key: "employee", header: t("Employee"), cell: (row) => { const employee = employeeById(snapshot, row.employeeId); return <PersonCell name={employee?.fullName ?? "—"} code={employee?.employeeId ?? ""} />; } },
@@ -126,7 +126,7 @@ export function TrainingListPage() {
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.activity })} actions={[
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: `/training/${row.trainingId}` },
         { label: t("View History"), testId: "view-history", icon: <History />, href: `/training/${row.trainingId}/history` },
-        { label: t("Update Progress"), testId: "update-progress", icon: <RefreshCw />, onSelect: () => setProgressFor(row.trainingId), hidden: !canAssess(snapshot, row.employeeId) },
+        { label: t("Update Progress"), testId: "update-progress", icon: <RefreshCw />, onSelect: () => setProgressFor(row.trainingId), hidden: !canAssess(snapshot, row.employeeId) || bulkTrainings.length > 0 },
         { label: t("Open Source Requirement"), testId: "open-source-requirement", icon: <FileSearch />, href: `/development/${row.developmentNeedId}` },
       ]} />} />
     {progressFor && <TrainingProgressModal trainingId={progressFor} onClose={() => setProgressFor(null)} onSaved={() => setSavedId(progressFor)} />}
