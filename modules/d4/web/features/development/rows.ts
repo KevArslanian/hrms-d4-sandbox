@@ -62,12 +62,13 @@ const PRIORITY_RANK: Record<DevelopmentNeedVersion["priority"], number> = { High
 
 /**
  * PIC choices (Q13): employees by name, labelled with their position; the name is what is stored (pic, text <= 120).
- * A PIC typed as free text before Q13 stays first in the list, so editing a requirement never blanks it.
+ * A PIC typed as free text before Q13 stays first in the list, so editing a requirement never blanks it. `employeeId`,
+ * the employee the requirement is for, is left out unless already saved as its PIC (assertPicNotEmployee).
  */
-export function picOptions(snapshot: Snapshot, current = "", t: Translate = plainText): { value: string; label: string }[] {
+export function picOptions(snapshot: Snapshot, current = "", t: Translate = plainText, employeeId = ""): { value: string; label: string }[] {
   const byName = new Map(visibleEmployees(snapshot).map((item) => [item.fullName, item]));
-  const options = [...byName.values()].sort((a, b) => a.fullName.localeCompare(b.fullName))
-    .map((item) => ({ value: item.fullName, label: [item.fullName, positionOf(snapshot, item)?.title].filter(Boolean).join(" · ") }));
   const kept = current.trim();
+  const options = [...byName.values()].filter((item) => item.id !== employeeId || item.fullName === kept).sort((a, b) => a.fullName.localeCompare(b.fullName))
+    .map((item) => ({ value: item.fullName, label: [item.fullName, positionOf(snapshot, item)?.title].filter(Boolean).join(" · ") }));
   return kept && !byName.has(kept) ? [{ value: kept, label: t("{name} (not in employee list)", { name: kept }) }, ...options] : options;
 }

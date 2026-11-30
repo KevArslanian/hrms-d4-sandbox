@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CompetencyAssessment } from "@/modules/d4/competency/types";
 import type { DevelopmentNeedVersion } from "@/modules/d4/development/types";
-import { assertDevelopmentChange, assertTrainingResult, passedTrainingCount, assertGapAssessed, assertNotFutureDate, assertEvaluationInPeriod, assertTrainingDate, assertNoDuplicateTraining, nextDevelopmentRevision, openTrainingCount, isTrainingRollback, localMonth, localToday, reassessmentOf, retrainedAt, revisionNumber } from "@/modules/d4/shared/rules";
+import { assertDevelopmentChange, assertTrainingResult, passedTrainingCount, assertGapAssessed, assertNotFutureDate, assertEvaluationInPeriod, assertTrainingDate, assertTrainingHeld, assertPicNotEmployee, assertNoDuplicateTraining, nextDevelopmentRevision, openTrainingCount, isTrainingRollback, localMonth, localToday, reassessmentOf, retrainedAt, revisionNumber } from "@/modules/d4/shared/rules";
 import type { EmployeeReference } from "@/modules/d4/shared/types";
 import { assessableEmployees, inTrainingOrPositionChange, canWrite, currentCompetencyStatus, currentGap, latestCurrentPositionAssessment, objectiveFromFinding, objectiveWithMethod, revisionChanges, revisionTag, visibleEmployees, type Snapshot } from "@/modules/d4/web/data/selectors";
 import type { TrainingStatus } from "@/modules/d4/training/types";
@@ -236,6 +236,23 @@ describe("development status change", () => {
     expect(() => assertTrainingDate("Completed", "2999-01-01")).toThrow(/lebih dari hari ini/);
     expect(() => assertTrainingDate("Planned", "2999-01-01")).not.toThrow();
     expect(() => assertTrainingDate("Completed", localToday())).not.toThrow();
+  });
+
+  // Team review (30 Nov 2026): the employee a requirement is for is not its own PIC (names are examples).
+  it("refuses the employee as the PIC of their own requirement, but keeps one saved before", () => {
+    expect(() => assertPicNotEmployee(" ayu lestari ", "Ayu Lestari")).toThrow(/PIC tidak boleh pegawai pemilik/);
+    expect(() => assertPicNotEmployee("Bu Maya", "Ayu Lestari")).not.toThrow();
+    expect(() => assertPicNotEmployee("Ayu Lestari", "Ayu Lestari", "Ayu Lestari")).not.toThrow();
+    expect(() => assertPicNotEmployee(undefined, "Ayu Lestari")).not.toThrow();
+  });
+
+  // Team review (30 Nov 2026): a training of 6 Dec was saved Not Passed on 30 Nov, its retraining planned before it.
+  it("takes a result only from the training date on", () => {
+    const now = new Date("2026-11-30T03:00:00Z");
+    expect(() => assertTrainingHeld("Planned", "Completed", "2026-12-06", now)).toThrow(/belum berlangsung/);
+    expect(() => assertTrainingHeld("In Progress", "Completed", "2026-11-30", now)).not.toThrow();
+    expect(() => assertTrainingHeld("Planned", "In Progress", "2026-12-06", now)).not.toThrow();
+    expect(() => assertTrainingHeld("Completed", "Completed", "2026-12-06", now)).not.toThrow();
   });
 
   // Lecturer (24 Nov 2026): a Planned training could be dated in the past.
