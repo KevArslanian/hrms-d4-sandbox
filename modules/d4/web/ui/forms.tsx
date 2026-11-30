@@ -435,13 +435,14 @@ export function RadioField({ label, testId, required, error, helper, className, 
 
 // Same border and corner as a disabled input: without them it read as a dropdown with its border missing (practice with
 // Mas Bram, 13 Nov 2026). The muted fill still says it cannot be changed.
-export function ReadOnlyField({ label, testId, value, className, helper }: { label: string; testId?: string; value: ReactNode; className?: string; helper?: string }) {
+/** `compact` puts the value right under its label (user request, 30 Nov 2026), for rows with no input beside them. */
+export function ReadOnlyField({ label, testId, value, className, helper, compact }: { label: string; testId?: string; value: ReactNode; className?: string; helper?: string; compact?: boolean }) {
   return <div className={cx("min-w-0", className)}>
-    <p className="mb-1.5 text-sm font-semibold text-ink-2">{label}</p>
+    <p className={cx("text-sm font-semibold text-ink-2", compact ? "mb-0.5" : "mb-1.5")}>{label}</p>
     {/* Plain text, no field box: a greyed box read as a disabled input that could be re-enabled (Show and Tell, 27 Nov 2026).
         min-h-10 keeps the value level with an input in the next column. Semibold so the position, department and date
         stand out from the grey label above them (team feedback, 30 Nov 2026). */}
-    <div data-testid={`readonly-${testId ?? slug(sourceText(label))}`} className="flex min-h-10 items-center text-sm font-semibold text-ink">{value}</div>
+    <div data-testid={`readonly-${testId ?? slug(sourceText(label))}`} className={cx("flex items-center text-sm font-semibold text-ink", !compact && "min-h-10")}>{value}</div>
     {helper && <p className="mt-1.5 text-xs text-ink-3">{helper}</p>}
   </div>;
 }

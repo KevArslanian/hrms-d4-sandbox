@@ -78,53 +78,56 @@ function Sidebar({ onNavigate, onClose }: { onNavigate: () => void; onClose: () 
   const [home, ...features] = menuFor(snapshot?.role);
   const homeActive = Boolean(home && isActive(home.href));
 
-  return <div className="flex h-full flex-col bg-[#0f2342] px-4 pb-5 pt-4 text-white">
+  // Spacing, weights and the Logout shape follow the group site andima-hrms-pi (user request, 30 Nov 2026): items in
+  // regular weight, the active one medium with the teal dot before it, as there.
+  return <div className="flex h-full flex-col bg-[#0f2342] text-white">
     {/* Design System PISD 5858:643: logo 52x35, then the wordmark, 12 px apart. */}
-    <div className="relative flex h-12 items-center gap-3 px-2">
+    <div className="relative flex shrink-0 items-center gap-3 px-4 pb-5 pt-6">
       {/* eslint-disable-next-line @next/next/no-img-element -- a 52 px static logo; the login page loads it the same way. */}
       <img src="/andima-logo.png" alt="" width={52} height={35} data-testid="sidebar-logo" className="h-[35px] w-[52px] object-contain" />
-      <div><p className="font-display text-xl font-bold leading-7">ANDIMA</p><p className="font-display text-xs leading-4 text-[#d9e2fc]/80">Logistics Suite</p></div>
-      <button type="button" onClick={onClose} data-testid="btn-sidebar-close" className="absolute right-0 rounded p-1 text-[#d9e2fc] lg:hidden" aria-label={t("Close navigation")}><X size={18} /></button>
+      <div><p className="font-display text-xl font-bold leading-7 tracking-[-0.5px]">ANDIMA</p><p className="font-display text-xs leading-4 text-[#d9e2fc]/80">Logistics Suite</p></div>
+      <button type="button" onClick={onClose} data-testid="btn-sidebar-close" className="absolute right-4 rounded p-1 text-[#d9e2fc] lg:hidden" aria-label={t("Close navigation")}><X size={18} /></button>
     </div>
 
-    <nav aria-label={t("Main navigation")} data-testid="sidebar" className="mt-6 flex-1 overflow-y-auto">
+    <nav aria-label={t("Main navigation")} data-testid="sidebar" className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 pb-4">
       {home && <Link href={home.href} data-testid="nav-dashboard" onClick={onNavigate} aria-current={homeActive ? "page" : undefined}
-        className={cx("mb-1.5 flex h-10 items-center gap-3 rounded-lg px-3 font-display text-sm font-semibold transition-colors",
+        className={cx("flex h-10 items-center gap-3 rounded-lg px-3 font-display text-sm font-medium transition-colors",
           homeActive ? "bg-[#b0c6d4] text-[#45556c]" : "text-[#d9e2fc] hover:bg-white/10")}>
         <LayoutDashboard aria-hidden="true" className="size-[15px]" /> Dashboard
       </Link>}
       <button type="button" data-testid="nav-hrms" onClick={() => setHrmsOpen((v) => !v)} aria-expanded={hrmsOpen}
-        className="flex h-10 w-full items-center justify-between rounded-lg bg-primary-700 px-4 font-display text-sm font-semibold text-white">
+        className="flex h-10 w-full items-center justify-between rounded-lg bg-primary-700 px-3 font-display text-sm font-medium tracking-[0.07px] text-white shadow-sm transition-colors hover:bg-[#0446b8]">
         <span className="flex items-center gap-1"><Users aria-hidden="true" className="size-[18px]" /> HRMS</span>
         <ChevronDown aria-hidden="true" size={16} className={cx("transition-transform", hrmsOpen ? "rotate-0" : "-rotate-90")} />
       </button>
-      {hrmsOpen && <div className="ml-4 mt-2 space-y-1.5 border-l border-[#d9e2fc]/20 pl-3">
+      {hrmsOpen && <div className="ml-4 mt-2 space-y-1 border-l border-white/20 pl-2.5">
         {features.map((item) => {
           const active = isActive(item.href);
-          // Wraps instead of clipping: "Development Requirement" needs 179 px at 14 px Inter; after the dot the pill has 161.
+          // Wraps instead of clipping: "Development Requirement" needs 179 px at 14 px Inter, the item has 177.
           return <Link key={item.href} href={item.href} data-testid={`nav-${slug(item.label)}`} onClick={onNavigate} aria-current={active ? "page" : undefined}
-            className={cx("flex items-start gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
-              active ? "bg-[#b0c6d4] text-[#45556c]" : "text-white hover:bg-white/10")}>
-            {/* Only the active page has the teal dot; the others keep its space so every label starts at the same x. */}
-            <span aria-hidden="true" className={cx("mt-[7px] size-1.5 shrink-0 rounded-full", active && "bg-teal")} />
+            className={cx("flex min-h-9 items-center rounded-lg px-3 py-1.5 text-sm leading-snug transition-colors",
+              active ? "bg-[#b0c6d4] font-medium text-[#45556c]" : "text-white hover:bg-white/10")}>
+            {active && <span aria-hidden="true" className="mr-2 size-1.5 shrink-0 rounded-full bg-teal" />}
             {t(item.label)}
           </Link>;
         })}
       </div>}
     </nav>
 
-    {/* On a phone the header badge is hidden, so the sidebar is where the preview says it shows sample data. */}
-    {mode === "fixture" && <p className="mt-4 rounded-lg border border-[#d9e2fc]/20 px-3 py-1.5 text-center text-[11px] text-[#d9e2fc]/80">{t("Mode pratinjau · data contoh")}</p>}
-    {/* Shown in the preview as well, where it ends the preview sign-in (preview-session.ts) without contacting a server.
-        The text is the template's #d9364f (class template 3127:884). On the dark sidebar it reaches only 3.4:1, so it is drawn
-        bold: 20 px bold counts as large text, where WCAG asks 3:1. The template's semibold would need 4.5:1.
-        Hover fills the button with the border red: the 10% tint it had read as no feedback at all (Gebi, 24 Nov 2026). The
-        design system shows no hover for Logout; white on #d9364f is 4.57:1. A phone has no hover (27 Nov, item 12), so the
-        button is 44 px tall, the touch target size, and fills red while pressed. */}
-    <button type="button" data-testid="btn-logout" onClick={() => void signOut()} disabled={signingOut} aria-live="polite"
-      className="mt-4 h-11 w-full rounded-[20px] border-[3px] border-[#d9364f] font-display text-xl font-bold text-[#d9364f] transition-colors hover:bg-[#d9364f] hover:text-white active:bg-[#d9364f] active:text-white focus-visible:bg-[#d9364f] focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:bg-[#d9364f] disabled:text-white">
-      {signingOut ? t("Logging out...") : "Logout"}
-    </button>
+    <div className="shrink-0 px-4 pb-8 pt-3">
+      {/* On a phone the header badge is hidden, so the sidebar is where the preview says it shows sample data. */}
+      {mode === "fixture" && <p className="mb-3 rounded-lg border border-[#d9e2fc]/20 px-3 py-1.5 text-center text-[11px] text-[#d9e2fc]/80">{t("Mode pratinjau · data contoh")}</p>}
+      {/* Shown in the preview as well, where it ends the preview sign-in (preview-session.ts) without contacting a server.
+          Shape and type follow the group site: fully rounded, 2 px border, Poppins medium 16 px. Two values differ from it on
+          purpose. The button stays 44 px tall, the touch target asked in Show and Tell 27 Nov item 12 (the group's is 40 px).
+          The text is #e36477, a lighter tint of the border red: #d9364f text reaches only 3.4:1 on this sidebar, below the
+          4.5:1 that 16 px medium text needs, while #e36477 reaches 4.7:1. Hover and press fill the button #d9364f with white
+          text (4.57:1); the 10% tint it once had read as no feedback at all (Gebi, 24 Nov 2026), and a phone has no hover. */}
+      <button type="button" data-testid="btn-logout" onClick={() => void signOut()} disabled={signingOut} aria-live="polite"
+        className="h-11 w-full rounded-full border-2 border-[#d9364f] font-display text-base font-medium text-[#e36477] transition-colors hover:bg-[#d9364f] hover:text-white active:bg-[#d9364f] active:text-white focus-visible:bg-[#d9364f] focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:bg-[#d9364f] disabled:text-white">
+        {signingOut ? t("Logging out...") : "Logout"}
+      </button>
+    </div>
   </div>;
 }
 
@@ -201,9 +204,10 @@ function NotificationBell() {
   });
   return <div ref={wrapper} className="relative">
     <button type="button" data-testid="btn-notifications" aria-label={items.length ? t("Notifications ({count})", { count: items.length }) : t("Notifications")} aria-expanded={shown}
-      onClick={() => shown ? close() : setOpen(true)} className="relative rounded-lg p-2 text-ink-2 hover:bg-muted">
+      onClick={() => shown ? close() : setOpen(true)} className="relative rounded-lg p-1.5 text-ink-2 hover:bg-muted">
       <Bell aria-hidden="true" className="size-5" />
-      {items.length > 0 && <span data-testid="notification-badge" className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-danger text-[10px] font-semibold text-white">{items.length}</span>}
+      {/* White ring as on the group site, so the badge stays apart from the bell it overlaps. */}
+      {items.length > 0 && <span data-testid="notification-badge" className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-danger text-[10px] font-semibold text-white ring-2 ring-white">{items.length}</span>}
     </button>
     {/* On a phone the bell is not at the right edge, so a panel anchored to it would run off the left side: pin it to the viewport. */}
     {shown && <div role="dialog" aria-label={t("Notifications")} data-testid="notification-panel" className="absolute right-0 top-full z-50 mt-2 w-[min(320px,calc(100vw-2rem))] max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto rounded-2xl border border-line bg-surface p-2 shadow-modal">
@@ -279,28 +283,35 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar onNavigate={closeMenu} onClose={closeMenu} />
     </aside>
     <div className={cx(!collapsed && "lg:pl-[260px]")}>
-      {/* Tighter gaps on a phone: at 320 px the header (menu, bell, avatar) otherwise pushes the avatar off screen. */}
-      <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-4 sm:px-8">
-        {/* One button for both sizes: drawer on a phone, collapse on a desktop. 24 px mark, 40 px hit area. */}
-        <button ref={menuButton} type="button" data-testid="btn-mobile-menu" aria-label={menuOpen || !collapsed ? t("Hide menu") : t("Show menu")} aria-expanded={menuOpen}
-          className="-ml-2 rounded-lg p-2 hover:bg-muted sm:-ml-2" onClick={toggleMenu}>
-          <span className="flex size-6 items-center justify-center rounded-[5px] bg-[#3b6ff5] text-white"><Menu aria-hidden="true" className="size-[18px]" strokeWidth={2.5} /></span>
-        </button>
-        {/* Always one line, as in the class template. Below 360 px there is room only for "HRMS" (the drawer still shows ANDIMA). */}
-        <strong data-testid="header-title" className="whitespace-nowrap font-display text-base font-semibold text-ink"><span className="max-[359px]:hidden">ANDIMA </span>HRMS</strong>
-        <span aria-hidden="true" className="hidden h-5 w-px bg-[#d9e2fc] sm:block" />
-        <p data-testid="header-breadcrumb" className="hidden flex-1 truncate text-xs text-ink-2 sm:block">HRMS / {section}</p>
-        <span className="flex-1 sm:hidden" />
-        {mode === "fixture" && <span className="hidden rounded-full bg-warning-bg px-2.5 py-1 text-[11px] font-semibold text-warning md:inline">{t("Pratinjau · data contoh")}</span>}
-        <LanguageToggle />
-        <NotificationBell />
-        {/* On a phone the gap already separates the avatar; the line would cost the title its last 9 px at 375 px. */}
-        <span aria-hidden="true" className="hidden h-8 w-px bg-line sm:block" />
-        {/* The avatar opens the account profile, where everyone changes their own password (mas Bram, 25 Nov 2026). */}
-        <Link href="/profile" data-testid="header-profile-link" aria-label={t("My Profile")} className="-mr-2 flex items-center gap-2.5 rounded-lg px-2 py-1 transition-colors hover:bg-muted">
-          <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-avatar-me-bg text-xs font-semibold text-avatar-me">{name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("")}</span>
-          <span className="hidden sm:block"><strong data-testid="header-user-name" className="block text-sm font-semibold leading-5 text-ink">{name}</strong><span data-testid="header-user-role" className="block text-xs text-ink-2">{t(roleLabel[snapshot?.role ?? ""] ?? "-")}</span></span>
-        </Link>
+      {/* The group site's bar, measured on its People Dashboard (user request, 30 Nov 2026): 58 px, a 36 px blue menu square,
+          the app name in Inter bold 15 px, the breadcrumb module / page with the page in blue, and a one-letter avatar. The
+          role is ink-3 instead of the group's slate-400, which reaches only 2.6:1. Below 640 px the breadcrumb, the lines and
+          the name drop out and the gaps narrow, so the bar still fits 320 px. */}
+      <header className="sticky top-0 z-20 flex h-[58px] items-center justify-between gap-3 border-b border-line bg-surface px-3 shadow-2xs sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          {/* One button for both sizes: drawer on a phone, collapse on a desktop. */}
+          <button ref={menuButton} type="button" data-testid="btn-mobile-menu" aria-label={menuOpen || !collapsed ? t("Hide menu") : t("Show menu")} aria-expanded={menuOpen}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1565d8] text-white transition-colors hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" onClick={toggleMenu}>
+            <Menu aria-hidden="true" className="size-5" strokeWidth={2.5} />
+          </button>
+          {/* Always one line. Below 360 px there is room only for "HRMS" (the drawer still shows ANDIMA). */}
+          <strong data-testid="header-title" className="whitespace-nowrap text-[15px] font-bold tracking-tight text-ink"><span className="max-[359px]:hidden">ANDIMA </span>HRMS</strong>
+          <span aria-hidden="true" className="mx-1.5 hidden h-4 w-px shrink-0 bg-line sm:block" />
+          {/* Spaces around the slashes keep the text "HRMS / … / page" for Katalon; the margins add the group's wider gap. */}
+          <p data-testid="header-breadcrumb" className="hidden min-w-0 truncate text-[13px] text-ink-2 sm:block">HRMS <span aria-hidden="true" className="mx-0.5 text-slate-400">/</span> {t("Performance & Training")} <span aria-hidden="true" className="mx-0.5 text-slate-400">/</span> <span className="font-medium text-[#1565d8]">{section}</span></p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
+          {mode === "fixture" && <span className="hidden rounded-full bg-warning-bg px-2.5 py-1 text-[11px] font-semibold text-warning md:inline">{t("Pratinjau · data contoh")}</span>}
+          <LanguageToggle />
+          <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
+          <NotificationBell />
+          <span aria-hidden="true" className="hidden h-4 w-px bg-line sm:block" />
+          {/* The avatar opens the account profile, where everyone changes their own password (mas Bram, 25 Nov 2026). */}
+          <Link href="/profile" data-testid="header-profile-link" aria-label={t("My Profile")} className="group flex items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">
+            <span aria-hidden="true" className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#1565d8] text-[13px] font-semibold text-white">{name.charAt(0).toUpperCase()}</span>
+            <span className="hidden sm:block"><strong data-testid="header-user-name" className="block text-[13px] font-semibold leading-4 text-ink group-hover:text-primary-600">{name}</strong><span data-testid="header-user-role" className="block text-[11.5px] leading-[14px] text-ink-3">{t(roleLabel[snapshot?.role ?? ""] ?? "-")}</span></span>
+          </Link>
+        </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-8 sm:px-8">{children}</main>
     </div>

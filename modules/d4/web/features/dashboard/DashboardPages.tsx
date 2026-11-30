@@ -12,7 +12,7 @@ import { DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, FormModal, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
-import { Button, ButtonLink, Card, Notice, SavedNotice, slug, statusLabel, StatusBadge } from "../../ui/primitives";
+import { Button, Card, Notice, SavedNotice, slug, statusLabel, StatusBadge } from "../../ui/primitives";
 import { LineComment, targetLabel, weighted } from "../kpi/KpiFormModal";
 import type { DailyCompilation } from "../../../kpi/daily";
 import { HIGH_ABOVE, performanceBand, scaleMaxOf, scoreText, UNDER_BELOW } from "../../../kpi/scale";
@@ -242,11 +242,17 @@ function GapRankingCard({ snapshot, rows }: { snapshot: D4LiveSnapshot; rows: re
 
 type AlertForm = { kind: "assign" | "finalize"; target: AlertTarget };
 
+const ALERT_PAGES: Record<string, string> = { performance: "Performance Review", "daily-kpi": "Daily KPI", competency: "Competency Gap", training: "Training Tracking" };
+// Text links as on the group site: a 40 px button made the names row twice as tall and pushed the names away from the
+// count above them (user request, 30 Nov 2026).
+const ALERT_LINK = "rounded text-sm font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500";
+
 /**
- * Alerts that ask HR or a manager to act (29 Nov 2026). Each row is the title, one sentence with the count, the first
- * names, and one button named after the follow-up. For one person the button does it: Assign training and Finalize
- * open their form here, the others open that person's page where it is done. For several people it opens a list with
- * the same button per person. A role that cannot act, or a row about the user themself, gets a View link instead.
+ * Alerts that ask HR or a manager to act (29 Nov 2026), laid out as on the group site andima-hrms-pi (user request,
+ * 30 Nov 2026): the title, one sentence with the count, the first names right under it, and text links. HR and managers
+ * get Assign training or Finalize, which opens its form here for one person, or for several a list of the people with
+ * the button for each. Everyone gets "Open <page>": the page of the one person, or the list showing only the alert's
+ * rows. A row about the user themself only links, and says why.
  */
 function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows: readonly Row[]; period: string }) {
   const { t } = useLanguage();
@@ -256,8 +262,9 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
   const [saved, setSaved] = useState<{ text: string; href: string } | null>(null);
   const [peopleFor, setPeopleFor] = useState<DashboardAlert | null>(null);
   const start = (alert: DashboardAlert, target: AlertTarget) => { setPeopleFor(null); setForm({ kind: alert.kind as AlertForm["kind"], target }); };
+  const canAct = (target: AlertTarget) => writer && canAssess(snapshot, target.employeeId);
   const compiled = form?.kind === "finalize" && form.target.period ? pendingCompilation(snapshot, form.target.employeeId, form.target.period) : null;
-  // A writer's own row only links (assertNotSelf), so the row says why instead of leaving a lone "View".
+  // A writer's own row only links (assertNotSelf), so the row says why instead of leaving a lone Open link.
   const ownNote = (target: AlertTarget) => writer && target.employeeId === snapshot.actorEmployeeId
     ? <span data-testid="alert-own-row" className="block text-xs text-ink-3">{t("Data Anda sendiri: ditindaklanjuti HR atau manager lain.")}</span> : null;
   return <Card title={t("Alerts")} testId="dashboard-alerts">
@@ -265,28 +272,33 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
     {/* One list with a line between every two alerts, as before 29 Nov: two headed groups left the last follow-up and the
         Daily KPI heading without one (team feedback, 30 Nov 2026). dashboardAlerts already puts the Daily KPI alerts last. */}
     {alerts.length ? <ul className="divide-y divide-line">
-      {alerts.map((alert) => <li key={alert.key} data-testid={`alert-${alert.key}`} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-        <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">{alert.title}{alert.label && <span data-testid={`alert-label-${alert.key}`} className="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">{alert.label}</span>}</p>
-          <p className="mt-0.5 text-sm text-ink-2"><span className="font-semibold tabular-nums">{alert.count}</span> {alert.detail}</p>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            {/* Pak Emanuel, 17 Nov 2026: who an alert is about must be readable on the dashboard itself. */}
-            <div className="min-w-0"><p className="text-xs text-ink-3">{alert.people.slice(0, 3).join(", ")}{alert.people.length > 3 && ` ${t("dan {count} lainnya", { count: alert.people.length - 3 })}`}</p>
-              {alert.targets.length === 1 && ownNote(alert.targets[0])}</div>
-            <div className="ml-auto">{alert.targets.length === 1
-              ? <AlertAction alert={alert} target={alert.targets[0]} canAct={writer && canAssess(snapshot, alert.targets[0].employeeId)} onStart={start} />
-              : <Button variant="secondary" data-testid={`btn-alert-people-${alert.key}`} onClick={() => setPeopleFor(alert)}>
-                {writer ? t("{action} · {count} pegawai", { action: alert.button, count: alert.targets.length }) : t("Lihat {count} pegawai", { count: alert.targets.length })}</Button>}</div>
+      {alerts.map((alert) => {
+        const one = alert.targets.length === 1 ? alert.targets[0] : null;
+        return <li key={alert.key} data-testid={`alert-${alert.key}`} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">{alert.title}{alert.label && <span data-testid={`alert-label-${alert.key}`} className="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">{alert.label}</span>}</p>
+            <p className="mt-0.5 text-sm text-ink-2"><span className="font-semibold tabular-nums">{alert.count}</span> {alert.detail}</p>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+              {/* Pak Emanuel, 17 Nov 2026: who an alert is about must be readable on the dashboard itself. */}
+              <div className="min-w-0"><p className="text-xs text-ink-3">{alert.people.slice(0, 3).join(", ")}{alert.people.length > 3 && ` ${t("dan {count} lainnya", { count: alert.people.length - 3 })}`}</p>
+                {one && ownNote(one)}</div>
+              <div className="ml-auto">{one
+                ? <AlertActions alert={alert} target={one} canAct={canAct(one)} onStart={start} />
+                : <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                  {alert.button && alert.targets.some(canAct) && <button type="button" data-testid={`btn-alert-people-${alert.key}`} onClick={() => setPeopleFor(alert)} className={ALERT_LINK}>{alert.button}</button>}
+                  <AlertLink href={alert.href} testId={`link-alert-${alert.key}`} />
+                </span>}</div>
+            </div>
           </div>
-        </div>
-      </li>)}
+        </li>;
+      })}
     </ul> : <p data-testid="alerts-empty" className="text-sm text-ink-3">{t("Tidak ada alert untuk daftar ini.")}</p>}
     {peopleFor && <FormModal title={peopleFor.title} description={[`${peopleFor.count} ${peopleFor.detail}`, writer && peopleFor.action].filter(Boolean).join(" ")} onClose={() => setPeopleFor(null)}
       footer={<Button data-testid="btn-close-alert-people" onClick={() => setPeopleFor(null)}>{t("Close")}</Button>}>
       <ul data-testid="alert-people" className="divide-y divide-line">{peopleFor.targets.map((target) => <li key={target.href} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
         <span className="min-w-0"><span className="block truncate text-sm text-ink">{target.name}</span>{ownNote(target)}</span>
-        <AlertAction alert={peopleFor} target={target} canAct={writer && canAssess(snapshot, target.employeeId)} onStart={start} />
+        <AlertActions alert={peopleFor} target={target} canAct={canAct(target)} onStart={start} />
       </li>)}</ul>
     </FormModal>}
     {form?.kind === "assign" && form.target.scorecardId && <DevelopmentFormModal employeeId={form.target.employeeId} sourceType="performance_context" sourceRef={form.target.scorecardId} onClose={() => setForm(null)}
@@ -296,12 +308,19 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
   </Card>;
 }
 
-/** The follow-up for one person: a form on the dashboard, their page, or only a View link when the user cannot act. */
-function AlertAction({ alert, target, canAct, onStart }: { alert: DashboardAlert; target: AlertTarget; canAct: boolean; onStart: (alert: DashboardAlert, target: AlertTarget) => void }) {
-  const { t } = useLanguage();
+/** One person's follow-up, for HR and managers when it is done on the dashboard, and the Open link to their page. */
+function AlertActions({ alert, target, canAct, onStart }: { alert: DashboardAlert; target: AlertTarget; canAct: boolean; onStart: (alert: DashboardAlert, target: AlertTarget) => void }) {
   const id = `${alert.key}-${target.employeeId}`;
-  if (canAct && alert.kind !== "open") return <Button variant="secondary" data-testid={`btn-alert-${id}`} onClick={() => onStart(alert, target)}>{alert.button}</Button>;
-  return <ButtonLink href={target.href} testId={`alert-${id}`} icon={<ArrowUpRight aria-hidden="true" className="size-4" />}>{canAct ? alert.button : t("Lihat")}</ButtonLink>;
+  return <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+    {canAct && alert.button && <button type="button" data-testid={`btn-alert-${id}`} onClick={() => onStart(alert, target)} className={ALERT_LINK}>{alert.button}</button>}
+    <AlertLink href={target.href} testId={`link-alert-${id}`} />
+  </span>;
+}
+
+function AlertLink({ href, testId }: { href: string; testId: string }) {
+  const { t } = useLanguage();
+  return <Link href={href} data-testid={testId} className={`${ALERT_LINK} inline-flex items-center gap-1`}>
+    {t("Buka {page}", { page: ALERT_PAGES[href.split(/[/?]/)[1]] ?? "" })}<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" /></Link>;
 }
 
 function ScoreCell({ scorecard, compiled, listScale }: { scorecard?: KpiAssessment; compiled?: DailyCompilation | null; listScale: number }) {

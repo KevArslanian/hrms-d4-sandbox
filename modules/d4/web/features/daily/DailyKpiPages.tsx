@@ -143,9 +143,10 @@ function MyDailyKpi({ team }: { team: boolean }) {
   const filledDays = new Set(days.map((entry) => entry.entryDate));
   const missed = missedWorkingDays(period, today(), filledDays);
   const todayOpen = !savedFor(today());
-  const roleFields = <>
-    <ReadOnlyField label={t("Position KPI")} testId="daily-role" value={indicators[0].role_name} />
-    <ReadOnlyField label={t("Catalog")} testId="daily-catalog" value={catalogText(catalog, roleOrder, t)} />
+  // Compact beside the calendar, where no field is an input; beside the Date input they keep its height.
+  const roleFields = (compact: boolean) => <>
+    <ReadOnlyField compact={compact} label={t("Position KPI")} testId="daily-role" value={indicators[0].role_name} />
+    <ReadOnlyField compact={compact} label={t("Catalog")} testId="daily-catalog" value={catalogText(catalog, roleOrder, t)} />
   </>;
   return <>
     <Card title={t("My KPI today")} testId="my-daily-kpi">
@@ -165,8 +166,8 @@ function MyDailyKpi({ team }: { team: boolean }) {
               {/* The calendar is the date picker here, so Date is plain text: a second calendar behind a Date field showed the
                   same month twice (team feedback, 30 Nov 2026). */}
               <div className="grid gap-4 sm:grid-cols-3 md:grid-cols-1">
-                <ReadOnlyField label={t("Date")} testId="daily-date" value={formatDate(date, language)} />
-                {roleFields}
+                <ReadOnlyField compact label={t("Date")} testId="daily-date" value={formatDate(date, language)} />
+                {roleFields(true)}
               </div>
             </div>
           </div>
@@ -174,7 +175,7 @@ function MyDailyKpi({ team }: { team: boolean }) {
             {date === today() && todayOpen && <div data-testid="daily-reminder"><Notice tone="warning">{t("Daily KPI hari ini belum diisi. Isi sebelum pulang.")}</Notice></div>}
             <div className="grid gap-4 sm:grid-cols-3">
               <DateField label={t("Date")} testId="daily-date" required min={`${period}-01`} max={today()} filled={filledDays} value={date} onChange={(event) => chooseDate(event.target.value)} />
-              {roleFields}
+              {roleFields(false)}
             </div>
           </>}
         {existing && <div data-testid="daily-locked"><Notice>{t("Daily KPI {date} sudah tersimpan. Skor yang sudah disimpan tidak bisa diubah. Pilih tanggal lain yang belum diisi.", { date: formatDate(date, language) })}</Notice></div>}
@@ -314,6 +315,13 @@ function TeamDailyKpi() {
   const [period, setPeriod] = useState(thisMonth());
   const [sort, setSort] = useState("");
   const { focus, clear: clearFocus } = useAlertFocus();
+  const section = useRef<HTMLElement>(null);
+  // A dashboard alert lands on this list, not on the own-entry form above it (user request, 30 Nov 2026).
+  useEffect(() => {
+    if (!focus) return;
+    const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [focus]);
   const [finalizing, setFinalizing] = useState<TeamRow | null>(null);
   const [saved, setSaved] = useState<{ employeeId: string; scorecardId: string } | null>(null);
   const periods = useMemo(() => [...new Set([thisMonth(), ...(snapshot.kpiDaily ?? []).map((entry) => entry.period)])].sort().reverse(), [snapshot]);
@@ -344,7 +352,7 @@ function TeamDailyKpi() {
   // table scrolled sideways at 1024 and 768 px.
   const daysCompact = (row: TeamRow) => <span data-testid="days-compact" className="mt-0.5 block text-xs tabular-nums text-ink-3 min-[1280px]:hidden">{t("{filled} / {total} days", { filled: daysFilled(row), total: workingDays })}</span>;
 
-  return <section aria-label={t("Team daily KPI")} className="space-y-4">
+  return <section ref={section} aria-label={t("Team daily KPI")} className="scroll-mt-[74px] space-y-4">
     <div>
       <h2 className="font-display text-lg font-semibold text-ink">{t("Team · {period}", { period: formatPeriod(period, language) })}</h2>
       <p data-testid="team-daily-rule" className="mt-1 text-xs leading-5 text-ink-3">{running ? t("Hari kerja dihitung Senin sampai Jumat hingga hari ini; hari libur belum diperhitungkan.") : t("Hari kerja dihitung Senin sampai Jumat; hari libur belum diperhitungkan.")} {t(COMPILED_RULE)}</p>

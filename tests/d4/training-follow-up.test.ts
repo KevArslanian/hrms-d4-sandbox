@@ -62,6 +62,9 @@ describe("follow-up of a Not Passed training", () => {
     const alert = notPassedAlert(before);
     expect(alert?.people).toEqual([enaName(before)]);
     expect(alert?.label).toBe("Awaiting follow-up");
+    // 30 Nov 2026: Open goes to the training itself, and the alert keeps its id for the Training Tracking list.
+    expect(alert?.targets).toEqual([{ name: enaName(before), employeeId: ENA, href: "/training/FIX-D4-TRN-003", trainingId: "FIX-D4-TRN-003" }]);
+    expect(alert?.href).toBe("/training/FIX-D4-TRN-003");
 
     const id = await source.completeTraining("FIX-D4-TRN-003", { result: "Not Passed", decision: "Retraining", notes: "Jadwal ulang dengan trainer lain", activity: "Records Retention Workshop (ulang)", date: "2030-01-15" });
     const after = await source.loadSnapshot();

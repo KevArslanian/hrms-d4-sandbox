@@ -253,13 +253,13 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
         <SelectField label={t("Period")} testId="period" required value={period} onChange={(event) => choosePeriod(event.target.value)} helper={t("Hanya periode yang terbuka: bulan ini dan bulan lalu, atau periode lama yang dibuka kembali oleh HR.")}>
           {open.map((item) => <option key={item} value={item}>{`${formatPeriod(item, language)} · ${t(item === thisMonth() ? "bulan ini" : item === previousMonth(thisMonth()) ? "bulan lalu" : "dibuka kembali")}`}</option>)}
         </SelectField>
-        <ReadOnlyField label={t("Position")} testId="position" value={position?.title ?? "—"} />
-        <ReadOnlyField label={t("Department")} testId="department" value={departmentOf(snapshot, selected)?.name ?? "—"} />
-        <ReadOnlyField label={t("Position KPI")} testId="kpi-jabatan" value={!employee ? "—" : roleName ?? (catalog ? t("Not in catalog {version} yet", { version: catalog.version }) : t("No KPI catalog for this period"))}
+        <ReadOnlyField compact label={t("Position")} testId="position" value={position?.title ?? "—"} />
+        <ReadOnlyField compact label={t("Department")} testId="department" value={departmentOf(snapshot, selected)?.name ?? "—"} />
+        <ReadOnlyField compact label={t("Position KPI")} testId="kpi-jabatan" value={!employee ? "—" : roleName ?? (catalog ? t("Not in catalog {version} yet", { version: catalog.version }) : t("No KPI catalog for this period"))}
           helper={employee && roleName && catalog ? catalogText(catalog, roleOrder, t) : undefined} />
         {/* Text, not a disabled input (lecturer, 24 Nov 2026): an input can be re-enabled in the browser's inspector. The server stores the day of the save anyway. */}
-        <ReadOnlyField label={t("Evaluation date")} testId="evaluation-date" value={formatDate(date, language)} helper={t("Otomatis tanggal hari ini saat disimpan, jadi penilaian tidak bisa dicatat mundur.")} />
-        <ReadOnlyField label={t("Evaluator")} testId="evaluator" value={evaluator || "—"} className="sm:col-span-2" helper={t("Otomatis akun yang menyimpan, supaya penilaian tidak tercatat atas nama orang lain.")} />
+        <ReadOnlyField compact label={t("Evaluation date")} testId="evaluation-date" value={formatDate(date, language)} helper={t("Otomatis tanggal hari ini saat disimpan, jadi penilaian tidak bisa dicatat mundur.")} />
+        <ReadOnlyField compact label={t("Evaluator")} testId="evaluator" value={evaluator || "—"} className="sm:col-span-2" helper={t("Otomatis akun yang menyimpan, supaya penilaian tidak tercatat atas nama orang lain.")} />
       </div>
       {closedStart && <div data-testid="period-closed"><Notice tone="warning">{t("Periode {period} sudah ditutup, jadi form dibuka di {open}. HR dapat membuka kembali periode lama bila penilaiannya terlambat.", { period: formatPeriod(closedStart, language), open: formatPeriod(startPeriod, language) })}</Notice></div>}
       {daily && <div data-testid="daily-prefill"><Notice>{t("Actual diisi dari rata-rata {count} entri Daily KPI pegawai ini ({period}), dibulatkan. Periksa dan ubah bila perlu sebelum menyimpan.", { count: daily.days.length, period: formatPeriod(period, language) })} <a href={`/daily-kpi/${employee}`} target="_blank" rel="noopener" data-testid="link-daily-entries" className="font-semibold text-primary-600 underline">{t("Lihat entri hariannya di tab baru")}</a></Notice></div>}

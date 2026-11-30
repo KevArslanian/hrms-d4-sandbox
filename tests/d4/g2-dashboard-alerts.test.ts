@@ -50,6 +50,29 @@ describe("People Dashboard alerts (audit round 2, G2)", () => {
     const finalized = snapshotWith(snapshot.kpiDaily, [{ ...under(first.id), period: "2026-11" }]);
     expect(find(dashboardAlerts(finalized, [{ employee: first, gap: "" }], "2026-12", "2026-12"), "daily-not-finalized")).toBeUndefined();
   });
+
+  it("30 Nov 2026: Open goes to the page of the one person, or to the list narrowed to the alert's people", () => {
+    const one = find(dashboardAlerts(snapshotWith(), [{ employee: first, gap: "", scorecard: under(first.id) }], "2026-10"), "under-performance")!;
+    expect(one.href).toBe(`/performance/scorecard/${under(first.id).id}`);
+    const two = find(dashboardAlerts(snapshotWith(), [first, second].map((employee): DashboardRow => ({ employee, gap: "", scorecard: under(employee.id) })), "2026-10"), "under-performance")!;
+    expect(two.href).toBe(`/performance?alert=under-performance&ids=${first.id}%2C${second.id}&period=2026-10`);
+  });
+
+  it("30 Nov 2026: a Daily KPI alert opens the team list on Daily KPI, not the own-entry form", () => {
+    const below = (employeeId: string) => [1, 2, 3].map((n) => ({ ...day(employeeId, "2026-11", n), overallScore: 70 }));
+    const rows = [first, second].map((employee): DashboardRow => ({ employee, gap: "" }));
+    const alert = find(dashboardAlerts(snapshotWith([...below(first.id), ...below(second.id)]), rows, "2026-11", "2026-11"), "daily-under")!;
+    expect(alert.targets.map((target) => target.href)).toEqual([first, second].map((employee) => `/daily-kpi?alert=daily-under&ids=${employee.id}`));
+    expect(alert.href).toBe(`/daily-kpi?alert=daily-under&ids=${first.id}%2C${second.id}`);
+  });
+
+  it("30 Nov 2026, known limit: for several people Daily KPI not finalized opens Performance Review on the latest ended month", () => {
+    const snapshot = snapshotWith([day(first.id, "2026-11", 3), day(second.id, "2026-10", 5)]);
+    const alert = find(dashboardAlerts(snapshot, [first, second].map((employee): DashboardRow => ({ employee, gap: "" })), "2026-12", "2026-12"), "daily-not-finalized")!;
+    expect(alert.targets.map((target) => target.period)).toEqual(["2026-11", "2026-10"]);
+    // The second person's October shows only from their own row (Finalize pop-up or their Open link), not on this list.
+    expect(alert.href).toBe(`/performance?alert=daily-not-finalized&ids=${first.id}%2C${second.id}&period=2026-11`);
+  });
 });
 
 describe("K6: target shown on a scorecard", () => {
