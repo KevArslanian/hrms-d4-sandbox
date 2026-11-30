@@ -33,10 +33,9 @@ const textLink = "hover:text-primary-600 hover:underline";
  * every time (29 Nov 2026). An action replaces the list for as long as its form is open and returns to it afterwards, so the user never
  * stacks two dialogs and never loses their place.
  */
-export function SummaryTiles({ snapshot, rows, period, noKpi }: { snapshot: Snapshot; rows: readonly SummaryRow[]; period: string; noKpi: readonly DashboardRow[] }) {
+export function SummaryTiles({ snapshot, rows, period, noKpi, open: requested, onOpen }: { snapshot: Snapshot; rows: readonly SummaryRow[]; period: string; noKpi: readonly DashboardRow[]; open: string; onOpen: (tile: string) => void }) {
   const { t, language } = useLanguage();
   const members = tileMembers(rows, noKpi);
-  const [open, setOpen] = useState<TileKey | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const [saved, setSaved] = useState<{ text: string; href: string } | null>(null);
   // K4: employees whose position has no KPI can never be reviewed, so they are not part of the share HR can complete.
@@ -55,8 +54,10 @@ export function SummaryTiles({ snapshot, rows, period, noKpi }: { snapshot: Snap
       hint: `${t("dari {count} pegawai yang bisa direview ({percent}%)", { count: reviewable, percent: reviewable ? Math.round((reviewed / reviewable) * 100) : 0 })} · ${formatPeriod(period, language)}${compiled ? ` · ${t("{count} Compiled, menunggu finalisasi", { count: compiled })}` : ""}` },
   ] as const;
 
-  const show = (key: TileKey) => { setSaved(null); setOpen(key); };
-  const close = () => { setOpen(null); setSaved(null); };
+  // The dialog named in the URL, if that tile can open now (a link may name a list the filters have since emptied).
+  const open = tiles.find((tile) => tile.key === requested && tile.opens)?.key ?? null;
+  const show = (key: TileKey) => { setSaved(null); onOpen(key); };
+  const close = () => { onOpen(""); setSaved(null); };
   const back = () => setAction(null);
   const notice = (text: string, href: string) => setSaved({ text, href });
 
@@ -151,18 +152,28 @@ function Item({ testId, children, action }: { testId: string; children: ReactNod
 function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
   const { t } = useLanguage();
   if (!rows.length) return <Empty />;
-  return <ul className="divide-y divide-line">
+  const detail = <>{t("View Detail")}<ArrowUpRight aria-hidden="true" className="size-4" /></>;
+  return <>
+    {/* "KPI" once above the column instead of beside every score: the lecturer flagged the repeated label, and the team
+        raised it again on this list (30 Nov 2026). Below md a row wraps under the name, so there each score keeps its own
+        label. The invisible link copy gives the header the link's width, so the two headings sit over their columns. */}
+    <div data-testid="summary-person-header" aria-hidden="true" className="hidden items-center justify-between gap-x-4 border-b border-line pb-2 text-xs font-semibold text-ink-3 md:flex">
+      <span className="min-w-0 flex-1 basis-56">{t("Employee")}</span>
+      <span className="flex items-center gap-3"><span className="w-32 text-right">KPI</span><span className="w-44">{t("Competency")}</span><span className="invisible inline-flex items-center gap-1 text-sm">{detail}</span></span>
+    </div>
+    <ul className="divide-y divide-line">
     {rows.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-56"><Person row={row} /></div>
-      {/* Fixed widths from sm up, so KPI, badges and the link line up from row to row like table columns. The KPI column
-          fits "KPI 88.35 / 100" on one line; at 96 px a decimal score broke in two on the live data. */}
+      {/* Fixed widths from md up, so KPI, badges and the link line up from row to row like table columns. The KPI column
+          fits "88.35 / 100" on one line; at 96 px a decimal score broke in two on the live data. */}
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="whitespace-nowrap tabular-nums text-ink sm:w-32 sm:text-right"><span className="text-xs text-ink-3">KPI </span>{row.scorecard ? formatScorecard(row.scorecard) : row.compiled ? formatScorecard({ overallScore: row.compiled.total, definitionVersion: row.compiled.definitionVersion }) : "—"}</span>
-        <span className="flex flex-wrap gap-1.5 sm:w-44">{!row.scorecard && row.compiled && <StatusBadge status="Compiled" />}<StatusBadge status={row.gap} /></span>
-        <Link href={profileHref(row)} aria-label={t("View Detail") + ": " + row.employee.fullName} className="inline-flex items-center gap-1 font-semibold text-primary-600 hover:underline">{t("View Detail")}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>
+        <span className="whitespace-nowrap tabular-nums text-ink md:w-32 md:text-right"><span className="text-xs text-ink-3 md:sr-only">KPI </span>{row.scorecard ? formatScorecard(row.scorecard) : row.compiled ? formatScorecard({ overallScore: row.compiled.total, definitionVersion: row.compiled.definitionVersion }) : "—"}</span>
+        <span className="flex flex-wrap gap-1.5 md:w-44">{!row.scorecard && row.compiled && <StatusBadge status="Compiled" />}<StatusBadge status={row.gap} /></span>
+        <Link href={profileHref(row)} aria-label={t("View Detail") + ": " + row.employee.fullName} className="inline-flex items-center gap-1 font-semibold text-primary-600 hover:underline">{detail}</Link>
       </div>
     </li>)}
-  </ul>;
+    </ul>
+  </>;
 }
 
 function NeedList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: readonly SummaryRow[]; onAction: (action: Action) => void }) {

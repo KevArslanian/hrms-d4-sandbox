@@ -42,6 +42,15 @@ describe("PIC picked from the employee list (Q13)", () => {
     expect(picOptions(snapshot, employeeById(snapshot, HR_ACTOR)!.fullName)).toEqual(plain);
     expect(picOptions(snapshot, "  ")).toEqual(plain);
   });
+
+  // Team review (30 Nov 2026): the employee a requirement is for is not offered as its PIC.
+  it("leaves out the employee the requirement is for, unless already saved as its PIC", async () => {
+    const snapshot = await fixtureSnapshot();
+    const own = employeeById(snapshot, HR_ACTOR)!.fullName;
+    expect(picOptions(snapshot, "", undefined, HR_ACTOR).map((item) => item.value)).not.toContain(own);
+    expect(picOptions(snapshot, "", undefined, HR_ACTOR)).toHaveLength(picOptions(snapshot).length - 1);
+    expect(picOptions(snapshot, own, undefined, HR_ACTOR)).toEqual(picOptions(snapshot));
+  });
 });
 
 describe("Competency Gap detail logic per competency (Q15)", () => {

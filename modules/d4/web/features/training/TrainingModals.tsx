@@ -6,7 +6,7 @@ import type { CompetencyFinding } from "../../../competency/types";
 import type { TrainingStatus } from "../../../training/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { developmentById, developmentNeeds, employeeById, reassessmentFor, sourceFinding, today, trainingById, trainingDecision, trainingHistory, visibleEmployees } from "../../data/selectors";
-import { completedAt, followUpOf, isTrainingRollback, lastAssessedAt, meetsBlockedReason, retrainingBlockedReason, TRAINING_RESULTS, type TrainingCompletion, type TrainingDecision } from "../../../shared/rules";
+import { completedAt, followUpOf, isTrainingRollback, lastAssessedAt, meetsBlockedReason, retrainingBlockedReason, TRAINING_NOT_HELD, TRAINING_RESULTS, type TrainingCompletion, type TrainingDecision } from "../../../shared/rules";
 import { msg, plainText, type Translate } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DateField, FormError, FormModal, ModalActions, RadioField, ReadOnlyField, SearchSelectField, SelectField, TextAreaField, TextField } from "../../ui/forms";
@@ -137,7 +137,9 @@ export function TrainingProgressModal({ trainingId, onClose, onSaved }: { traini
   const pending = trainingDecision(snapshot, record);
   // A recorded decision fixes the result; changing it starts with a status change (a rollback with a reason).
   const decided = record.status === "Completed" && (TRAINING_RESULTS as readonly string[]).includes(record.result) && !pending;
-  const deciding = status === "Completed" && !decided && Boolean(result);
+  // Same rule as the save (assertTrainingHeld): no result before the training took place, so none is asked for.
+  const notHeld = status === "Completed" && record.status !== "Completed" && record.date > today();
+  const deciding = status === "Completed" && !notHeld && !decided && Boolean(result);
   // Moving back (e.g. Completed → In Progress) or reopening a cancelled training needs a reason.
   const rollback = isTrainingRollback(record.status, status);
   const finding = need && sourceFinding(snapshot, need);
@@ -162,6 +164,7 @@ export function TrainingProgressModal({ trainingId, onClose, onSaved }: { traini
   async function submit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
+    if (notHeld) { setError(t(TRAINING_NOT_HELD)); return; }
     if (status === "Completed" && !result) { setError(t("Result wajib dipilih bila status Completed: Passed atau Not Passed.")); return; }
     if (rollback && !notes.trim()) { setError(t("Alasan wajib diisi saat status mundur dari {from} ke {to}.", { from: t(statusLabel(record!.status)), to: t(statusLabel(status)) })); return; }
     // R3: only the choices that can be picked are named.
@@ -179,11 +182,11 @@ export function TrainingProgressModal({ trainingId, onClose, onSaved }: { traini
     if (saved.ok) { onSaved?.(); onClose(); } else setError(saved.error);
   }
 
-  return <FormModal title={t("Update Progress")} description={record.activity} onClose={onClose} footer={<ModalActions onCancel={onClose} busy={busy} submitLabel={t("Save Progress")} disabled={unchanged} />}>
+  return <FormModal title={t("Update Progress")} description={record.activity} onClose={onClose} footer={<ModalActions onCancel={onClose} busy={busy} submitLabel={t("Save Progress")} disabled={unchanged || notHeld} />}>
     <form id="d4-modal-form" onSubmit={submit} noValidate className="space-y-5">
       <FormError message={error} />
-      <SelectField label={t("Status")} required value={status} onChange={(event) => setStatus(event.target.value as TrainingStatus)}>{STATUSES.map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}</SelectField>
-      {status === "Completed" && (decided
+      <SelectField label={t("Status")} required value={status} onChange={(event) => setStatus(event.target.value as TrainingStatus)} error={notHeld ? t(TRAINING_NOT_HELD) : undefined}>{STATUSES.map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}</SelectField>
+      {status === "Completed" && !notHeld && (decided
         ? <div className="grid gap-4 sm:grid-cols-2">
             <ReadOnlyField label={t("Result")} testId="result" value={t(record.result)} />
             <ReadOnlyField label={t("Decision")} testId="decision" value={t(followUpOf(trainingHistory(snapshot, record.trainingId)) ?? reassessmentFor(snapshot, record.developmentNeedId) ?? "—")} />

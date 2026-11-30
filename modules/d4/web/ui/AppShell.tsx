@@ -14,6 +14,7 @@ import { alertHref, canWrite, developmentNeeds, needsTraining, thisMonth, today,
 import { useLanguage } from "../i18n/LanguageProvider";
 import { LanguageToggle } from "../i18n/LanguageToggle";
 import { IdleLogout } from "./IdleLogout";
+import { useVisitedPages } from "./layout";
 import { cx, slug } from "./primitives";
 
 // People Dashboard first: it is the HR landing page and the summary the other five pages feed (decision 13 Nov 2026).
@@ -217,6 +218,7 @@ function NotificationBell() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  useVisitedPages();
   const { snapshot, mode } = useD4();
   const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);

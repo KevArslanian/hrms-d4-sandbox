@@ -11,9 +11,9 @@ import { openNeedFor } from "../../../shared/rules";
 import type { Translate } from "../../../shared/text";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { useLanguage } from "../../i18n/LanguageProvider";
-import { canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, formatDate, inTrainingOrPositionChange, latestCurrentPositionAssessment, POSITION_CHANGE_SCOPE_MONTHS, positionTitle, today, trainingsOf, visibleEmployees, type Snapshot } from "../../data/selectors";
+import { canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, formatDate, inTrainingOrPositionChange, latestCurrentPositionAssessment, POSITION_CHANGE_SCOPE_MONTHS, positionTitle, today, trainingsOf, visibleEmployees, type Snapshot, positionsIn } from "../../data/selectors";
 import { DataTable, PersonCell } from "../../ui/DataTable";
-import { DateField, FilterBar, FormError, FormModal, ModalActions, SearchInput, SearchSelectField, SelectFilter, TextField } from "../../ui/forms";
+import { DateField, FilterBar, FormError, FormModal, ModalActions, SearchInput, SearchSelectField, SelectFilter, TextField, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, cx, InfoGrid, Notice, SavedNotice, statusLabel, StatusBadge } from "../../ui/primitives";
@@ -66,11 +66,14 @@ export function CompetencyListPage() {
   const [department, setDepartment] = useState("");
   const [status, setStatus] = useState("");
   const [competency, setCompetency] = useState("");
+  const [sort, setSort] = useState("");
   const [devFor, setDevFor] = useState<string | null>(null);
   const [changing, setChanging] = useState<EmployeeReference | null>(null);
   const [saved, setSaved] = useState<{ employeeId: string; needId?: string } | null>(null);
   const { focus, clear: clearFocus } = useAlertFocus();
-  const rows = useMemo(() => competencyRows(snapshot, { search, position, department, status, competency, ids: focus?.ids }), [snapshot, search, position, department, status, competency, focus]);
+  // A position outside the newly chosen department would leave the list empty with nothing in the Position box to say why.
+  const pickDepartment = (value: string) => { setDepartment(value); if (position && !positionsIn(snapshot, value).some((item) => item.id === position)) setPosition(""); };
+  const rows = useMemo(() => competencyRows(snapshot, { search, position, department, status, competency, sort, ids: focus?.ids }), [snapshot, search, position, department, status, competency, sort, focus]);
   const savedRow = useMemo(() => saved ? competencyRows(snapshot, { search: "", position: "", department: "", status: "", competency: "" })
     .find((row) => row.employee.id === saved.employeeId) : undefined, [snapshot, saved]);
   const filtered = Boolean(search || position || department || status || competency);
@@ -85,12 +88,13 @@ export function CompetencyListPage() {
     <PageHeader title="Competency Gap" subtitle={t("Bandingkan kemampuan pegawai dengan persyaratan posisinya.")} />
     {/* N2: the list is scoped, so its count differs from the People Dashboard; say who is listed and why. */}
     {snapshot.role !== "EMPLOYEE" && <div data-testid="competency-scope"><Notice>{t("Daftar ini memuat {count} dari {total} pegawai: {rule}. {next}", { count: inScope, total: all.length, rule: scopeRule, next: outOfScope })}</Notice></div>}
-    <FilterBar canReset={filtered} onReset={() => { setSearch(""); setPosition(""); setDepartment(""); setStatus(""); setCompetency(""); }}
+    <FilterBar canReset={filtered || Boolean(sort)} onReset={() => { setSearch(""); setPosition(""); setDepartment(""); setStatus(""); setCompetency(""); setSort(""); }}
       search={<SearchInput value={search} onChange={setSearch} placeholder={t("Search name or position")} />}>
-      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Departments")} testId="all-departments" value={department} onChange={setDepartment} options={snapshot.reference.departments.map((item) => ({ value: item.id, label: item.name }))} />}
+      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Departments")} testId="all-departments" value={department} onChange={pickDepartment} options={snapshot.reference.departments.map((item) => ({ value: item.id, label: item.name }))} />}
       <SelectFilter label={t("Status")} testId="all-gap-status" value={status} onChange={setStatus} options={STATUS_FILTER.map((item) => ({ value: item, label: t(item) }))} />
       {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Competencies")} testId="all-competencies" value={competency} onChange={setCompetency} options={competencyOptions(snapshot)} />}
-      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Positions")} testId="all-positions" value={position} onChange={setPosition} options={snapshot.reference.positions.map((item) => ({ value: item.id, label: item.title }))} />}
+      {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Positions")} testId="all-positions" value={position} onChange={setPosition} options={positionsIn(snapshot, department).map((item) => ({ value: item.id, label: item.title }))} />}
+      <SortFilter value={sort} onChange={setSort} />
     </FilterBar>
     <AlertFocusNotice focus={focus} count={rows.length} onClear={clearFocus} />
     {/* A title shows only on hover, so the two statuses testers mixed up on 27 Nov are also explained here for touch screens. */}

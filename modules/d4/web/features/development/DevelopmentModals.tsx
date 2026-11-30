@@ -48,10 +48,10 @@ function MethodField({ value, onChange, helper }: { value: string; onChange: (va
 }
 
 /** Q13: the PIC (penanggung jawab) is picked from the employee list and stored by name. B13: it is required. */
-function PicField({ value, onChange, current, error }: { value: string; onChange: (value: string) => void; current?: string; error?: string }) {
+function PicField({ value, onChange, current, employeeId, error }: { value: string; onChange: (value: string) => void; current?: string; employeeId: string; error?: string }) {
   const snapshot = useSnapshot();
   const { t } = useLanguage();
-  return <SearchSelectField label="PIC" testId="pic" required value={value} onChange={onChange} placeholder={t("Select PIC")} options={picOptions(snapshot, current, t)} error={error}
+  return <SearchSelectField label="PIC" testId="pic" required value={value} onChange={onChange} placeholder={t("Select PIC")} options={picOptions(snapshot, current, t, employeeId)} error={error}
     helper={t("Penanggung jawab yang menindaklanjuti requirement ini, dipilih dari daftar pegawai.")} />;
 }
 
@@ -117,7 +117,7 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
       <FormError message={error} />
       <div className="grid gap-4 sm:grid-cols-2">
         {employeeId ? <ReadOnlyField label={t("Employee")} testId="employee" value={`${selectedEmployee?.fullName ?? "—"} · ${selectedEmployee?.employeeId ?? ""}`} className="sm:col-span-2" />
-          : <SearchSelectField label={t("Employee")} testId="employee" required value={employee} onChange={(value) => { setEmployee(value); pickReference(""); setError(""); }} error={touched && !employee ? t("Employee wajib diisi.") : undefined} className="sm:col-span-2" placeholder={t("Select employee")}
+          : <SearchSelectField label={t("Employee")} testId="employee" required value={employee} onChange={(value) => { setEmployee(value); pickReference(""); setError(""); if (pic === employeeById(snapshot, value)?.fullName) setPic(""); }} error={touched && !employee ? t("Employee wajib diisi.") : undefined} className="sm:col-span-2" placeholder={t("Select employee")}
             options={assessableEmployees(snapshot).map((item) => ({ value: item.id, label: `${item.fullName} · ${item.employeeId}` }))} />}
         <ReadOnlyField label={t("Position")} testId="position" value={positionOf(snapshot, selectedEmployee)?.title ?? "—"} />
         {sourceType ? <ReadOnlyField label={t("Source type")} testId="source-type" value={t(sourceTypeLabel[type])} /> : <SelectField label={t("Source type")} testId="source-type" required value={type} onChange={(event) => { setType(event.target.value as DevelopmentSourceType); pickReference(""); }}>
@@ -138,7 +138,7 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
         <PrioritySelect value={priority} onChange={setPriority} />
         <ReadOnlyField label={t("Created date")} testId="created-date" value={formatDate(today(), language)} />
         <MethodField value={method} onChange={chooseMethod} helper={t("Opsional, tetapi bila sudah diketahui akan ikut masuk ke objective sebagai cara menutup gap.")} />
-        <PicField value={pic} onChange={setPic} error={touched && !pic.trim() ? t("PIC wajib diisi.") : undefined} />
+        <PicField value={pic} onChange={setPic} employeeId={employee} error={touched && !pic.trim() ? t("PIC wajib diisi.") : undefined} />
       </div>
       <TextAreaField label={t("Notes")} testId="notes" value={notes} onChange={(event) => setNotes(event.target.value)} helper={`${t("HR yang menentukan metode training akhir; gap tidak menentukannya secara otomatis.")} ${notes.length}/${NOTES_MAX}`} />
     </form>
@@ -206,7 +206,7 @@ export function DevelopmentEditModal({ needId, onClose, onSaved }: { needId: str
         <PrioritySelect value={priority} onChange={setPriority} />
         <ReadOnlyField label={t("Status")} testId="status" value={t(statusLabel(current.status))} />
         <MethodField value={method} onChange={setMethod} />
-        <PicField value={pic} onChange={setPic} current={current.pic} />
+        <PicField value={pic} onChange={setPic} current={current.pic} employeeId={current.employeeId} />
       </div>
       <TextAreaField label={t("Reason for change")} testId="alasan-perubahan" value={notes} onChange={(event) => setNotes(event.target.value)}
         helper={`${unchanged ? t("Belum ada perubahan. Ubah Priority, Method, atau PIC untuk menyimpan.") : t("Opsional. Contoh: kebijakan pajak berubah, sertifikasi pajak dinaikkan ke High.")} ${notes.length}/${NOTES_MAX}`} />

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, Inbox, Lock, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useD4 } from "../data/D4DataProvider";
 import { useLanguage } from "../i18n/LanguageProvider";
 import { Avatar, Button, cx, StatusBadge } from "./primitives";
@@ -38,13 +39,38 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
   </nav>;
 }
 
+// Pages opened in this tab since the app loaded, oldest first. A full reload starts it again.
+const visited: string[] = [];
+
+/**
+ * Called by the app shell on every page change. Coming back to the page before the current one (this Back control or
+ * the browser's) removes the last step; any other page is a new step. Paths only: filters and the dashboard dialog
+ * change the query with replaceState, which adds no browser history entry.
+ */
+export function useVisitedPages() {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (visited.at(-2) === pathname) visited.pop();
+    else if (visited.at(-1) !== pathname) visited.push(pathname);
+  }, [pathname]);
+}
+
 /**
  * One Back control for every page, the detail headers and the not-found state alike (Show and Tell 27 Nov, item 7).
  * Plain arrow without a border, like the class template; the 40 px box keeps it easy to tap on a phone. The detail
  * header shows only the arrow (the breadcrumb beside it already names the place), the not-found state keeps its label.
+ * It returns to the page the user came from, with its filters and open dashboard dialog (team feedback, 30 Nov 2026:
+ * History went to the detail page first, and View Detail from a dashboard dialog went to a list). `href` is the way out
+ * when there is no such page: a link opened in a new tab, a reload, Cmd-click.
  */
 function BackLink({ href, label, iconOnly = false }: { href: string; label: string; iconOnly?: boolean }) {
+  const router = useRouter();
   return <Link href={href} data-testid="btn-back" aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}
+    onClick={(event) => {
+      if (visited.length < 2 || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      router.back();
+    }}
     className={cx("inline-flex h-10 items-center gap-1.5 rounded-lg text-sm font-semibold text-ink hover:bg-muted hover:text-primary-600 focus-visible:outline-2 focus-visible:outline-primary-500", iconOnly ? "w-10 justify-center" : "px-2")}>
     <ArrowLeft aria-hidden="true" className="size-5" />{!iconOnly && label}</Link>;
 }

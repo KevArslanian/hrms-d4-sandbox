@@ -12,10 +12,10 @@ import { msg, type Language } from "../../../shared/text";
 import type { EmployeeReference } from "../../../shared/types";
 import type { KpiAssessment, KpiDailyEntry } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { byProgress, canAssess, departmentOf, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatGap, formatPeriod, formatScore, includesText, positionOf, scorecardsOf, thisMonth, today, visibleEmployees } from "../../data/selectors";
+import { byProgress, canAssess, departmentOf, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatGap, formatPeriod, formatScore, includesText, positionOf, scorecardsOf, thisMonth, today, visibleEmployees, byRecent, lastSavedBy } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DataTable, PersonCell } from "../../ui/DataTable";
-import { DateField, FilterBar, FormError, PeriodFilter, ReadOnlyField, SearchInput, selectOnFocus } from "../../ui/forms";
+import { DateField, FilterBar, FormError, PeriodFilter, ReadOnlyField, SearchInput, selectOnFocus, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, cx, InfoGrid, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
@@ -103,7 +103,8 @@ function MyDailyKpi({ team }: { team: boolean }) {
     setOpened(next); setLines(next.lines); setTouched(false); setError("");
   }
   const dateTrigger = () => document.querySelector<HTMLElement>("[data-testid='input-daily-date']");
-  function chooseDate(value: string) { if (dirty && value !== date) setDiscarding({ date: value, back: dateTrigger() }); else openDate(value); }
+  // A day in the month calendar stays on screen, so focus returns to it; a day in the Date popup closes with the popup.
+  function chooseDate(value: string, from?: HTMLElement) { if (dirty && value !== date) setDiscarding({ date: value, back: from ?? dateTrigger() }); else openDate(value); }
   function discard() {
     if (!discarding) return;
     if ("date" in discarding) openDate(discarding.date); else router.push(discarding.href);
@@ -142,8 +143,7 @@ function MyDailyKpi({ team }: { team: boolean }) {
   const filledDays = new Set(days.map((entry) => entry.entryDate));
   const missed = missedWorkingDays(period, today(), filledDays);
   const todayOpen = !savedFor(today());
-  const entryFields = <>
-    <DateField label={t("Date")} testId="daily-date" required min={`${period}-01`} max={today()} filled={filledDays} value={date} onChange={(event) => chooseDate(event.target.value)} />
+  const roleFields = <>
     <ReadOnlyField label={t("Position KPI")} testId="daily-role" value={indicators[0].role_name} />
     <ReadOnlyField label={t("Catalog")} testId="daily-catalog" value={catalogText(catalog, roleOrder, t)} />
   </>;
@@ -162,12 +162,20 @@ function MyDailyKpi({ team }: { team: boolean }) {
                 so the picked date shows up in Date right next to where it was clicked. */}
             <div className="grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start">
               <MonthDays period={period} missed={missed} todayOpen={todayOpen} selected={date} onPick={chooseDate} />
-              <div className="grid gap-4 sm:grid-cols-3 md:grid-cols-1">{entryFields}</div>
+              {/* The calendar is the date picker here, so Date is plain text: a second calendar behind a Date field showed the
+                  same month twice (team feedback, 30 Nov 2026). */}
+              <div className="grid gap-4 sm:grid-cols-3 md:grid-cols-1">
+                <ReadOnlyField label={t("Date")} testId="daily-date" value={formatDate(date, language)} />
+                {roleFields}
+              </div>
             </div>
           </div>
           : <>
             {date === today() && todayOpen && <div data-testid="daily-reminder"><Notice tone="warning">{t("Daily KPI hari ini belum diisi. Isi sebelum pulang.")}</Notice></div>}
-            <div className="grid gap-4 sm:grid-cols-3">{entryFields}</div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <DateField label={t("Date")} testId="daily-date" required min={`${period}-01`} max={today()} filled={filledDays} value={date} onChange={(event) => chooseDate(event.target.value)} />
+              {roleFields}
+            </div>
           </>}
         {existing && <div data-testid="daily-locked"><Notice>{t("Daily KPI {date} sudah tersimpan. Skor yang sudah disimpan tidak bisa diubah. Pilih tanggal lain yang belum diisi.", { date: formatDate(date, language) })}</Notice></div>}
         <ol className="divide-y divide-line rounded-2xl border border-line">
@@ -304,6 +312,7 @@ function TeamDailyKpi() {
   const params = useSearchParams();
   const [search, setSearch] = useState(() => params.get("q") ?? "");
   const [period, setPeriod] = useState(thisMonth());
+  const [sort, setSort] = useState("");
   const { focus, clear: clearFocus } = useAlertFocus();
   const [finalizing, setFinalizing] = useState<TeamRow | null>(null);
   const [saved, setSaved] = useState<{ employeeId: string; scorecardId: string } | null>(null);
@@ -313,7 +322,9 @@ function TeamDailyKpi() {
   const workingDays = workingDaysSoFar(period, today());
   // An empty Saturday or Sunday is not a missed working day, so it is not shown in red.
   const weekend = [0, 6].includes(new Date(`${today()}T12:00:00Z`).getUTCDay());
-  const all = useMemo<TeamRow[]>(() => visibleEmployees(snapshot)
+  const all = useMemo<TeamRow[]>(() => {
+    const changed = lastSavedBy((snapshot.kpiDaily ?? []).filter((entry) => entry.period === period));
+    return visibleEmployees(snapshot)
     // Employees whose position has no KPI role have nothing to fill, unless they already have entries.
     .filter((employee) => (catalog && roleForPosition(catalog, employee.positionId)) || (snapshot.kpiDaily ?? []).some((entry) => entry.employeeId === employee.id && entry.period === period))
     .map((employee) => {
@@ -322,7 +333,9 @@ function TeamDailyKpi() {
       const scorecard = scorecardsOf(snapshot, employee.id).find((item) => item.period === period);
       return { employee, position: positionOf(snapshot, employee)?.title ?? "—", compiled, last: compiled?.days.at(-1)?.entryDate, scorecard };
     // No entry in the period first, then entries but none today, then filled today (only the running period has a "today").
-    }).sort(byProgress((row) => !row.compiled ? 0 : period === thisMonth() && row.last === today() ? 2 : 1, (row) => row.employee.fullName)), [snapshot, catalog, period]);
+    // "Last updated": the entry of the period saved most recently, which is not always the latest day (a missed day filled later).
+    }).sort(sort === "updated" ? byRecent((row) => changed.get(row.employee.id), (row) => row.employee.fullName) : byProgress((row) => !row.compiled ? 0 : period === thisMonth() && row.last === today() ? 2 : 1, (row) => row.employee.fullName));
+  }, [snapshot, catalog, period, sort]);
   const rows = useMemo(() => all.filter((row) => includesText(employeeSearchText(snapshot, row.employee), search) && (!focus || focus.ids.has(row.employee.id))), [all, snapshot, search, focus]);
 
   // The working-day count is the same on every row, so it sits in the column header once (24 Nov 2026).
@@ -336,9 +349,11 @@ function TeamDailyKpi() {
       <h2 className="font-display text-lg font-semibold text-ink">{t("Team · {period}", { period: formatPeriod(period, language) })}</h2>
       <p data-testid="team-daily-rule" className="mt-1 text-xs leading-5 text-ink-3">{running ? t("Hari kerja dihitung Senin sampai Jumat hingga hari ini; hari libur belum diperhitungkan.") : t("Hari kerja dihitung Senin sampai Jumat; hari libur belum diperhitungkan.")} {t(COMPILED_RULE)}</p>
     </div>
-    <FilterBar canReset={Boolean(search || period !== thisMonth())} onReset={() => { setSearch(""); setPeriod(thisMonth()); }}
+    <FilterBar canReset={Boolean(search || period !== thisMonth() || sort)} onReset={() => { setSearch(""); setPeriod(thisMonth()); setSort(""); }}
       search={<SearchInput value={search} onChange={setSearch} placeholder={t("Search name or position")} />}
-      period={<PeriodFilter label={t("Period")} testId="daily-period" value={period} onChange={(value) => setPeriod(value || thisMonth())} emptyOption={false} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />} />
+      period={<PeriodFilter label={t("Period")} testId="daily-period" value={period} onChange={(value) => setPeriod(value || thisMonth())} emptyOption={false} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />}>
+      <SortFilter value={sort} onChange={setSort} />
+    </FilterBar>
     <AlertFocusNotice focus={focus} count={rows.length} onClear={clearFocus} />
     {saved && <SavedNotice text={t("Performance Review {name} · {period} difinalisasi dari Daily KPI.", { name: employeeById(snapshot, saved.employeeId)?.fullName ?? "", period: formatPeriod(period, language) })} href={`/performance/scorecard/${saved.scorecardId}`} />}
     <DataTable<TeamRow> rows={rows} noun="employees" rowKey={(row) => row.employee.id} justSaved={all.find((row) => row.employee.id === saved?.employeeId)}
@@ -437,7 +452,7 @@ const DOT = "absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-
 const SWATCH = "relative inline-flex size-5 shrink-0 items-center justify-center text-[10px] tabular-nums";
 
 /** Working days up to today in Monday–Friday columns, so a gap lines up under its weekday; filled days stay as context. */
-function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: string; missed: readonly string[]; todayOpen: boolean; selected: string; onPick: (day: string) => void }) {
+function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: string; missed: readonly string[]; todayOpen: boolean; selected: string; onPick: (day: string, from: HTMLElement) => void }) {
   const { t, language } = useLanguage();
   const now = today();
   const open = new Set(todayOpen ? [...missed, now] : missed);
@@ -457,7 +472,7 @@ function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: st
         const isToday = day === now, picked = day === selected;
         const mark = cx("relative inline-flex size-9 items-center justify-center tabular-nums sm:size-8", picked ? PICKED : isToday ? TODAY : "rounded-lg");
         return open.has(day)
-          ? <button key={day} type="button" style={style} data-testid={isToday ? "daily-today" : `missed-${day}`} aria-pressed={picked} onClick={() => onPick(day)}
+          ? <button key={day} type="button" style={style} data-testid={isToday ? "daily-today" : `missed-${day}`} aria-pressed={picked} onClick={(event) => onPick(day, event.currentTarget)}
             aria-label={[shortDay(day, language), isToday && t("Today"), t("Not filled")].filter(Boolean).join(", ")}
             className="group flex h-10 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500 sm:h-9">
             <span className={cx(mark, !picked && !isToday && "font-semibold text-ink group-hover:bg-primary-50 group-hover:text-primary-600", !picked && isToday && "group-hover:bg-primary-50")}>

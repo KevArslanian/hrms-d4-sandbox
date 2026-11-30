@@ -114,8 +114,14 @@ export function totalComparison(saved: number, now: number | null, t: Translate 
 }
 
 // Field label above the value on phones, where each KPI line is a card instead of a table row.
+// The review saved last in this tab. The Performance Review list pins it when it opens next, so a review saved from
+// History, a detail page or the dashboard rises there too (team feedback, 30 Nov 2026: a revision saved there did not).
+let lastSaved = "";
+export const savedReviewId = () => lastSaved;
+export const rememberSavedReview = (id: string) => { lastSaved = id; };
+
 const mobileLabel = "max-md:p-0 max-md:before:mb-1 max-md:before:block max-md:before:text-[11px] max-md:before:font-semibold max-md:before:uppercase max-md:before:tracking-[0.04em] max-md:before:text-ink-3 max-md:before:content-[attr(data-label)]";
-const inputStyle = "h-9 w-full rounded-2xl border border-ink-3 px-3 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/15 text-sm";
+const inputStyle = "h-9 w-full rounded-2xl border border-ink-3 px-3 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/15 text-sm disabled:cursor-not-allowed disabled:bg-muted disabled:text-ink-3";
 
 /** Performance Review (FR-D4-001 v3.1): the position's Core KPI, notes and evidence in one form with one Save. */
 /** `period`: the period the form opens on, e.g. the one the People Dashboard shows; this month when empty or not given. */
@@ -232,7 +238,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
     setError("");
     const result = await run((source) => source.createKpiAssessment({ employeeId: employee, roleOrder, period, status: "completed", lines, generalNotes: notes, evidenceReference: evidence.trim() || null, revisionOf: existing?.id ?? null }),
       t("Performance Review tersimpan."));
-    if (result.ok) { onSaved?.(result.value); onClose(); } else setError(result.error);
+    if (result.ok) { rememberSavedReview(result.value); onSaved?.(result.value); onClose(); } else setError(result.error);
   }
 
   return <FormModal size="lg" title="Performance Review" description={t("Core KPI posisi pegawai dari katalog {version} (nama bisa diubah, bobot dan target tetap), lalu Notes dan Reference, disimpan sekaligus dengan Save.", { version: catalog?.version ?? "" })} onClose={onClose}
@@ -260,6 +266,9 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
       {/* Up front, so the evaluator does not fill the whole form before learning it cannot be saved. */}
       {revisionUsed && existing && <div data-testid="revision-limit"><Notice tone="warning">{t("Performance Review {period} untuk pegawai ini sudah pernah direvisi (terakhir {evaluator}, {date}). Batasnya satu revisi per periode, jadi periode ini tidak bisa disimpan lagi. Riwayatnya ada di halaman Performance Review pegawai.", { period: formatPeriod(period, language), evaluator: existing.evaluatorName, date: formatDate(existing.evaluationDate, language) })}</Notice></div>}
 
+      {/* Locked once the period's revision is used (team feedback, 30 Nov 2026): typing scores that Save refuses read as a
+          bug. Employee and Period above stay open, so HR can still switch to another period. */}
+      <fieldset data-testid="kpi-entry" disabled={revisionUsed} className="min-w-0 space-y-5">
       {employee && !lines.length ? <Notice tone="warning">{position ? noKpiText(catalog?.version, t) : t("Pegawai belum memiliki posisi aktif, jadi KPI-nya belum bisa ditentukan.")}</Notice> : <div className="overflow-x-auto rounded-2xl border border-line">
         <table data-testid="kpi-lines-table" className="w-full text-left text-sm max-md:block md:min-w-[640px]">
           <thead className="bg-app text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-3 max-md:hidden">
@@ -303,6 +312,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
       <TextAreaField label={t("Notes")} testId="catatan-evaluasi" required maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} error={touched && !notes.trim() ? t("Notes wajib diisi.") : undefined}
         helper={t("Kekuatan, hal yang perlu diperbaiki, dan rekomendasi pelatihan. Bisa menjadi dasar Development Requirement.")} />
       <TextField label={t("Reference")} testId="evidence-reference" required maxLength={500} value={evidence} onChange={(event) => setEvidence(event.target.value)} error={touched && !evidence.trim() ? t("Reference wajib diisi.") : undefined} helper={t("Nomor dokumen, tautan laporan, atau lokasi dokumen pencapaian KPI.")} />
+      </fieldset>
       {/* Last thing before Save: the evaluator confirms the revision after seeing what changed, not before filling the form. */}
       {existing && !revisionUsed && <RevisionConfirm what="Performance Review" existing={`${existing.evaluatorName}, ${formatDate(existing.evaluationDate, language)}`} checked={revise} onChange={setRevise}
         error={touched && !revise ? t("Centang untuk menyimpan sebagai revisi, atau pilih periode lain.") : undefined} />}

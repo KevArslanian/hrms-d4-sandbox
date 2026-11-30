@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { localToday } from "@/modules/d4/shared/rules";
 import { latestDevelopment, latestTraining } from "@/modules/d4/supabase/types";
 import type { D4DataSource } from "@/modules/d4/web/data/source";
 import { nextStep, type Snapshot } from "@/modules/d4/web/data/selectors";
@@ -38,7 +39,8 @@ describe("the requirement status follows its training", () => {
     const source = await hrSource();
     const needId = await source.createDevelopment({ employeeId: ALFA, sourceType: "performance_context", sourceRef: "KPI-ALFA", objective: "Naikkan ketepatan laporan", priority: "Medium", notes: "", method: "Coaching", pic: "Bu Maya" });
     expect(step(await source.loadSnapshot(), needId)).toEqual({ kind: "create", retraining: false });
-    const trainingId = await source.createTraining({ employeeId: ALFA, developmentNeedId: needId, activity: "Coaching laporan", date: "2030-01-15", status: "Planned", result: "", notes: "" });
+    // Dated today: it is finished below, and a training gets its result only from its date on.
+    const trainingId = await source.createTraining({ employeeId: ALFA, developmentNeedId: needId, activity: "Coaching laporan", date: localToday(), status: "Planned", result: "", notes: "" });
     let snapshot = await source.loadSnapshot();
     expect(needOf(snapshot, needId)).toMatchObject({ status: "Planned", revision: 2, notes: "Mengikuti Training Tracking." });
     expect(step(snapshot, needId)).toMatchObject({ kind: "running", retraining: false });

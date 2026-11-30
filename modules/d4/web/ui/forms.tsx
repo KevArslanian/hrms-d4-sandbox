@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
 import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { localToday } from "../../shared/rules";
@@ -101,10 +101,12 @@ const SEARCH_FROM = 8;
 /**
  * Dropdown shared by list filters and form fields. Long lists get a search box on top (reviewer feedback): opening
  * it lists the options, typing narrows them. Only FILTER_VISIBLE options are rendered at once (load test:
- * 1000 departments/employees); the rest are reached by typing. `emptyLabel` adds a "no value" choice.
+ * 1000 departments/employees); the rest are reached by typing. `emptyLabel` adds a "no value" choice (filters: "All");
+ * `placeholder` only names the empty trigger, for required form fields where "no value" is not an answer. `emptyText`
+ * replaces "Tidak ada yang cocok" while nothing is typed, for a list that is empty for a reason the user should read.
  */
-function SearchableSelect({ label, value, onChange, options, emptyLabel, testId, triggerId, invalid, describedBy, className, wrapperClassName, highlightActive, disabled, icon }: {
-  label: string; value: string; onChange: (value: string) => void; options: readonly Option[]; emptyLabel?: string; testId: string;
+function SearchableSelect({ label, value, onChange, options, emptyLabel, placeholder, emptyText, testId, triggerId, invalid, describedBy, className, wrapperClassName, highlightActive, disabled, icon }: {
+  label: string; value: string; onChange: (value: string) => void; options: readonly Option[]; emptyLabel?: string; placeholder?: string; emptyText?: string; testId: string;
   triggerId?: string; invalid?: boolean; describedBy?: string; className?: string; wrapperClassName?: string; highlightActive?: boolean; disabled?: boolean; icon?: ReactNode;
 }) {
   const { t } = useLanguage();
@@ -156,8 +158,8 @@ function SearchableSelect({ label, value, onChange, options, emptyLabel, testId,
       onMouseDown={(event) => { if (open) event.preventDefault(); }}
       onClick={() => open ? closeToTrigger() : setOpen(true)} className={cx(control, "flex items-center justify-between gap-2 text-left", !selected && "text-ink-2",
         active && "border-primary-500 bg-primary-50 font-semibold text-primary-700", invalid && "border-danger", className)}>
-      {icon ? <span className="flex min-w-0 items-center gap-2">{icon}<span className="truncate">{selected?.label ?? emptyLabel ?? label}</span></span>
-        : <span className="truncate">{selected?.label ?? emptyLabel ?? label}</span>}
+      {icon ? <span className="flex min-w-0 items-center gap-2">{icon}<span className="truncate">{selected?.label ?? emptyLabel ?? placeholder ?? label}</span></span>
+        : <span className="truncate">{selected?.label ?? emptyLabel ?? placeholder ?? label}</span>}
       <ChevronDown aria-hidden="true" className={cx("size-4 shrink-0 transition-transform", active ? "text-primary-600" : "text-ink-3", open && "rotate-180")} />
     </button>
     {open && <div ref={panel} className="fixed z-30 flex flex-col rounded-2xl border border-line bg-surface p-1.5 shadow-card">
@@ -174,7 +176,7 @@ function SearchableSelect({ label, value, onChange, options, emptyLabel, testId,
           <button type="button" disabled={option.disabled} onMouseDown={(event) => event.preventDefault()} onClick={() => pick(option.value)} className={cx("flex w-full items-center rounded-xl px-3 py-2 text-left text-ink hover:bg-muted focus:bg-muted focus:outline-none disabled:cursor-not-allowed disabled:text-ink-3 disabled:hover:bg-transparent", focusRing, option.value === value && "bg-selected font-semibold hover:bg-selected focus:bg-selected")}>
             {option.label}
           </button>
-        </li>) : <li className="px-2.5 py-2 text-ink-3">{t("Tidak ada yang cocok")}</li>}
+        </li>) : <li className="px-2.5 py-2 text-ink-3">{!term && emptyText ? emptyText : t("Tidak ada yang cocok")}</li>}
         {hidden > 0 && <li data-testid={testId.replace(/^(filter|input)-/, "more-")} className="px-2.5 py-2 text-xs text-ink-3">{t("+{hidden} lainnya, ketik untuk mempersempit", { hidden })}</li>}
       </ul>
     </div>}
@@ -196,6 +198,16 @@ export function SelectFilter({ label, testId, value, onChange, options, emptyOpt
     emptyLabel={emptyOption ? (inPanel ? t("All") : t("All {label}", { label: label.toLowerCase() })) : undefined}
     testId={`filter-${testId ?? slug(sourceText(label))}`} wrapperClassName={inPanel ? undefined : width} highlightActive={emptyOption} icon={icon} />;
   return inPanel ? <div className={width}><label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-ink-2">{label}</label>{select}</div> : select;
+}
+
+/**
+ * Order of a list, last in the Filter panel (team feedback, 30 Nov 2026): the list's own order of what needs action
+ * first, or the latest change first. "" is the default order, so it stays out of the URL and Reset clears it.
+ */
+export function SortFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useLanguage();
+  return <SelectFilter label={t("Sort by")} testId="sort" value={value || "progress"} onChange={(next) => onChange(next === "progress" ? "" : next)} emptyOption={false}
+    icon={<ArrowDownUp aria-hidden="true" className="size-4 shrink-0 text-ink-3" />} options={[{ value: "progress", label: t("Progress") }, { value: "updated", label: t("Last updated") }]} />;
 }
 
 /* ---------- Form fields ---------- */
@@ -220,7 +232,8 @@ export function TextField({ label, testId, required, error, helper, className, .
 
 /**
  * Form dropdown written with <option> children, rendered with the same PISD-styled list as the filters: the browser's
- * own <select> popup cannot be styled. An option with value "" is the placeholder.
+ * own <select> popup cannot be styled. An option with value "" is the placeholder: shown on the trigger, not offered as a
+ * choice, because every such field is required (team feedback, 30 Nov 2026: "Select result" could be clicked).
  */
 export function SelectField({ label, testId, required, error, helper, className, value, onChange, disabled, children }: Common & {
   value: string; onChange: (event: { target: { value: string } }) => void; disabled?: boolean; children: ReactNode;
@@ -228,9 +241,11 @@ export function SelectField({ label, testId, required, error, helper, className,
   const id = useId();
   const all = Children.toArray(children).flatMap((child) => isValidElement<{ value?: string; disabled?: boolean; children?: ReactNode }>(child)
     ? [{ value: String(child.props.value ?? ""), label: Children.toArray(child.props.children).join(""), disabled: child.props.disabled }] : []);
+  // The placeholder of an empty list says why it is empty ("Pilih pegawai terlebih dahulu"), so the open list repeats it.
+  const placeholder = all.find((option) => option.value === "")?.label;
   return <FieldShell {...{ label, required, error, helper, id, className }}>
     <SearchableSelect label={label} value={value} onChange={(next) => onChange({ target: { value: next } })} options={all.filter((option) => option.value !== "")}
-      emptyLabel={all.find((option) => option.value === "")?.label} testId={`input-${testId ?? slug(sourceText(label))}`} triggerId={id} invalid={Boolean(error)}
+      placeholder={placeholder} emptyText={placeholder} testId={`input-${testId ?? slug(sourceText(label))}`} triggerId={id} invalid={Boolean(error)}
       describedBy={error || helper ? `${id}-message` : undefined} disabled={disabled} />
   </FieldShell>;
 }
@@ -390,7 +405,7 @@ export function SuggestField({ label, testId, required, error, helper, className
 export function SearchSelectField({ label, testId, required, error, helper, className, value, onChange, options, placeholder }: Common & { value: string; onChange: (value: string) => void; options: readonly Option[]; placeholder: string }) {
   const id = useId();
   return <FieldShell {...{ label, required, error, helper, id, className }}>
-    <SearchableSelect label={label} value={value} onChange={onChange} options={[...options].sort((a, b) => a.label.localeCompare(b.label))} emptyLabel={placeholder} testId={`input-${testId ?? slug(sourceText(label))}`}
+    <SearchableSelect label={label} value={value} onChange={onChange} options={[...options].sort((a, b) => a.label.localeCompare(b.label))} placeholder={placeholder} testId={`input-${testId ?? slug(sourceText(label))}`}
       triggerId={id} invalid={Boolean(error)} describedBy={error || helper ? `${id}-message` : undefined} />
   </FieldShell>;
 }
@@ -424,8 +439,9 @@ export function ReadOnlyField({ label, testId, value, className, helper }: { lab
   return <div className={cx("min-w-0", className)}>
     <p className="mb-1.5 text-sm font-semibold text-ink-2">{label}</p>
     {/* Plain text, no field box: a greyed box read as a disabled input that could be re-enabled (Show and Tell, 27 Nov 2026).
-        min-h-10 keeps the value level with an input in the next column. */}
-    <div data-testid={`readonly-${testId ?? slug(sourceText(label))}`} className="flex min-h-10 items-center text-sm font-medium text-ink">{value}</div>
+        min-h-10 keeps the value level with an input in the next column. Semibold so the position, department and date
+        stand out from the grey label above them (team feedback, 30 Nov 2026). */}
+    <div data-testid={`readonly-${testId ?? slug(sourceText(label))}`} className="flex min-h-10 items-center text-sm font-semibold text-ink">{value}</div>
     {helper && <p className="mt-1.5 text-xs text-ink-3">{helper}</p>}
   </div>;
 }

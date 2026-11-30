@@ -506,6 +506,15 @@ describe("development needs and training", () => {
     expect(writes).toHaveLength(0);
   });
 
+  // Team review (30 Nov 2026): the employee a requirement is for is not its own PIC.
+  it("rejects the employee as the PIC of their own requirement, on create and on an edit that changes the PIC", async () => {
+    const own = snapshot.reference.employees.find((item) => item.id === ALFA)!.fullName;
+    const refused = { status: 422, body: { error: { code: "VALIDATION_FAILED", message: expect.stringMatching(/^PIC tidak boleh pegawai pemilik requirement ini/) } } };
+    expect(await call(dev.POST(post({ ...devBody, sourceType: "performance_context", sourceRef: KPI_ALFA, pic: own })))).toMatchObject(refused);
+    expect(await call(devVersions.POST(post({ status: "Planned", notes: "", pic: own }), params(NEED)))).toMatchObject(refused);
+    expect(writes).toHaveLength(0);
+  });
+
   it("rejects a second open need for the same gap", async () => {
     const res = await call(dev.POST(post(devBody)));
     expect(res).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED" } } });
@@ -637,11 +646,12 @@ describe("training result and follow-up", () => {
     expect(writes).toEqual([{ method: "recordTrainingFollowUp", args: [NOT_PASSED, { followUp: "Other follow-up", notes: "Eskalasi ke atasan" }, snapshot] }]);
   });
 
-  it("passes the new training of a Retraining to the repository, and requires its name and date", async () => {
+  it("passes the new training of a Retraining to the repository, and requires its name and a date from today on", async () => {
     expect((await followUp({ followUp: "Retraining", notes: "" })).status).toBe(422);
-    const res = await followUp({ followUp: "Retraining", notes: "", activity: "Records Retention Workshop (ulang)", date: "2026-10-27" });
+    expect((await followUp({ followUp: "Retraining", notes: "", activity: "Records Retention Workshop (ulang)", date: "2026-10-27" })).status).toBe(422);
+    const res = await followUp({ followUp: "Retraining", notes: "", activity: "Records Retention Workshop (ulang)", date: "2030-01-15" });
     expect(res.status).toBe(201);
-    expect(writes[0].args[1]).toEqual({ followUp: "Retraining", notes: "", activity: "Records Retention Workshop (ulang)", date: "2026-10-27" });
+    expect(writes[0].args[1]).toEqual({ followUp: "Retraining", notes: "", activity: "Records Retention Workshop (ulang)", date: "2030-01-15" });
   });
 
   it.each([
