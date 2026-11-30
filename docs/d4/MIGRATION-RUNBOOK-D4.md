@@ -34,7 +34,7 @@ Tabel "Kondisi live" di bawah adalah kondisi sebelum penerapan.
 | `20261108130000_d4_kpi_daily_entries` | **Belum** (baru) | Tabel Daily KPI. |
 | `20261109120000_d4_director_kpi_role` | **Belum** (baru) | DIR-FAT dan DIR-GEN dipetakan ke peran KPI 2 "Director" (V5.1 dan V6). Cek live 9 Nov: keduanya belum punya peran KPI. |
 
-**Jangan pakai `supabase db push`.** Dua migrasi yang tidak tercatat akan dicoba diterapkan ulang dan gagal (katalog dan kolom sudah ada). Terapkan file satu per satu, sesuai urutan di bawah, lewat SQL editor atau `apply_migration` dengan nama file yang sama.
+**Jangan pakai `supabase db push`.** Dua migrasi yang tidak tercatat akan dicoba diterapkan ulang dan gagal (katalog dan kolom sudah ada). Pembaruan 30 Nov 2026: kedua migrasi itu kini sudah tercatat, tetapi `db push` tetap tidak aman karena beberapa file tercatat dengan timestamp berbeda dari nama filenya; lihat README bagian Database dan migrasi. Terapkan file satu per satu, sesuai urutan di bawah, lewat SQL editor atau `apply_migration` dengan nama file yang sama.
 
 ## Prasyarat
 
