@@ -37,8 +37,6 @@ export function sourceOptions(snapshot: ReturnType<typeof useSnapshot>, employee
 
 // B12 (interview D4, 14 Oct 2026): internal/external training, certification, coaching. Free text stays allowed.
 const DEVELOPMENT_METHODS = ["Internal training", "External training", "Certification", "Coaching"];
-// TextAreaField's default limit, the server limit of notes.
-const NOTES_MAX = 2000;
 const OBJECTIVE_HINT = msg("Tulis kompetensi yang kurang, level targetnya, dan cara menutup gap.");
 const OBJECTIVE_EXAMPLE = msg("Contoh: Naikkan Perencanaan Strategi & Anggaran dari level 3 ke 4 melalui External training");
 
@@ -140,7 +138,7 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
         <MethodField value={method} onChange={chooseMethod} helper={t("Opsional, tetapi bila sudah diketahui akan ikut masuk ke objective sebagai cara menutup gap.")} />
         <PicField value={pic} onChange={setPic} employeeId={employee} error={touched && !pic.trim() ? t("PIC wajib diisi.") : undefined} />
       </div>
-      <TextAreaField label={t("Notes")} testId="notes" value={notes} onChange={(event) => setNotes(event.target.value)} helper={`${t("HR yang menentukan metode training akhir; gap tidak menentukannya secara otomatis.")} ${notes.length}/${NOTES_MAX}`} />
+      <TextAreaField label={t("Notes")} testId="notes" value={notes} onChange={(event) => setNotes(event.target.value)} helper={t("HR yang menentukan metode training akhir; gap tidak menentukannya secara otomatis.")} />
     </form>
   </FormModal>;
 }
@@ -209,7 +207,7 @@ export function DevelopmentEditModal({ needId, onClose, onSaved }: { needId: str
         <PicField value={pic} onChange={setPic} current={current.pic} employeeId={current.employeeId} />
       </div>
       <TextAreaField label={t("Reason for change")} testId="alasan-perubahan" value={notes} onChange={(event) => setNotes(event.target.value)}
-        helper={`${unchanged ? t("Belum ada perubahan. Ubah Priority, Method, atau PIC untuk menyimpan.") : t("Opsional. Contoh: kebijakan pajak berubah, sertifikasi pajak dinaikkan ke High.")} ${notes.length}/${NOTES_MAX}`} />
+        helper={unchanged ? t("Belum ada perubahan. Ubah Priority, Method, atau PIC untuk menyimpan.") : t("Opsional. Contoh: kebijakan pajak berubah, sertifikasi pajak dinaikkan ke High.")} />
       <Notice>{t("Perubahan disimpan sebagai revisi baru; nilai sebelumnya tetap ada di riwayat.")}</Notice>
     </form>
   </FormModal>;

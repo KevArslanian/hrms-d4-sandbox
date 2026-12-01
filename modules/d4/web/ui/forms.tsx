@@ -212,11 +212,14 @@ export function SortFilter({ value, onChange }: { value: string; onChange: (valu
 
 /* ---------- Form fields ---------- */
 
-function FieldShell({ label, required, error, helper, children, id, className }: { label: string; required?: boolean; error?: string; helper?: string; children: ReactNode; id: string; className?: string }) {
+function FieldShell({ label, required, error, helper, children, id, className, count }: { label: string; required?: boolean; error?: string; helper?: string; children: ReactNode; id: string; className?: string; count?: string }) {
+  const message = error ? <p id={`${id}-message`} className="text-xs text-danger">{error}</p> : helper ? <p id={`${id}-message`} className="text-xs text-ink-3">{helper}</p> : null;
   return <div className={cx("min-w-0", className)}>
     <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink-2">{label}{required && <span className="text-danger"> *</span>}</label>
     {children}
-    {error ? <p id={`${id}-message`} className="mt-1.5 text-xs text-danger">{error}</p> : helper ? <p id={`${id}-message`} className="mt-1.5 text-xs text-ink-3">{helper}</p> : null}
+    {/* The counter sits apart from the message so it stays visible while an error replaces the helper. */}
+    {count ? <div className="mt-1.5 flex items-start justify-between gap-3">{message ?? <span />}<span data-testid="char-count" className="shrink-0 text-xs tabular-nums text-ink-3">{count}</span></div>
+      : message && <div className="mt-1.5">{message}</div>}
   </div>;
 }
 
@@ -412,8 +415,11 @@ export function SearchSelectField({ label, testId, required, error, helper, clas
 
 export function TextAreaField({ label, testId, required, error, helper, className, ...props }: Common & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId();
-  return <FieldShell {...{ label, required, error, helper, id, className }}>
-    {/* 2000 is the server limit of notes; a field with a larger one (general notes, 4000) passes its own. */}
+  // 2000 is the server limit of notes; a field with a larger one (general notes, 4000) passes its own.
+  const max = props.maxLength ?? 2000;
+  // Every notes field shows the same counter (lecturer, 1 Dec 2026: some forms had one and some did not).
+  const count = typeof props.value === "string" ? `${props.value.length}/${max}` : undefined;
+  return <FieldShell {...{ label, required, error, helper, id, className, count }}>
     <textarea id={id} data-testid={`input-${testId ?? slug(sourceText(label))}`} aria-invalid={Boolean(error)} aria-describedby={error || helper ? `${id}-message` : undefined} required={required} rows={3} maxLength={2000} {...props} className={cx(control, "h-auto py-2.5")} />
   </FieldShell>;
 }

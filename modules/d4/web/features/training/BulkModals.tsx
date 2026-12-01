@@ -135,7 +135,7 @@ export function BulkTrainingModal({ needs, choices, initial, title = "Add Traini
           {(["Planned", "In Progress"] as const).map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}
         </SelectField>
       </div>
-      <TextAreaField label={t("Notes")} testId="bulk-training-notes" maxLength={NOTES_MAX} value={notes} onChange={(event) => setNotes(event.target.value)} helper={`${notes.length}/${NOTES_MAX}`} />
+      <TextAreaField label={t("Notes")} testId="bulk-training-notes" maxLength={NOTES_MAX} value={notes} onChange={(event) => setNotes(event.target.value)} />
     </form>
   </FormModal>;
 }
@@ -231,7 +231,7 @@ export function BulkProgressModal({ trainings, onClose, onDone }: { trainings: r
       </>}
       <TextAreaField label={t("Update notes")} testId="bulk-progress-notes" required={other} maxLength={NOTES_MAX} value={notes} onChange={(event) => setNotes(event.target.value)}
         error={touched && other && !notes.trim() ? t("Catatan wajib diisi.") : undefined}
-        helper={`${other ? `${t("Tulis langkahnya (coaching, rotasi, atau eskalasi ke atasan), siapa, dan kapan.")} ` : ""}${notes.length}/${NOTES_MAX}`} />
+        helper={other ? t("Tulis langkahnya (coaching, rotasi, atau eskalasi ke atasan), siapa, dan kapan.") : undefined} />
     </form>
   </FormModal>;
 }
