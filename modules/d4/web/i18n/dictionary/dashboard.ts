@@ -122,9 +122,9 @@ export const dashboard = {
     id: "Dikompilasi dari {count} entri Daily KPI: rata-rata tiap KPI dibulatkan, lalu dibobot. Belum difinalisasi HR/Manager, jadi belum dihitung di grafik dan Performance Review selesai.",
     enOne: "Compiled from {count} Daily KPI entry: each KPI is rounded, then weighted. Not yet finalized by HR/Manager, so it is not counted in the charts or in Performance Review complete.",
   },
-  "Periode ini punya evaluasi lama, dicatat sebelum KPI dan Notes digabung, jadi tanpa skor KPI. Isinya ada di kartu Notes.": {
-    en: "This period has an old evaluation, recorded before KPI and Notes were merged, so it has no KPI score. Its content is in the Notes card.",
-    id: "Periode ini punya evaluasi lama, dicatat sebelum KPI dan Catatan digabung, jadi tanpa skor KPI. Isinya ada di kartu Catatan.",
+  "Periode ini punya evaluasi lama, dicatat sebelum KPI dan Notes digabung, jadi tanpa skor KPI. Isinya ada di kartu Evaluation & Recommendation.": {
+    en: "This period has an old evaluation, recorded before KPI and Notes were merged, so it has no KPI score. Its content is in the Evaluation & Recommendation card.",
+    id: "Periode ini punya evaluasi lama, dicatat sebelum KPI dan Catatan digabung, jadi tanpa skor KPI. Isinya ada di kartu Evaluasi & Rekomendasi.",
   },
   "Belum ada Performance Review untuk periode ini.": { en: "No Performance Review for this period yet." },
   "Belum ada notes untuk periode ini.": { en: "No notes for this period yet.", id: "Belum ada catatan untuk periode ini." },
