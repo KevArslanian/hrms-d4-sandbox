@@ -55,7 +55,7 @@ export function FinalizeDailyModal({ employeeId, period, compiled, onClose, onSa
     if (result.ok) { onSaved?.(result.value); onClose(); } else setError(result.error);
   }
 
-  return <FormModal size="lg" title={t("Finalize from Daily KPI")} description={t("Skor {period} dikompilasi dari {count} entri Daily KPI {name}. Skor tidak diubah di sini; tambahkan Notes dan Reference lalu simpan.", { period: formatPeriod(period, language), count: compiled.days.length, name: employee?.fullName ?? "" })} onClose={onClose}
+  return <FormModal size="lg" title={t("Finalize from Daily KPI")} description={t("Skor {period} dikompilasi dari {count} entri Daily KPI {name}. Skor tidak diubah di sini; tambahkan Evaluation & Recommendation dan Reference lalu simpan.", { period: formatPeriod(period, language), count: compiled.days.length, name: employee?.fullName ?? "" })} onClose={onClose}
     footer={<ModalActions onCancel={onClose} busy={busy} submitLabel={t("Finalize")} disabled={closed} />}>
     <form id="d4-modal-form" onSubmit={submit} noValidate className="space-y-5">
       <FormError message={error} />
@@ -75,8 +75,8 @@ export function FinalizeDailyModal({ employeeId, period, compiled, onClose, onSa
         </table>
       </div>
       <p data-testid="compiled-rule" className="text-xs leading-5 text-ink-3">{t(COMPILED_RULE)}</p>
-      <TextAreaField label={t("Notes")} testId="catatan-evaluasi" required maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} error={touched && !notes.trim() ? t("Notes wajib diisi.") : undefined}
-        helper={`${t("Kekuatan, hal yang perlu diperbaiki, dan rekomendasi pelatihan.")} ${notes.length}/4000`} />
+      <TextAreaField label={t("Evaluation & Recommendation")} testId="catatan-evaluasi" required maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} error={touched && !notes.trim() ? t("Notes wajib diisi.") : undefined}
+        helper={`${t("Hasil evaluasi, area perbaikan, dan rencana pelatihan.")} ${notes.length}/4000`} />
       <TextField label={t("Reference")} testId="evidence-reference" required maxLength={500} value={evidence} onChange={(event) => setEvidence(event.target.value)} error={touched && !evidence.trim() ? t("Reference wajib diisi.") : undefined} helper={`${t("Nomor dokumen, tautan laporan, atau lokasi dokumen pencapaian KPI.")} ${evidence.length}/500`} />
       {running && <div className="rounded-xl bg-warning-bg px-4 py-3 text-xs leading-5 text-warning">
         <p>{t("{period} masih berjalan. Entri Daily KPI yang disimpan setelah finalisasi tidak lagi masuk ke skor ini.", { period: formatPeriod(period, language) })}</p>

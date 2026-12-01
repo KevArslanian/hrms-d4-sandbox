@@ -60,12 +60,12 @@ export function legacyRealisation(line: Pick<KpiAssessmentLine, "actual" | "raw_
   return text && text !== String(line.raw_score) ? text : "";
 }
 
-/** Comment cell of a saved line; old realisation text stays readable here instead of in a separate column. */
+/** Realisation cell of a saved line; old realisation text from the Actual column sits above the newer comment, without a prefix now that the column itself says Realisation. */
 export function LineComment({ line }: { line: KpiAssessmentLine }) {
   const { t } = useLanguage();
   const realisation = legacyRealisation(line);
   if (!realisation) return <>{line.comment || "—"}</>;
-  return <><span data-testid={`kpi-realisation-${line.indicator_order}`} title={t("Teks realisasi dari kolom Actual lama, sebelum Actual menjadi skor.")} className="block">{t("Realisation: {text}", { text: realisation })}</span>{line.comment && <span className="block">{line.comment}</span>}</>;
+  return <><span data-testid={`kpi-realisation-${line.indicator_order}`} title={t("Teks realisasi dari kolom Actual lama, sebelum Actual menjadi skor.")} className="block">{realisation}</span>{line.comment && <span className="block">{line.comment}</span>}</>;
 }
 
 /** Blank lines of a KPI role in a catalog version; the evaluator fills Actual (the score) and Comment. */
@@ -241,7 +241,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
     if (result.ok) { rememberSavedReview(result.value); onSaved?.(result.value); onClose(); } else setError(result.error);
   }
 
-  return <FormModal size="lg" title="Performance Review" description={t("Core KPI posisi pegawai dari katalog {version} (nama bisa diubah, bobot dan target tetap), lalu Notes dan Reference, disimpan sekaligus dengan Save.", { version: catalog?.version ?? "" })} onClose={onClose}
+  return <FormModal size="lg" title="Performance Review" description={t("Core KPI posisi pegawai dari katalog {version} (nama bisa diubah, bobot dan target tetap), lalu Realisation, Evaluation & Recommendation, dan Reference, disimpan sekaligus dengan Save.", { version: catalog?.version ?? "" })} onClose={onClose}
     footer={<ModalActions onCancel={onClose} busy={busy} submitLabel={t("Save")} disabled={(Boolean(employee) && !lines.length) || revisionUsed} />}>
     <form id="d4-modal-form" onSubmit={submit} noValidate className="space-y-5">
       <FormError message={error} />
@@ -291,7 +291,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
             </tr>
             <tr className="max-md:contents">
               <td aria-hidden="true" className="max-md:hidden" />
-              <td colSpan={max === 100 ? 5 : 4} data-label={t("Comment")} className={cx("px-3 pb-2.5 pt-2", mobileLabel, "max-md:col-span-2")}><input data-testid={`input-komentar-${line.indicator_order}`} aria-label={t("Comment {kpi}", { kpi: line.kpi_name })} maxLength={500} placeholder={t("Comment: catatan realisasi")} value={line.comment} onChange={(event) => setLine(index, { comment: event.target.value })} className={inputStyle} /></td>
+              <td colSpan={max === 100 ? 5 : 4} data-label={t("Realisation")} className={cx("px-3 pb-2.5 pt-2", mobileLabel, "max-md:col-span-2")}><input data-testid={`input-komentar-${line.indicator_order}`} aria-label={t("Realisation {kpi}", { kpi: line.kpi_name })} maxLength={500} placeholder={t("Realisation: contoh Tercapai, invoice terbit < 24 jam")} value={line.comment} onChange={(event) => setLine(index, { comment: event.target.value })} className={inputStyle} /></td>
             </tr>
           </tbody>)}
           <tfoot className="border-t border-line bg-app max-md:block">
@@ -307,10 +307,10 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
         </table>
       </div>}
       <p className="text-xs text-ink-3">{max === 5
-        ? t("Actual diisi skor 1–5: {scale}. Skor terbobot = bobot × Actual; total = jumlah skor terbobot. Catatan realisasi ditulis di Comment. Tidak ada label tercapai/tidak tercapai.", { scale: [1, 2, 3, 4, 5].map((value) => `${value} ${t(SCORE_LABELS[value])}`).join(" · ") })
-        : t("Actual diisi skor 1–100 dengan target {target}. Di bawah {under} = Under Performance, {under}–{high} = Average Performance, di atas {high} = High Performance. Skor terbobot = bobot × Actual; total = jumlah skor terbobot. Catatan realisasi ditulis di Comment.", { target: KPI_TARGET, under: UNDER_BELOW, high: HIGH_ABOVE })}</p>
-      <TextAreaField label={t("Notes")} testId="catatan-evaluasi" required maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} error={touched && !notes.trim() ? t("Notes wajib diisi.") : undefined}
-        helper={t("Kekuatan, hal yang perlu diperbaiki, dan rekomendasi pelatihan. Bisa menjadi dasar Development Requirement.")} />
+        ? t("Actual diisi skor 1–5: {scale}. Skor terbobot = bobot × Actual; total = jumlah skor terbobot. Realisasi tiap KPI ditulis di kolom Realisation. Tidak ada label tercapai/tidak tercapai.", { scale: [1, 2, 3, 4, 5].map((value) => `${value} ${t(SCORE_LABELS[value])}`).join(" · ") })
+        : t("Actual diisi skor 1–100 dengan target {target}. Di bawah {under} = Under Performance, {under}–{high} = Average Performance, di atas {high} = High Performance. Skor terbobot = bobot × Actual; total = jumlah skor terbobot. Realisasi tiap KPI ditulis di kolom Realisation.", { target: KPI_TARGET, under: UNDER_BELOW, high: HIGH_ABOVE })}</p>
+      <TextAreaField label={t("Evaluation & Recommendation")} testId="catatan-evaluasi" required maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} error={touched && !notes.trim() ? t("Notes wajib diisi.") : undefined}
+        helper={t("Hasil evaluasi, area perbaikan, dan rencana pelatihan. Bisa menjadi dasar Development Requirement.")} />
       <TextField label={t("Reference")} testId="evidence-reference" required maxLength={500} value={evidence} onChange={(event) => setEvidence(event.target.value)} error={touched && !evidence.trim() ? t("Reference wajib diisi.") : undefined} helper={t("Nomor dokumen, tautan laporan, atau lokasi dokumen pencapaian KPI.")} />
       </fieldset>
       {/* Last thing before Save: the evaluator confirms the revision after seeing what changed, not before filling the form. */}
