@@ -13,7 +13,7 @@ import { DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
-import { Button, ButtonLink, Card, InfoGrid, Notice, RecentBadge, SavedNotice, SourceChip, statusLabel, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, Card, ClampedText, DetailNotes, InfoGrid, Notice, RecentBadge, SavedNotice, SourceChip, statusLabel, StatusBadge } from "../../ui/primitives";
 import { AlertFocusNotice, useAlertFocus } from "../dashboard/AlertFocus";
 import { ReassessmentBadge } from "../development/DevelopmentPages";
 import { BulkProgressModal, BulkTrainingModal } from "./BulkModals";
@@ -176,8 +176,7 @@ export function TrainingDetailPage({ trainingId }: { trainingId: string }) {
           { label: t("Result"), testId: "result", value: record.result ? t(record.result) : t("Not recorded yet") },
           { label: t("Last updated"), testId: "last-updated", value: `${formatDateTime(record.createdAt, language)} · ${record.actor}` },
         ]} /></div>
-        <h3 className="mb-2 mt-8 font-display text-sm font-semibold text-ink-2">{t("Notes")}</h3>
-        <p className="whitespace-pre-wrap break-words text-sm text-ink-2">{record.notes || "—"}</p>
+        <DetailNotes text={record.notes} />
       </Card>
       <div className="min-w-0 space-y-6">
         {/* Q14/Q16: the decision after a result is recorded here, in the same Update Progress form. */}
@@ -195,7 +194,7 @@ export function TrainingDetailPage({ trainingId }: { trainingId: string }) {
         </Card>}
         {notPassed && followUp && <Card title={t("Follow-up")} testId="training-follow-up">
           <p className="text-sm text-ink"><span data-testid="follow-up-value" className="font-semibold">{followUp.followUp && t(followUp.followUp)}</span> · {formatDate(followUp.createdAt, language)} · {followUp.actor}</p>
-          {followUp.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink-2">{followUp.notes}</p>}
+          {followUp.notes && <ClampedText className="mt-2 text-sm text-ink-2">{followUp.notes}</ClampedText>}
           {retrainings.map((item) => <div key={item.trainingId} data-testid={`retraining-${item.trainingId}`} className="mt-3"><SourceChip label="Retraining" reference={`${item.activity} · ${t(statusLabel(item.status))}`} href={`/training/${item.trainingId}`} /></div>)}
         </Card>}
         <Card title={t("Source requirement")} testId="source-requirement">

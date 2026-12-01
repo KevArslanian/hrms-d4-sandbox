@@ -15,7 +15,7 @@ import { DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
-import { Button, ButtonLink, Card, InfoGrid, Notice, SourceChip, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, Card, DetailNotes, InfoGrid, Notice, SourceChip, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
 import { ReopenPeriodModal } from "./ReopenPeriodModal";
 import { noKpiText, KpiFormModal, rememberSavedReview, savedReviewId } from "../kpi/KpiFormModal";
@@ -172,8 +172,7 @@ export function PerformanceDetailPage({ id }: { id: string }) {
           { label: t("Evaluator"), testId: "evaluator", value: evaluation.evaluator || "—" },
           { label: t("Department"), testId: "department", value: departmentOf(snapshot, employee)?.name ?? "—" },
         ]} />
-        <h3 className="mb-2 mt-8 font-display text-sm font-semibold text-ink-2">{t("Notes")}</h3>
-        <p className="whitespace-pre-wrap text-sm text-ink-2 [overflow-wrap:anywhere]">{evaluation.generalNotes || t("Belum ada notes.")}</p>
+        <DetailNotes text={evaluation.generalNotes} empty={t("Belum ada notes.")} />
       </Card>
       <div className="space-y-6">
         <Card title={t("Reference")} testId="evidence">

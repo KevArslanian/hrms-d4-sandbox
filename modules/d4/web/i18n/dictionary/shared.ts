@@ -103,6 +103,8 @@ export const shared = {
   "Try again": { id: "Coba lagi" },
   "View Detail": { id: "Lihat Detail" },
   "View History": { id: "Lihat Riwayat" },
+  "View less": { id: "Tampilkan lebih sedikit" },
+  "View more": { id: "Lihat selengkapnya" },
   "Weight": { id: "Bobot" },
   "Weighted": { id: "Terbobot" },
   // App shell: sidebar, header, notifications, logout

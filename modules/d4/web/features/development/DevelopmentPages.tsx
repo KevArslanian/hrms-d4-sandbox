@@ -12,7 +12,7 @@ import { DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
-import { Button, ButtonLink, Card, InfoGrid, Notice, RecentBadge, SavedNotice, SourceChip, statusLabel, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, Card, DetailNotes, InfoGrid, Notice, RecentBadge, SavedNotice, SourceChip, statusLabel, StatusBadge } from "../../ui/primitives";
 import { AlertFocusNotice, useAlertFocus } from "../dashboard/AlertFocus";
 import { BulkTrainingModal } from "../training/BulkModals";
 import { LevelLine, TrainingFormModal, TrainingProgressModal } from "../training/TrainingModals";
@@ -273,8 +273,7 @@ export function DevelopmentDetailPage({ needId }: { needId: string }) {
           { label: t("Last updated"), testId: "last-updated", value: `${formatDateTime(need.createdAt, language)} · ${need.actor}` },
           { label: t("Created"), testId: "created", value: formatDate(history[history.length - 1]?.createdAt, language) },
         ]} /></div>
-        <h3 className="mb-2 mt-8 font-display text-sm font-semibold text-ink-2">{t("Notes")}</h3>
-        <p className="whitespace-pre-wrap break-words text-sm text-ink-2">{need.notes || "—"}</p>
+        <DetailNotes text={need.notes} />
       </Card>
       <div className="min-w-0 space-y-6">
         <NextStepCard snapshot={snapshot} need={need} writer={writer} onDecide={setProgressFor} onCreate={() => setTrainingOpen(true)} />
