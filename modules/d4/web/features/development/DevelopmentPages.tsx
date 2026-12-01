@@ -86,17 +86,13 @@ function StepButton({ step, row, onDecide, onCreate }: { step: NeedStep; row?: b
 function NextStepCell({ snapshot, need, writer, ...handlers }: { snapshot: Snapshot; need: DevelopmentNeedVersion; writer: boolean } & StepHandlers) {
   const { t } = useLanguage();
   const step = nextStep(snapshot, need);
-  if (step.kind === "decide") return <div className="space-y-1.5">
-    <span className="block text-xs text-ink-2">{step.decision === "result" ? t("Training Completed, hasil belum dicatat") : step.decision === "follow-up" ? t("Training Not Passed") : t("Training Passed")}</span>
-    {writer ? <StepButton step={step} row {...handlers} /> : <span className="block text-xs text-ink-3">{t("Menunggu keputusan HR")}</span>}
-  </div>;
-  // 1 Dec 2026: every state in this column ends in the same small button, so a running training is not a text link.
-  // The training name stays as text above it, in two lines, so it is not cut to a few letters in this narrow column.
-  if (step.kind === "running") return <div className="space-y-1.5 text-xs leading-4">
-    <span className="block text-ink-2">{step.retraining ? "Retraining" : "Training"} · {t(statusLabel(step.training.status))}</span>
-    <span className="line-clamp-2 break-words text-ink-3">{step.training.activity}</span>
-    <Link href={`/training/${step.training.trainingId}`} data-testid="link-row-training" className={rowStepButton}><Eye aria-hidden="true" className="size-3.5 shrink-0" />{t("Open Training")}</Link>
-  </div>;
+  // 1 Dec 2026: the column holds one button and no loose text, in every state; what the button is about goes in its
+  // tooltip, and the detail page's Next step card still says it in a sentence.
+  if (step.kind === "decide") return writer
+    ? <span title={step.decision === "result" ? t("Training Completed, hasil belum dicatat") : step.decision === "follow-up" ? t("Training Not Passed") : t("Training Passed")}><StepButton step={step} row {...handlers} /></span>
+    : <span className="text-xs text-ink-3">{t("Menunggu keputusan HR")}</span>;
+  if (step.kind === "running") return <Link href={`/training/${step.training.trainingId}`} data-testid="link-row-training" title={`${step.retraining ? "Retraining" : "Training"} · ${t(statusLabel(step.training.status))}: ${step.training.activity}`} className={rowStepButton}>
+    <Eye aria-hidden="true" className="size-3.5 shrink-0" />{t("Open Training")}</Link>;
   if (step.kind === "create") return writer ? <StepButton step={step} row {...handlers} /> : <span className="text-xs text-ink-3">{t("Belum ada training")}</span>;
   return step.meets ? <StatusBadge status="Meets requirement" /> : <span className="text-xs text-ink-3">{t("Closed")}</span>;
 }
