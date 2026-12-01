@@ -24,8 +24,9 @@ const secondaryCell = (column: { secondary?: boolean; optional?: boolean }) =>
   column.secondary ? "hidden min-[1400px]:table-cell" : column.optional && "hidden min-[1280px]:table-cell";
 
 /**
- * Bulk select (interview 13 Nov 2026, 1:11:44): a checkbox left of each row `selectable` allows, select all over every
- * page of the current rows, and the page's action buttons in a bar above the table (buttons, not the ⋮ menu).
+ * Bulk select (interview 13 Nov 2026, 1:11:44): a checkbox left of each row `selectable` allows, and the page's action
+ * buttons in a bar above the table (buttons, not the ⋮ menu). Select all takes the rows of the page on screen only, and
+ * moving to another page or page size clears the selection, so no more rows are ticked than one page holds (1 Dec 2026).
  */
 export type Selection<T> = {
   selected: ReadonlySet<string>;
@@ -127,9 +128,11 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
     return () => observer.disconnect();
   }, [cards]);
   // Keys selected among the current rows; a selection hidden by a filter is not acted on.
-  const selectableKeys = selection ? rows.filter(selection.selectable).map(rowKey) : [];
-  const chosen = selection ? selectableKeys.filter((key) => selection.selected.has(key)) : [];
-  const allChosen = selectableKeys.length > 0 && chosen.length === selectableKeys.length;
+  const chosen = selection ? rows.filter(selection.selectable).map(rowKey).filter((key) => selection.selected.has(key)) : [];
+  const selectableKeys = selection ? visible.filter(selection.selectable).map(rowKey) : [];
+  const allChosen = selectableKeys.length > 0 && selectableKeys.every((key) => selection!.selected.has(key));
+  const some = selectableKeys.some((key) => selection!.selected.has(key)) && !allChosen;
+  const goTo = (next: number) => { if (next === current) return; setPage(next); if (selection?.selected.size) selection.onChange(new Set()); };
   const toggle = (key: string, on: boolean) => {
     const next = new Set(selection!.selected);
     if (on) next.add(key); else next.delete(key);
@@ -149,7 +152,7 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
         className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500">{t("Clear selection")}</button>
     </div>}
     {cards && <PhoneRows rows={visible} columns={columns} rowKey={rowKey} actions={actions} pinned={pinned} things={things} label={tableLabel}
-      selection={selection && { ...selection, toggle, toggleAll, allChosen, some: chosen.length > 0 && !allChosen, none: !selectableKeys.length }} />}
+      selection={selection && { ...selection, toggle, toggleAll, allChosen, some, none: !selectableKeys.length }} />}
     {/* Stays while the table is wider than the screen, so it does not jump away as the user scrolls. */}
     {!cards && wide && <p data-testid="table-scroll-hint" className={cx("flex items-center gap-1.5 border-b border-line py-2 text-xs text-ink-2", cellX)}><MoveHorizontal aria-hidden="true" className="size-4 shrink-0" />{t("Scroll sideways to see all columns")}</p>}
     {!cards && <div ref={scroller} onScroll={measure} data-covered={covered} data-scrolled={scrolled} className="group overflow-x-auto">
@@ -157,7 +160,7 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
         <thead className="bg-app">
           <tr>{columns.map((column, index) => <th key={column.key} scope="col" className={cx(cellX, "py-3 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-3", index === 0 && cx(stickyFirst, "bg-app"), secondaryCell(column), column.className)}>
             {index === 0 && selection ? <span className="flex items-center gap-3">
-              <SelectBox testId="checkbox-select-all" label={t("Select all {noun}", { noun: things })} checked={allChosen} indeterminate={chosen.length > 0 && !allChosen} disabled={!selectableKeys.length} onChange={toggleAll} />{column.header}
+              <SelectBox testId="checkbox-select-all" label={t("Select all {noun}", { noun: things })} checked={allChosen} indeterminate={some} disabled={!selectableKeys.length} onChange={toggleAll} />{column.header}
             </span> : column.header}</th>)}
             {actions && <th scope="col" className={cx(stickyAction, cellX, "w-16 bg-app py-3 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-3")}>{t("Actions")}</th>}</tr>
         </thead>
@@ -193,14 +196,14 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
       <div className="flex flex-wrap items-center gap-3">
         <span data-testid="table-count">{t("Showing {first}–{last} of {total} {noun}", { first, last: Math.min(current * pageSize, rows.length), total: rows.length, noun: t(noun, { count: rows.length }) })}</span>
         {/* Picker first, then its unit ("10 per page"), as in the reference of 24 Nov 2026. */}
-        <span className="flex items-center gap-2.5 text-sm"><PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); }} />{t("per page")}</span>
+        <span className="flex items-center gap-2.5 text-sm"><PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); if (selection?.selected.size) selection.onChange(new Set()); }} />{t("per page")}</span>
       </div>
       <nav aria-label={t("Pagination")} className="flex items-center gap-1">
-        <button type="button" data-testid="btn-page-prev" aria-label={t("Previous page")} disabled={current === 1} onClick={() => setPage(current - 1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface disabled:opacity-40"><ChevronLeft className="size-4" /></button>
+        <button type="button" data-testid="btn-page-prev" aria-label={t("Previous page")} disabled={current === 1} onClick={() => goTo(current - 1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface disabled:opacity-40"><ChevronLeft className="size-4" /></button>
         {pageWindow(current, pageCount).map((number, index) => number === "gap" ? <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-ink-3">…</span> :
-          <button key={number} type="button" data-testid={`btn-page-${number}`} aria-current={number === current ? "page" : undefined} onClick={() => setPage(number)}
+          <button key={number} type="button" data-testid={`btn-page-${number}`} aria-current={number === current ? "page" : undefined} onClick={() => goTo(number)}
             className={cx("inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 font-semibold", number === current ? "bg-primary-600 text-white" : "border border-line bg-surface text-ink")}>{number}</button>)}
-        <button type="button" data-testid="btn-page-next" aria-label={t("Next page")} disabled={current === pageCount} onClick={() => setPage(current + 1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface disabled:opacity-40"><ChevronRight className="size-4" /></button>
+        <button type="button" data-testid="btn-page-next" aria-label={t("Next page")} disabled={current === pageCount} onClick={() => goTo(current + 1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface disabled:opacity-40"><ChevronRight className="size-4" /></button>
       </nav>
     </footer>}
   </section>;
