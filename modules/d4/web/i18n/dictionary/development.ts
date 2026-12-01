@@ -36,6 +36,7 @@ export const development = {
   "Record Reassessment": { id: "Catat Penilaian Ulang" },
   "Create Retraining": { id: "Buat Training Ulang" },
   "Meets / Retraining": { id: "Memenuhi / Training ulang" },
+  "Open Training": { id: "Buka Training" },
   "Training Passed": { id: "Training Lulus" },
   "Training Completed, hasil belum dicatat": { en: "Training Completed, result not recorded yet", id: "Training Selesai, hasil belum dicatat" },
   "Closed": { id: "Ditutup" },

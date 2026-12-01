@@ -58,6 +58,8 @@ function AwaitingDecision({ snapshot, need }: { snapshot: Snapshot; need: Develo
 type StepHandlers = { onDecide: (trainingId: string) => void; onCreate: () => void };
 
 /** The button of a step, or null when the step needs none. `row`: the small button of the list. */
+const rowStepButton = "inline-flex items-center gap-1 rounded-lg bg-primary-50 px-2 py-1.5 text-left text-xs font-semibold leading-4 text-primary-600 hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500";
+
 function StepButton({ step, row, onDecide, onCreate }: { step: NeedStep; row?: boolean } & StepHandlers) {
   const { t } = useLanguage();
   const action = step.kind === "decide"
@@ -72,7 +74,7 @@ function StepButton({ step, row, onDecide, onCreate }: { step: NeedStep; row?: b
   const Icon = action.icon;
   return row
     ? <button type="button" data-testid={`btn-row-${action.testId}`} onClick={action.onClick}
-        className="inline-flex items-center gap-1 rounded-lg bg-primary-50 px-2 py-1.5 text-left text-xs font-semibold leading-4 text-primary-600 hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">
+        className={rowStepButton}>
         <Icon aria-hidden="true" className="size-3.5 shrink-0" />{action.label}</button>
     : <Button icon={<Icon className="size-4" />} onClick={action.onClick} data-testid={`btn-${action.testId}`}>{action.label}</Button>;
 }
@@ -88,11 +90,13 @@ function NextStepCell({ snapshot, need, writer, ...handlers }: { snapshot: Snaps
     <span className="block text-xs text-ink-2">{step.decision === "result" ? t("Training Completed, hasil belum dicatat") : step.decision === "follow-up" ? t("Training Not Passed") : t("Training Passed")}</span>
     {writer ? <StepButton step={step} row {...handlers} /> : <span className="block text-xs text-ink-3">{t("Menunggu keputusan HR")}</span>}
   </div>;
-  // Two lines rather than a chip, so the training name is not cut to a few letters in this narrow column.
-  if (step.kind === "running") return <Link href={`/training/${step.training.trainingId}`} data-testid="link-row-training" className="block rounded-lg text-xs leading-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500">
-    <span className="font-semibold text-primary-600">{step.retraining ? "Retraining" : "Training"}</span><span className="text-ink-3"> · {t(statusLabel(step.training.status))}</span>
-    <span className="mt-0.5 line-clamp-2 break-words text-ink-2">{step.training.activity}</span>
-  </Link>;
+  // 1 Dec 2026: every state in this column ends in the same small button, so a running training is not a text link.
+  // The training name stays as text above it, in two lines, so it is not cut to a few letters in this narrow column.
+  if (step.kind === "running") return <div className="space-y-1.5 text-xs leading-4">
+    <span className="block text-ink-2">{step.retraining ? "Retraining" : "Training"} · {t(statusLabel(step.training.status))}</span>
+    <span className="line-clamp-2 break-words text-ink-3">{step.training.activity}</span>
+    <Link href={`/training/${step.training.trainingId}`} data-testid="link-row-training" className={rowStepButton}><Eye aria-hidden="true" className="size-3.5 shrink-0" />{t("Open Training")}</Link>
+  </div>;
   if (step.kind === "create") return writer ? <StepButton step={step} row {...handlers} /> : <span className="text-xs text-ink-3">{t("Belum ada training")}</span>;
   return step.meets ? <StatusBadge status="Meets requirement" /> : <span className="text-xs text-ink-3">{t("Closed")}</span>;
 }
