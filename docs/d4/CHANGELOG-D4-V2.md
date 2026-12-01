@@ -864,3 +864,13 @@ Pada 30 Nov 2026 dosen meminta README yang menjelaskan cara build, cara menjalan
 - **Prisma:** ringkasan konsep *contract*, *schema*, dan *signature* di Prisma ORM 8 beserta usulan untuk D4 ada di `docs/d4/PRISMA-CONTRACT-D4.md`.
 - **Bahasa:** atas permintaan tim, seluruh README ditulis ulang dengan kalimat yang lebih sederhana. Bagian Fitur juga dibetulkan: sidebar HR, Manager, dan Management berisi enam menu (KPI Scorecard sudah menjadi bagian Performance Review dan `/kpi` dialihkan ke `/performance`), sedangkan pegawai hanya melihat My Performance dan Daily KPI.
 - **Bukti:** di worktree bersih dari `main` (`bd369e6`) dengan Node.js 24.16.0, `npm ci` (tanpa flag), `npm run build` (dengan nilai Supabase contoh), `npm run build -- --webpack`, `npm run typecheck`, `npm test` (40 file, 707 test), dan `npm run lint` (0 error, 4 peringatan `<img>`) lulus. `npm run start -- -p 3100` menjawab 307 ke `/login` untuk `/`, 200 untuk `/login`, dan 401 untuk `/api/d4/me` tanpa sesi.
+
+## Label KPI sekali di pop-up Pegawai, juga di layar sempit · 1 Des 2026
+
+Pada 1 Des 2026 pengguna masih melihat tulisan "KPI" di sebelah setiap skor pada pop-up kartu Pegawai di People Dashboard, padahal dosen pernah menegur label berulang seperti ini. Perbaikan 30 Nov hanya berlaku mulai lebar 768 px, sedangkan di bawah lebar itu, misalnya di ponsel atau jendela browser setengah layar, setiap baris masih diawali label "KPI".
+
+- **Perilaku baru:** judul kolom `summary-person-header` tampil pada semua lebar layar, dan skor di setiap baris tidak lagi diawali tulisan "KPI" yang terlihat. Di bawah 768 px judul kolom turun menjadi dua baris seperti baris datanya, yaitu "Pegawai" di atas nama, lalu "KPI" dan "Kompetensi" di atas skor dan badge. Kolom skor selebar 128 px pada semua lebar, sehingga badge kompetensi mulai di posisi yang sama di setiap baris.
+- **Aksesibilitas:** judul kolom disembunyikan dari pembaca layar (`aria-hidden`), sehingga label "KPI" di setiap baris tetap ada sebagai `sr-only` dan masih dibacakan sebelum skornya.
+- **Dampak ke Katalon:** tidak ada objek Katalon di proyek HRMS_D4 dan Show and Tell yang memakai label ini atau `summary-person-*`. Testid tidak berubah.
+- **Dokumen:** TEST-PLAN TC-D4-006-30 disesuaikan dengan perilaku baru.
+- **Bukti:** `tsc --noEmit` dan eslint lulus. `vitest run` lulus 706 dari 707 test; satu test yang gagal (`tests/d4/competency-gap.test.ts`) juga gagal di `main` tanpa perubahan ini, karena test itu memakai periode tetap `2026-10` yang sudah tertutup sejak 1 Des 2026. Di pratinjau lokal dengan data contoh sebagai HR dalam bahasa Indonesia, pop-up Pegawai pada lebar 375 px dan 1280 px menampilkan satu tulisan "KPI" yang terlihat dan sepuluh label `sr-only`, dengan konsol tanpa error.
