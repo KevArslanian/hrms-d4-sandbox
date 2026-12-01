@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, Inbox, Lock, X } 
 import { useEffect, type ReactNode } from "react";
 import { useD4 } from "../data/D4DataProvider";
 import { useLanguage } from "../i18n/LanguageProvider";
-import { Avatar, Button, cx, StatusBadge } from "./primitives";
+import { Avatar, Button, ClampedText, cx, StatusBadge } from "./primitives";
 
 /* ---------- Page header ---------- */
 
@@ -131,7 +131,7 @@ export function Timeline({ entries, empty }: { entries: TimelineEntry[]; empty: 
           {entry.status && <StatusBadge status={entry.status} />}
         </div>
         <p className="mt-1.5 font-semibold text-ink">{entry.href ? <Link href={entry.href} className="hover:text-primary-600 hover:underline">{entry.title}</Link> : entry.title}</p>
-        {entry.body && <div className="mt-1.5 break-words text-sm text-ink-2">{entry.body}</div>}
+        {entry.body && <ClampedText lines={3} className="mt-1.5 text-sm text-ink-2">{entry.body}</ClampedText>}
         <p className="mt-2 text-xs text-ink-3">{t("Recorded by {actor}", { actor: entry.actor })}</p>
       </div>
     </li>)}
