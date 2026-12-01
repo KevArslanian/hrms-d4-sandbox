@@ -28,9 +28,9 @@ Di luar cakupan: sertifikasi/renewal, trigger performance-gap formal, dan reasse
 | FR-D4-007 / TR-D4-001 Keterhubungan data | TC-D4-007 | 9 | [QA] Pengujian Integration, Security, Validation & UI Quality |
 | Daily KPI (wawancara D4, 14 Okt 2026) | TC-D4-008 | 31 (baru; 1 baru 30 Nov: Tanggal sebagai teks) | [QA] Pengujian Phase 1 |
 | TR-D4-002 Security & audit | TC-D4-SEC | 10 | idem |
-| TR-D4-002 Validation & UI quality | TC-D4-UIQ | 29 (1 baru: pola filter; 5 baru: bahasa, paginasi, info berulang; 5 baru 30 Nov: Posisi mengikuti Departemen, Urutkan, dropdown wajib, nilai baca-saja, header seperti situs grup) | idem |
+| TR-D4-002 Validation & UI quality | TC-D4-UIQ | 30 (1 baru: pola filter; 5 baru: bahasa, paginasi, info berulang; 5 baru 30 Nov: Posisi mengikuti Departemen, Urutkan, dropdown wajib, nilai baca-saja, header seperti situs grup; 1 baru 1 Des: catatan panjang diringkas) | idem |
 | Skenario lintas fitur | TS-D4-001 s.d. 003 | 3 | [QA] TS-D4-00x (list To Do List QA) |
-| **Total** | | **209** | |
+| **Total** | | **210** | |
 
 Semua FR dan TR yang dapat diuji punya minimal satu TC positif dan satu TC negatif.
 
@@ -344,6 +344,7 @@ Kartu Planka: **[QA] Pengujian Integration, Security, Validation & UI Quality**
 | TC-D4-UIQ-27 | Test dropdown wajib tanpa pilihan kosong (30 Nov 2026): buka daftar pilihan field wajib, misalnya Result di Update Progress (`options-result`) → teks pengganti hanya tampil di tombol pemicu dan tidak ada sebagai pilihan yang bisa diklik; dropdown di panel Filter tetap punya pilihan "All" | Positif | Not Run | Fixture / Staging |
 | TC-D4-UIQ-28 | Test nilai baca-saja (30 Nov 2026): nilai `readonly-*` di form Performance Review (Posisi, Departemen, KPI posisi, Tanggal evaluasi, Penilai) dan di kartu KPI Saya hari ini (Tanggal, KPI posisi, Katalog) tampil semibold (font-weight 600), lebih tebal dari labelnya; di form Performance Review dan di samping kalender KPI Saya hari ini nilai berada tepat di bawah labelnya (jarak 2 px, permintaan 30 Nov 2026), sedangkan di samping input Tanggal (tanpa kalender) nilai KPI posisi dan Katalog tetap sejajar dengan input itu | Positif | Not Run | Fixture / Staging |
 | TC-D4-UIQ-29 | Test header seperti situs grup https://andima-hrms-pi.vercel.app (30 Nov 2026): pada 1440 px header setinggi 58 px; tombol menu 36 px berwarna biru; nama aplikasi "ANDIMA HRMS" 15 px tebal; breadcrumb `header-breadcrumb` "HRMS / Performance & Training / <halaman>" (ID "HRMS / Kinerja & Training / <halaman>") dengan nama halaman berwarna biru; toggle bahasa `language-toggle` berukuran 68 × 30 px; tombol lonceng 32 px dengan badge 16 px; avatar 34 px berisi satu huruf awal nama; nama 13 px semibold dan peran 11,5 px; di atas judul halaman ada label "PERFORMANCE & TRAINING" (ID "KINERJA & TRAINING") 11 px, dan judul halaman `page-title` memakai Poppins Bold 24 px; tombol Logout setinggi 40 px dengan garis dan teks merah `#d9364f`, lalu berlatar merah penuh dengan teks putih saat hover; pada 375 px header tetap satu baris tanpa geser horizontal, dan pada 320 px nama aplikasi menjadi "HRMS" | Positif | Not Run | Fixture / Staging |
+| TC-D4-UIQ-30 | Test catatan panjang diringkas (1 Des 2026): catatan di detail Performance Review, evaluasi lama, Development Requirement, dan Training (`detail-notes`), kartu Catatan profil People Dashboard, serta kartu Tindak lanjut berhenti setelah 4 baris dengan titik-titik; isi timeline riwayat berhenti setelah 3 baris; komentar KPI di tabel scorecard dan profil, serta komentar Daily KPI yang tersimpan (`daily-saved-comment-N`), berhenti setelah 2 baris. Tombol "Lihat selengkapnya" (EN "View more", `detail-notes-toggle`) membuka sisa teks di tempat dan berganti menjadi "Tampilkan lebih sedikit"; catatan pendek tidak menampilkan tombol | Positif | Not Run | Fixture / Staging |
 
 ### TS-D4 · Skenario lintas fitur
 

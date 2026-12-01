@@ -18,7 +18,7 @@ import { DataTable, PersonCell } from "../../ui/DataTable";
 import { DateField, FilterBar, FormError, PeriodFilter, ReadOnlyField, SearchInput, selectOnFocus, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
-import { Button, ButtonLink, Card, cx, InfoGrid, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, Card, ClampedText, cx, InfoGrid, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
 import { AlertFocusNotice, useAlertFocus } from "../dashboard/AlertFocus";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
 import { catalogText, noKpiText, scorecardTotal } from "../kpi/KpiFormModal";
@@ -201,7 +201,7 @@ function MyDailyKpi({ team }: { team: boolean }) {
                 </label>}
               <p className="text-xs font-semibold text-ink-3">Gap<span data-testid={`daily-gap-${row.indicator_order}`} className="mt-1 block text-sm tabular-nums text-ink-2">{shown !== null ? formatGap(shown, catalog.version, t) : "—"}</span></p>
               {existing
-                ? <p className="col-span-2 text-xs font-semibold text-ink-3 sm:col-span-1">{t("Comment")}<span data-testid={`daily-saved-comment-${row.indicator_order}`} className="mt-1 block break-words text-sm font-normal text-ink-2">{saved?.comment || "—"}</span></p>
+                ? <div className="col-span-2 text-xs font-semibold text-ink-3 sm:col-span-1">{t("Comment")}<ClampedText lines={2} testId={`daily-saved-comment-${row.indicator_order}`} className="mt-1 text-sm font-normal text-ink-2">{saved?.comment || "—"}</ClampedText></div>
                 : <label className="col-span-2 block text-xs font-semibold text-ink-3 sm:col-span-1">{t("Comment")}
                   <input data-testid={`input-daily-comment-${row.indicator_order}`} maxLength={COMMENT_MAX} placeholder={t("Catatan singkat (opsional)")} value={comment}
                     aria-describedby={comment ? `daily-comment-count-${row.indicator_order}` : undefined} onChange={(event) => setLine(index, { comment: event.target.value })} className={`mt-1 ${input}`} />
