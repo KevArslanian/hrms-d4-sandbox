@@ -114,11 +114,12 @@ function PeopleDashboard() {
       {snapshot.role !== "EMPLOYEE" && <SelectFilter label={t("Training status")} testId="all-training-status" value={training} onChange={set("training")} options={["Planned", "In Progress", "Completed", "Cancelled"].map((item) => ({ value: item, label: t(statusLabel(item)) }))} />}
       {snapshot.role !== "EMPLOYEE" && <SortFilter value={sort} onChange={set("sort")} />}
     </FilterBar>
+    {daily && !dayOptions.length && <Notice>{t("Belum ada Daily KPI pada periode ini, jadi tampilan per hari masih kosong. Pilih periode lain atau tampilan per periode.")}</Notice>}
     {/* The tiles count the period (finalized reviews, training), whichever view the table shows. */}
     <SummaryTiles snapshot={snapshot} rows={rows.map((row) => row.base ?? row)} period={shown} noKpi={noKpi} open={tile} onOpen={set("tile")} />
     {snapshot.role !== "EMPLOYEE" && rows.length > 0 && <>
       <div className="grid gap-6 xl:grid-cols-3">
-        <PerformanceCard rows={rows} catalog={catalog} noKpi={noKpi.length} />
+        <PerformanceCard rows={rows} catalog={catalog} noKpi={noKpi.length} daily={daily} />
         <CompetencyCard rows={rows} />
         <GapRankingCard snapshot={snapshot} rows={rows} />
       </div>
@@ -141,7 +142,7 @@ function PeopleDashboard() {
       ]}
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.employee.fullName })} actions={[
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: profileHref(row) },
-        { label: t("View Performance Review"), testId: "view-penilaian", icon: <Target />, href: daily ? `/daily-kpi/${row.employee.id}` : row.scorecard ? `/performance/scorecard/${row.scorecard.id}` : `/performance/history/${row.employee.id}` },
+        { label: daily ? t("View Daily KPI") : t("View Performance Review"), testId: "view-penilaian", icon: <Target />, href: daily ? `/daily-kpi/${row.employee.id}?period=${shown}` : row.scorecard ? `/performance/scorecard/${row.scorecard.id}` : `/performance/history/${row.employee.id}` },
       ]} />} />
   </>;
 }
@@ -197,7 +198,7 @@ function Donut({ name, slices, colors, center, centerLabel }: { name: string; sl
 }
 
 /** Under / Average / High from the total of the Core KPI, for the period listed (Interview D4, 14 Oct 2026). */
-function PerformanceCard({ rows, catalog, noKpi }: { rows: readonly Row[]; catalog: KpiCatalog | null; noKpi: number }) {
+function PerformanceCard({ rows, catalog, noKpi, daily }: { rows: readonly Row[]; catalog: KpiCatalog | null; noKpi: number; daily?: boolean }) {
   const { slices, rated, total } = performanceSlices(rows);
   const averages = averageScores(rows);
   const { missing, unscored } = reviewCounts(rows);
@@ -212,6 +213,8 @@ function PerformanceCard({ rows, catalog, noKpi }: { rows: readonly Row[]; catal
     {noKpiNote}
     <p className="mt-4 text-xs leading-5 text-ink-3">{`${t("Total Core KPI: di bawah {under} Under, {under}–{high} Average, di atas {high} High.", { under: UNDER_BELOW, high: HIGH_ABOVE })}${total > rated ? ` ${t("{count} pegawai belum punya kategori.", { count: total - rated })}` : ""}`}</p>
   </Card>;
+  // Per day the rows hold that day's Daily KPI, so the period wording below ("no Performance Review") would be wrong.
+  if (daily) return <Card title={t("Performance")} testId="performance-pie"><p data-testid="kpi-daily-empty" className="text-sm text-ink-3">{t("Belum ada Daily KPI berskala 1–100 pada tanggal ini.")}</p></Card>;
   // No 1–100 scorecard yet: an empty donut says nothing, so show the period's average Total KPI instead.
   return <Card title={t("Performance")} testId="performance-pie">
     {missing < total ? <div data-testid="kpi-average">

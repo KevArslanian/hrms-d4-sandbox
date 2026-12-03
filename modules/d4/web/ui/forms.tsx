@@ -467,25 +467,6 @@ export function ReadOnlyField({ label, testId, value, className, helper, compact
   </div>;
 }
 
-/**
- * One active record per employee and period: when one exists, saving is allowed only as an explicit
- * revision of it, so a second record never silently replaces the one shown on the page.
- */
-export function RevisionConfirm({ what, existing, checked, onChange, error }: { what: string; existing: string; checked: boolean; onChange: (checked: boolean) => void; error?: string }) {
-  const { t } = useLanguage();
-  const id = useId();
-  // {revision} is left unfilled by t, so the bold word can be set between the two halves.
-  const [before, after] = t("{what} untuk periode ini sudah ada ({existing}). Menyimpan akan membuat {revision}; versi sebelumnya tetap ada di riwayat.", { what, existing }).split("{revision}");
-  return <div className={cx("rounded-xl border px-4 py-3 text-xs leading-5", error ? "border-danger bg-danger-bg" : "border-warning/30 bg-warning-bg")}>
-    <p className="text-warning">{before}<strong>{t("revisi")}</strong>{after}</p>
-    <label htmlFor={id} className="mt-2 flex items-center gap-2 font-semibold text-ink">
-      <input id={id} type="checkbox" data-testid="checkbox-revision" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-4 accent-primary-600" />
-      {t("Save as revision")}
-    </label>
-    {error && <p className="mt-1 text-danger">{error}</p>}
-  </div>;
-}
-
 /* ---------- Modal ---------- */
 
 // Lets the footer Cancel button go through the same discard confirm as X / Escape / overlay.
