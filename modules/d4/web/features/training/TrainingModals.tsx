@@ -84,7 +84,7 @@ export function TrainingFormModal({ employeeId, developmentNeedId, onClose, onSa
         <SelectField label={t("Status")} required value={status} onChange={(event) => setStatus(event.target.value as TrainingStatus)}>{STATUSES.map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}</SelectField>
         {status === "Completed" && <ResultField value={result} onChange={setResult} error={touched && !result ? t("Result wajib dipilih bila status Completed.") : undefined} />}
       </div>
-      <TextAreaField label={t("Notes")} testId="notes" value={notes} onChange={(event) => setNotes(event.target.value)} helper={`${notes.length}/${NOTES_MAX}`} />
+      <TextAreaField label={t("Notes")} testId="notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
     </form>
   </FormModal>;
 }
@@ -97,8 +97,6 @@ const LATER = "Decide later";
 /** Update Progress closes as soon as the training is saved; the list refreshes behind it (PST 2). */
 export const BACKGROUND = { refreshInBackground: true };
 export const PASSED_HELPER = msg("Passed berarti lulus training. Di sini dicatat apakah level kompetensinya sudah memenuhi requirement: lulus training belum tentu menutup gap.");
-// TextAreaField's default limit, the server limit of notes.
-const NOTES_MAX = 2000;
 
 /**
  * The line under a gap-based decision: the live level of the requirement the training was for. `employeeId` adds a
@@ -208,7 +206,7 @@ export function TrainingProgressModal({ trainingId, onClose, onSaved }: { traini
       </>}
       <TextAreaField label={rollback ? t("Reason for change") : t("Update notes")} testId={rollback ? "alasan-perubahan" : "update-notes"} required={rollback || other} value={notes} onChange={(event) => setNotes(event.target.value)}
         error={touched && (rollback || other) && !notes.trim() ? t("Catatan wajib diisi.") : undefined}
-        helper={`${rollback ? `${t("Status mundur dari {from}; alasannya disimpan di riwayat versi.", { from: t(statusLabel(record.status)) })} ` : other ? `${t("Tulis langkahnya (coaching, rotasi, atau eskalasi ke atasan), siapa, dan kapan.")} ` : retraining ? `${t("Disalin juga ke catatan training ulang.")} ` : ""}${notes.length}/${NOTES_MAX}`} />
+        helper={rollback ? t("Status mundur dari {from}; alasannya disimpan di riwayat versi.", { from: t(statusLabel(record.status)) }) : other ? t("Tulis langkahnya (coaching, rotasi, atau eskalasi ke atasan), siapa, dan kapan.") : retraining ? t("Disalin juga ke catatan training ulang.") : undefined} />
     </form>
   </FormModal>;
 }

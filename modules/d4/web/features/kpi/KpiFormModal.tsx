@@ -11,7 +11,7 @@ import { latestForPeriod, openPeriods, periodState, previousMonth, revisionsLeft
 import { plainText, type Translate } from "../../../shared/text";
 import { assessableEmployees, departmentOf, employeeById, formatDate, formatGap, formatPeriod, positionOf, SCORE_LABELS, thisMonth, today } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
-import { FormError, FormModal, ModalActions, ReadOnlyField, RevisionConfirm, SearchSelectField, SelectField, selectOnFocus, TextAreaField, TextField } from "../../ui/forms";
+import { CharCount, FormError, FormModal, ModalActions, ReadOnlyField, RevisionConfirm, SearchSelectField, SelectField, selectOnFocus, TextAreaField, TextField } from "../../ui/forms";
 import { cx, Notice, StatusBadge } from "../../ui/primitives";
 
 /** Where the KPI set comes from: a D1 KPI definition, a D4 role kept until D1 maps the position, or the D4 catalog. */
@@ -278,7 +278,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
           {lines.map((line, index) => <tbody key={`${roleOrder}-${line.indicator_order}`} data-testid={`kpi-line-${line.indicator_order}`} className="border-t border-line max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:p-4">
             <tr className="align-middle max-md:contents">
               <td data-label="No" className={cx("px-3 pt-2.5 text-ink-3", mobileLabel)}>{line.indicator_order}</td>
-              <td data-label="Core KPI" className={cx("px-3 pt-2", mobileLabel, "max-md:col-span-2")}><input data-testid={`input-core-kpi-${line.indicator_order}`} aria-label={`Core KPI ${line.indicator_order}`} aria-invalid={touched && !line.kpi_name.trim()} maxLength={200} value={line.kpi_name} onChange={(event) => setLine(index, { kpi_name: event.target.value })} className={cx(inputStyle, "font-semibold aria-[invalid=true]:border-danger")} /></td>
+              <td data-label="Core KPI" className={cx("px-3 pt-2", mobileLabel, "max-md:col-span-2")}><input data-testid={`input-core-kpi-${line.indicator_order}`} aria-label={`Core KPI ${line.indicator_order}`} aria-invalid={touched && !line.kpi_name.trim()} aria-describedby={`kpi-name-count-${line.indicator_order}`} maxLength={200} value={line.kpi_name} onChange={(event) => setLine(index, { kpi_name: event.target.value })} className={cx(inputStyle, "font-semibold aria-[invalid=true]:border-danger")} /><CharCount id={`kpi-name-count-${line.indicator_order}`} testId={`kpi-name-count-${line.indicator_order}`} value={line.kpi_name} max={200} className="mt-1 block text-right" /></td>
               <td data-label={t("Weight")} className={cx("px-3 pt-2.5 tabular-nums", mobileLabel)}>{line.weight_percent}%</td>
               <td data-label={t("Actual 1–{max}", { max })} className={cx("px-3 pt-2", mobileLabel)}><input type="text" inputMode="numeric" data-testid={`input-realisasi-${line.indicator_order}`} aria-label={t("Actual {kpi}", { kpi: line.kpi_name })} aria-invalid={touched && !validScore(line.raw_score, max)} value={line.raw_score ?? ""} onFocus={selectOnFocus} onChange={(event) => {
                 // Text, as on Daily KPI: a number input accepts "-", "e" and "+" and reports them as an empty value.
@@ -291,7 +291,7 @@ export function KpiFormModal({ employeeId, period: startAt, onClose, onSaved }: 
             </tr>
             <tr className="max-md:contents">
               <td aria-hidden="true" className="max-md:hidden" />
-              <td colSpan={max === 100 ? 5 : 4} data-label={t("Realisation")} className={cx("px-3 pb-2.5 pt-2", mobileLabel, "max-md:col-span-2")}><input data-testid={`input-komentar-${line.indicator_order}`} aria-label={t("Realisation {kpi}", { kpi: line.kpi_name })} maxLength={500} placeholder={t("Realisation: contoh Tercapai, invoice terbit < 24 jam")} value={line.comment} onChange={(event) => setLine(index, { comment: event.target.value })} className={inputStyle} /></td>
+              <td colSpan={max === 100 ? 5 : 4} data-label={t("Realisation")} className={cx("px-3 pb-2.5 pt-2", mobileLabel, "max-md:col-span-2")}><input data-testid={`input-komentar-${line.indicator_order}`} aria-label={t("Realisation {kpi}", { kpi: line.kpi_name })} aria-describedby={`realisation-count-${line.indicator_order}`} maxLength={500} placeholder={t("Realisation: contoh Tercapai, invoice terbit < 24 jam")} value={line.comment} onChange={(event) => setLine(index, { comment: event.target.value })} className={inputStyle} /><CharCount id={`realisation-count-${line.indicator_order}`} testId={`realisation-count-${line.indicator_order}`} value={line.comment} max={500} className="mt-1 block text-right" /></td>
             </tr>
           </tbody>)}
           <tfoot className="border-t border-line bg-app max-md:block">
