@@ -7,11 +7,15 @@ import { d4ReferenceFixture } from "@/modules/d4/shared/fixtures";
 import { createFixtureSource } from "@/modules/d4/web/data/fixture-source";
 import type { D4DataSource } from "@/modules/d4/web/data/source";
 import { aboveScale, HIGH_ABOVE, performanceBand, scaleMaxOf, UNDER_BELOW } from "@/modules/d4/kpi/scale";
-import { actualInput, catalogText, legacyRealisation, periodChange, scorecardTotal, weighted } from "@/modules/d4/web/features/kpi/KpiFormModal";
+import { catalogText, legacyRealisation, scorecardTotal, weighted } from "@/modules/d4/web/features/kpi/KpiFormModal";
+import { dailyEntry, seedDaily } from "./daily-seed";
 
 const catalog = { rows: KPI_V51_CATALOG };
 const ALFA = "d4000000-0000-4000-8000-000000000009"; // Finance Staff → role 10 (weights 25/25/20/15/15)
 const FINANCE_ROLE = 10;
+
+// Builds a line from a typed number, as the removed manual form did; the API now compiles scores from Daily KPI.
+const actualInput = (value: string) => { const score = value.trim() ? Number(value) : NaN; return Number.isFinite(score) ? { actual: String(score), raw_score: score } : { actual: "", raw_score: null }; };
 
 describe("KPI V5.1 catalog: weights per role (FR-02.4, FR-06.9)", () => {
   const roles = rolesOf(catalog);
@@ -93,13 +97,6 @@ describe("KPI form: Actual is the score (Q4)", () => {
   const WEIGHTS = [25, 25, 20, 15, 15]; // Finance Staff, same weights in V5.1 and V6
   const fromActual = (actuals: string[]) => actuals.map((value, index) => ({ weight_percent: WEIGHTS[index], ...actualInput(value) }));
 
-  it("turns the number typed in Actual into the raw score and keeps the same number as the actual text", () => {
-    expect(actualInput("4")).toEqual({ actual: "4", raw_score: 4 });
-    expect(actualInput(" 90 ")).toEqual({ actual: "90", raw_score: 90 });
-    expect(actualInput("")).toEqual({ actual: "", raw_score: null });
-    expect(actualInput("abc")).toEqual({ actual: "", raw_score: null });
-  });
-
   it("weights and totals a V5.1 scorecard (Actual 1–5)", () => {
     const max = scaleMaxOf("V5.1");
     const lines = fromActual(["5", "3", "4", "2", "1"]);
@@ -134,27 +131,6 @@ describe("KPI form: Actual is the score (Q4)", () => {
   });
 });
 
-// D4-UI-04: a Save error built for Oct (score 1–5) must not stay on screen after switching to Nov (score 1–100).
-describe("KPI form: changing the period", () => {
-  const set = seedCatalogSet(d4ReferenceFixture.positions);
-  const alfa = d4ReferenceFixture.employees.find((item) => item.id === ALFA)!;
-
-  it("clears an earlier Save error and reloads the KPI set when the catalog version changes", () => {
-    const change = periodChange(set, "2026-10", "2026-11", alfa);
-    expect(change.error).toBe("");
-    // Expected role comes from the catalog, so renamed fixture positions do not break the test.
-    expect(change.roleOrder).toBe(roleForPosition(catalogFor(set, "2026-11")!, alfa.positionId));
-    expect(change.roleOrder).toBeGreaterThan(0);
-    expect(change.lines).toHaveLength(5);
-    expect(change.lines!.every((line) => line.raw_score === null)).toBe(true);
-  });
-
-  it("clears the error but keeps the entered lines within the same catalog version", () => {
-    expect(periodChange(set, "2026-10", "2026-09", alfa)).toEqual({ error: "" });
-    expect(periodChange(set, "2026-10", "2026-11", undefined)).toEqual({ error: "" }); // no employee chosen yet
-  });
-});
-
 describe("fixed KPI target", () => {
   it("is 85 when the catalog carries no target, and the catalog target wins when it does", () => {
     expect(KPI_TARGET).toBe("85");
@@ -175,41 +151,35 @@ describe("saved scorecard total (fixture source, mirrors the DB trigger d4_calcu
   });
   afterEach(() => { vi.useRealTimers(); });
 
+  // A Performance Review finalizes the period's Daily KPI (1 Dec 2026): one scored day makes the compiled scores
+  // equal that day's, so each case below saves exactly the scores it lists, whatever the request carries.
   async function save(scores: number[], period: string) {
-    const lines = indicatorsFor(catalog, FINANCE_ROLE).map((row, index) => ({
-      indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: "", actual: "", raw_score: scores[index], comment: "",
+    await seedDaily(source, [dailyEntry(ALFA, period, 10, scores, { version: "V6", roleOrder: FINANCE_ROLE })]);
+    const lines = indicatorsFor(catalog, FINANCE_ROLE).map((row) => ({
+      indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: "", actual: "", raw_score: null, comment: "",
     }));
     const id = await source.createKpiAssessment({ employeeId: ALFA, roleOrder: FINANCE_ROLE, period, status: "completed", lines, generalNotes: "Catatan uji.", evidenceReference: "DOC-1" });
-    return (await source.loadSnapshot()).kpiAssessments!.find((item) => item.id === id)!.overallScore;
+    return (await source.loadSnapshot()).kpiAssessments!.find((item) => item.id === id)!;
   }
 
   it("saves a V6 period on the 1–100 scale and totals it with the same formula", async () => {
-    // November: both November (V6) and October (V5.1) are still open.
-    vi.setSystemTime(new Date("2026-11-20T03:00:00Z"));
-    const scores = [90, 80, 70, 85, 100]; // weights 25/25/20/15/15
-    const lines = indicatorsFor(catalog, FINANCE_ROLE).map((row, index) => ({
-      indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: "", actual: "", raw_score: scores[index], comment: "",
-    }));
-    const base = { employeeId: ALFA, roleOrder: FINANCE_ROLE, period: "2026-11", status: "completed" as const, generalNotes: "Catatan", evidenceReference: "DOC-1" };
-    const id = await source.createKpiAssessment({ ...base, lines });
-    const saved = (await source.loadSnapshot()).kpiAssessments!.find((item) => item.id === id)!;
+    const saved = await save([90, 80, 70, 85, 100], "2026-11"); // weights 25/25/20/15/15
     expect(saved.definitionVersion).toBe("V6");
+    expect(saved.lines.map((line) => line.raw_score)).toEqual([90, 80, 70, 85, 100]);
     expect(saved.overallScore).toBe(84.25); // 22.5 + 20 + 14 + 12.75 + 15
     expect(performanceBand(saved.overallScore, saved.definitionVersion)).toBe("Average Performance");
-    await expect(source.createKpiAssessment({ ...base, period: "2026-10", lines })).rejects.toThrow("1 sampai 5");
-    vi.setSystemTime(new Date("2026-12-20T03:00:00Z"));
-    await expect(source.createKpiAssessment({ ...base, period: "2026-12", lines: lines.map((line) => ({ ...line, raw_score: 101 })) })).rejects.toThrow("1 sampai 100");
   });
 
-  it("saves the Actual typed in the form as the score and keeps Comment as the realisation note (Q4, V6)", async () => {
-    const actuals = ["90", "80", "70", "85", "100"];
-    const lines = indicatorsFor(catalog, FINANCE_ROLE).map((row, index) => ({
-      indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: "", ...actualInput(actuals[index]), comment: "Realisasi 98% SLA",
+  it("saves the Daily KPI average as Actual, ignoring the Actual sent, and keeps Comment as the realisation note (Q4, V6)", async () => {
+    // Two days per KPI: [90,80,70,85,100] and [90,81,70,84,99] average to [90, 80.5, 70, 84.5, 99.5].
+    await seedDaily(source, [dailyEntry(ALFA, "2026-11", 10, [90, 80, 70, 85, 100], { version: "V6" }), dailyEntry(ALFA, "2026-11", 11, [90, 81, 70, 84, 99], { version: "V6" })]);
+    const lines = indicatorsFor(catalog, FINANCE_ROLE).map((row) => ({
+      indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: "", ...actualInput("1"), comment: "Realisasi 98% SLA",
     }));
     const id = await source.createKpiAssessment({ employeeId: ALFA, roleOrder: FINANCE_ROLE, period: "2026-11", status: "completed", lines, generalNotes: "Catatan", evidenceReference: "DOC-1" });
     const saved = (await source.loadSnapshot()).kpiAssessments!.find((item) => item.id === id)!;
-    expect(saved.overallScore).toBe(84.25);
-    expect(saved.lines.map((line) => [line.actual, line.raw_score, legacyRealisation(line), line.comment])).toEqual(actuals.map((value) => [value, Number(value), "", "Realisasi 98% SLA"]));
+    expect(saved.lines.map((line) => [line.actual, line.raw_score, legacyRealisation(line), line.comment])).toEqual([90, 81, 70, 85, 100].map((score) => [String(score), score, "", "Realisasi 98% SLA"]));
+    expect(saved.overallScore).toBe(84.5); // 22.5 + 20.25 + 14 + 12.75 + 15
   });
 
   it("still reads a scorecard saved before Q4: same total, old realisation text kept for Comment", async () => {
@@ -221,6 +191,7 @@ describe("saved scorecard total (fixture source, mirrors the DB trigger d4_calcu
 
   it("stores the catalog target, not the one in the request", async () => {
     vi.setSystemTime(new Date("2026-11-20T03:00:00Z"));
+    await seedDaily(source, [dailyEntry(ALFA, "2026-10", 1, [4, 4, 4, 4, 4])]);
     const lines = indicatorsFor(catalog, FINANCE_ROLE).map((row) => ({
       indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: "999", actual: "", raw_score: 4, comment: "",
     }));
@@ -238,7 +209,9 @@ describe("saved scorecard total (fixture source, mirrors the DB trigger d4_calcu
     [[1, 1, 1, 1, 1], 1],
     [[5, 5, 5, 5, 5], 5],
   ])("scores %j → overall %s", async (scores, expected) => {
-    expect(await save(scores, "2026-11")).toBe(expected);
+    const saved = await save(scores, "2026-11");
+    expect(saved.lines.map((line) => line.raw_score)).toEqual(scores);
+    expect(saved.overallScore).toBe(expected);
   });
 });
 

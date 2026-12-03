@@ -67,7 +67,7 @@ Langkah 6 bergantung pada langkah 1, karena trigger skor harus mengenal skala 1â
   - mengisi untuk tanggal besok ditolak;
   - mengisi untuk tanggal bulan lalu ditolak;
   - mengirim POST dengan `employeeId` orang lain tetap tersimpan atas nama diri sendiri.
-- **HR:** buka Add Performance Review untuk pegawai yang sudah mengisi Daily KPI. Actual harus terisi otomatis, dan Gap tampil.
+- **HR:** buka Finalisasi dari Daily KPI untuk pegawai yang sudah mengisi Daily KPI (form Add Performance Review dihapus 4 Des 2026). Skor harus terisi dari Daily KPI, dan Gap tampil.
 - **Director (DIR-GEN/DIR-FAT):** semua halaman bisa dibaca, label peran "Management", dan tidak ada tombol simpan untuk data orang lain. POST ke endpoint apa pun ditolak dengan 403, kecuali `POST /api/d4/kpi-daily` untuk Daily KPI miliknya sendiri (bila posisinya punya KPI).
 
 Perilaku RLS langkah 5 dan 6 sudah diuji di Postgres 16 lokal dengan stub auth, B2, dan D3 (8 Nov 2026).

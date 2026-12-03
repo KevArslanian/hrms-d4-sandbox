@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CheckCircle2, Eye, History } from "lucide-react";
+import { Check, CheckCheck, CheckCircle2, Eye, History } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -12,7 +12,7 @@ import { msg, type Language } from "../../../shared/text";
 import type { EmployeeReference } from "../../../shared/types";
 import type { KpiAssessment, KpiDailyEntry } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { byProgress, canAssess, departmentOf, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatGap, formatPeriod, formatScore, includesText, positionOf, scorecardsOf, thisMonth, today, visibleEmployees, byRecent, lastSavedBy } from "../../data/selectors";
+import { byProgress, byRecent, canFinalize, departmentOf, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatGap, formatPeriod, formatScore, includesText, lastSavedBy, positionOf, scorecardsOf, thisMonth, today, visibleEmployees } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DataTable, PersonCell } from "../../ui/DataTable";
 import { CharCount, DateField, FilterBar, FormError, PeriodFilter, ReadOnlyField, SearchInput, selectOnFocus, SortFilter } from "../../ui/forms";
@@ -141,6 +141,10 @@ function MyDailyKpi({ team }: { team: boolean }) {
 
   const compiled = compileDaily(snapshot.kpiDaily ?? [], snapshot.actorEmployeeId, period);
   const filledDays = new Set(days.map((entry) => entry.entryDate));
+  // Mas Bram (1 Dec 2026): the calendar marks the days HR has finalized into the period's Performance Review; a day
+  // saved after the finalization is filled but not part of it.
+  const finalization = scorecardsOf(snapshot, snapshot.actorEmployeeId).find((item) => item.period === period);
+  const finalizedDays = new Set(finalization ? days.filter((entry) => entry.createdAt <= finalization.createdAt).map((entry) => entry.entryDate) : []);
   const missed = missedWorkingDays(period, today(), filledDays);
   const todayOpen = !savedFor(today());
   // Compact beside the calendar, where no field is an input; beside the Date input they keep its height.
@@ -162,7 +166,7 @@ function MyDailyKpi({ team }: { team: boolean }) {
             {/* Kei, 24 Nov 2026: the calendar alone left the right side empty. On a wide screen the fields it fills sit beside it,
                 so the picked date shows up in Date right next to where it was clicked. */}
             <div className="grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start">
-              <MonthDays period={period} missed={missed} todayOpen={todayOpen} selected={date} onPick={chooseDate} />
+              <MonthDays period={period} missed={missed} finalized={finalizedDays} todayOpen={todayOpen} selected={date} onPick={chooseDate} />
               {/* The calendar is the date picker here, so Date is plain text: a second calendar behind a Date field showed the
                   same month twice (team feedback, 30 Nov 2026). */}
               <div className="grid gap-4 sm:grid-cols-3 md:grid-cols-1">
@@ -387,7 +391,7 @@ function TeamDailyKpi() {
         { label: t("View Detail"), testId: "view-entries", icon: <Eye />, href: `/daily-kpi/${row.employee.id}` },
         { label: t("View History"), testId: "view-history", icon: <History />, href: `/daily-kpi/${row.employee.id}/history` },
         // W8: the same Finalize as on Performance Review, so HR does not have to switch screens.
-        { label: t("Finalize from Daily KPI"), testId: "finalize-daily", icon: <CheckCircle2 />, onSelect: () => setFinalizing(row), hidden: !row.compiled || Boolean(row.scorecard) || !canAssess(snapshot, row.employee.id) },
+        { label: t("Finalize from Daily KPI"), testId: "finalize-daily", icon: <CheckCircle2 />, onSelect: () => setFinalizing(row), hidden: !row.compiled || Boolean(row.scorecard) || !canFinalize(snapshot, row.employee.id) },
       ]} />} />
     {finalizing?.compiled && <FinalizeDailyModal employeeId={finalizing.employee.id} period={period} compiled={finalizing.compiled} onClose={() => setFinalizing(null)} onSaved={(scorecardId) => setSaved({ employeeId: finalizing.employee.id, scorecardId })} />}
   </section>;
@@ -460,7 +464,7 @@ const DOT = "absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-
 const SWATCH = "relative inline-flex size-5 shrink-0 items-center justify-center text-[10px] tabular-nums";
 
 /** Working days up to today in Monday–Friday columns, so a gap lines up under its weekday; filled days stay as context. */
-function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: string; missed: readonly string[]; todayOpen: boolean; selected: string; onPick: (day: string, from: HTMLElement) => void }) {
+function MonthDays({ period, missed, finalized, todayOpen, selected, onPick }: { period: string; missed: readonly string[]; finalized: ReadonlySet<string>; todayOpen: boolean; selected: string; onPick: (day: string, from: HTMLElement) => void }) {
   const { t, language } = useLanguage();
   const now = today();
   const open = new Set(todayOpen ? [...missed, now] : missed);
@@ -485,6 +489,8 @@ function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: st
             className="group flex h-10 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500 sm:h-9">
             <span className={cx(mark, !picked && !isToday && "font-semibold text-ink group-hover:bg-primary-50 group-hover:text-primary-600", !picked && isToday && "group-hover:bg-primary-50")}>
               {Number(day.slice(8))}<span aria-hidden="true" className={cx(DOT, picked && "bg-white")} /></span></button>
+          : finalized.has(day) ? <span key={day} style={style} data-testid={`finalized-${day}`} className="flex h-10 items-center justify-center text-success sm:h-9">
+            <span className={cx(mark, "gap-0.5 font-semibold")}><CheckCheck aria-hidden="true" className="size-3.5" />{Number(day.slice(8))}</span><span className="sr-only">, {t("Difinalisasi HR")}</span></span>
           : <span key={day} style={style} className="flex h-10 items-center justify-center text-ink-3 sm:h-9">
             <span className={cx(mark, "gap-0.5")}><Check aria-hidden="true" className="size-3" />{Number(day.slice(8))}</span><span className="sr-only">, {t("Filled")}</span></span>;
       })}
@@ -496,6 +502,7 @@ function MonthDays({ period, missed, todayOpen, selected, onPick }: { period: st
       <li className="inline-flex items-center gap-1.5"><span className={cx(SWATCH, "text-ink-3")}><Check className="size-3" /></span>{t("Filled")}</li>
       <li className="inline-flex items-center gap-1.5"><span className={cx(SWATCH, TODAY)} />{t("Today")}</li>
       <li className="inline-flex items-center gap-1.5"><span className={cx(SWATCH, PICKED)} />{t("Dibuka di form")}</li>
+      <li className="inline-flex items-center gap-1.5"><span className={cx(SWATCH, "text-success")}><CheckCheck className="size-3.5" /></span>{t("Difinalisasi HR")}</li>
     </ul>
   </div>;
 }

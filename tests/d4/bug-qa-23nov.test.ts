@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { scoreText, typedScore } from "@/modules/d4/kpi/scale";
 import { listScore } from "@/modules/d4/web/data/selectors";
 import { isDirty, openDailyForm, scoreProblem } from "@/modules/d4/web/features/daily/entry";
-import { actualInput, scorecardTotal } from "@/modules/d4/web/features/kpi/KpiFormModal";
+import { scorecardTotal } from "@/modules/d4/web/features/kpi/KpiFormModal";
 
 // BUG-FN-D4-001 (QA, 17 Nov 2026): Actual 1–100 accepted and showed "00000" and "00085".
+// Builds a line from a typed number, as the removed manual form did; the API now compiles scores from Daily KPI.
+const actualInput = (value: string) => { const score = value.trim() ? Number(value) : NaN; return Number.isFinite(score) ? { actual: String(score), raw_score: score } : { actual: "", raw_score: null }; };
+
 describe("typedScore: score fields drop leading zeros (BUG-FN-D4-001)", () => {
   it("drops zeros in front of another digit, typed or pasted", () => {
     expect(typedScore("00085", 100)).toBe("85");
@@ -18,7 +21,6 @@ describe("typedScore: score fields drop leading zeros (BUG-FN-D4-001)", () => {
     expect(typedScore("00000", 100)).toBe("0");
     expect(typedScore("0", 100)).toBe("0");
     expect(scoreProblem(typedScore("00000", 100) ?? "", 100)).toBe("Di luar rentang: isi 1 sampai 100.");
-    expect(actualInput(typedScore("00000", 100) ?? "").raw_score).toBe(0);
   });
 
   it("still refuses text above the scale, so at most three digits fit", () => {

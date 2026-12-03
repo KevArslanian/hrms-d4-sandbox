@@ -5,11 +5,10 @@ import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { DailyCompilation } from "../../../kpi/daily";
 import { performanceBand } from "../../../kpi/scale";
-import { alertHref, canAssess, formatDate, formatPeriod, formatScorecard, type Snapshot } from "../../data/selectors";
+import { alertHref, canAssess, canFinalize, formatDate, formatPeriod, formatScorecard, type Snapshot } from "../../data/selectors";
 import { FormModal } from "../../ui/forms";
 import { Button, ButtonLink, cx, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
-import { KpiFormModal } from "../kpi/KpiFormModal";
 import { BulkTrainingModal } from "../training/BulkModals";
 import { TrainingFormModal, TrainingProgressModal } from "../training/TrainingModals";
 import { bulkSummary, type BulkNeed } from "../../data/bulk";
@@ -19,7 +18,7 @@ import { useLanguage } from "../../i18n/LanguageProvider";
 
 export type SummaryRow = TileRow & { position: string; period?: string; compiled: DailyCompilation | null };
 type TileKey = "total" | "dev" | "training" | "kpi";
-type Action = { name: string } & ({ kind: "training"; employeeId: string; needId: string } | { kind: "progress"; trainingId: string } | { kind: "review"; employeeId: string } | { kind: "finalize"; employeeId: string; compiled: DailyCompilation } | { kind: "bulk-training"; needs: BulkNeed[] });
+type Action = { name: string } & ({ kind: "training"; employeeId: string; needId: string } | { kind: "progress"; trainingId: string } | { kind: "finalize"; employeeId: string; compiled: DailyCompilation } | { kind: "bulk-training"; needs: BulkNeed[] });
 
 // A flex column, since a button centres its content vertically and the tiles in one row stretch to the tallest.
 const tileBox = "flex w-full flex-col rounded-2xl border border-line bg-surface p-5 text-left shadow-card";
@@ -89,8 +88,6 @@ export function SummaryTiles({ snapshot, rows, period, noKpi, open: requested, o
       onSaved={(id) => notice(t("Training untuk {name} tersimpan.", { name: action.name }), `/training/${id}`)} />}
     {action?.kind === "progress" && <TrainingProgressModal trainingId={action.trainingId} onClose={back}
       onSaved={() => notice(t("Progress training {name} tersimpan.", { name: action.name }), `/training/${action.trainingId}`)} />}
-    {action?.kind === "review" && <KpiFormModal employeeId={action.employeeId} period={period} onClose={back}
-      onSaved={(id) => notice(t("Performance Review {name} tersimpan.", { name: action.name }), `/performance/scorecard/${id}`)} />}
     {action?.kind === "bulk-training" && <BulkTrainingModal needs={action.needs} onClose={back}
       onDone={(outcome) => notice(bulkSummary(outcome, "training", t), "/training")} />}
     {action?.kind === "finalize" && <FinalizeDailyModal employeeId={action.employeeId} period={period} compiled={action.compiled} onClose={back}
@@ -243,14 +240,13 @@ function ReviewList({ snapshot, period, members, onAction }: { snapshot: Snapsho
   return <>
     {members.notReviewed.length > 0 && <Section title={t("Belum direview")} count={members.notReviewed.length} testId="summary-review-missing">
       {members.notReviewed.map((item) => {
-        const writer = canAssess(snapshot, item.employee.id);
+        const writer = canFinalize(snapshot, item.employee.id);
         const name = item.employee.fullName;
         const compiled = item.compiled;
         return row(item, compiled ? <>
           <span className="inline-flex items-center gap-2 text-sm tabular-nums text-ink">{formatScorecard({ overallScore: compiled.total, definitionVersion: compiled.definitionVersion })}<StatusBadge status="Compiled" /></span>
           {writer && <Button variant="secondary" data-testid={`btn-summary-finalize-${item.employee.id}`} onClick={() => onAction({ kind: "finalize", employeeId: item.employee.id, compiled, name })}>{t("Finalize")}</Button>}
-        </> : writer ? <Button variant="secondary" data-testid={`btn-summary-add-review-${item.employee.id}`} onClick={() => onAction({ kind: "review", employeeId: item.employee.id, name })}>{t("Add Performance Review")}</Button>
-          : <span className="text-sm text-ink-3">{t("Belum ada")}</span>);
+        </> : <span data-testid={`summary-no-daily-${item.employee.id}`} className="text-sm text-ink-3">{t("Belum ada Daily KPI")}</span>);
       })}
     </Section>}
     {members.invalid.length > 0 && <Section title={t("Data tidak valid")} count={members.invalid.length} testId="summary-review-invalid">

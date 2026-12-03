@@ -3,6 +3,8 @@ import { catalogFor, indicatorsFor, KPI_V51_CATALOG, seedCatalogSet, type KpiCat
 import { createFixtureSource } from "@/modules/d4/web/data/fixture-source";
 import { ApiError } from "@/modules/d4/shared/errors";
 import type { D4LiveSnapshot } from "@/modules/d4/supabase/types";
+import { DAILY_SET_MISMATCH, FINALIZE_HR_ONLY, NO_DAILY_TO_FINALIZE } from "@/modules/d4/kpi/daily";
+import { dailyEntry } from "./daily-seed";
 
 // The real route handlers and the real session guard (modules/d4/server/_lib/session.ts) run here.
 // Only the layer underneath is replaced: the Supabase server client (auth.getUser + the d4_user_access
@@ -131,8 +133,13 @@ beforeEach(() => {
     kpiAssessments: base.kpiAssessments!.map((item) => item.id === "FIX-D4-KPI-001" ? { ...item, id: KPI_ALFA } : item),
     developmentVersions: base.developmentVersions.map((item) => item.needId === "FIX-D4-DEV-001" ? { ...item, needId: NEED } : item),
     trainingVersions: base.trainingVersions.map((item) => item.trainingId === "FIX-D4-TRN-001" ? { ...item, trainingId: TRAINING, developmentNeedId: NEED } : item),
+    // A Performance Review finalizes the period's Daily KPI (1 Dec 2026). Kak Ismi's two days of September and October
+    // average to [4.5, 3.5, 4.5, 2.5, 1.5], stored rounded as DAILY_SCORES. Replaces the fixture's rows of today's month.
+    kpiDaily: ["2026-09", "2026-10"].flatMap((period) => [dailyEntry(ALFA, period, 1, [4, 3, 5, 2, 1]), dailyEntry(ALFA, period, 2, [5, 4, 4, 3, 2])]),
   };
 });
+const DAILY_SCORES = [5, 4, 5, 3, 2];
+const savedLines = () => (writes[0].args[0] as { lines: { kpi_name: string; weight_percent: number; target: string; actual: string; raw_score: number; comment: string }[] }).lines;
 afterEach(() => { vi.unstubAllEnvs(); });
 
 const evaluationBody = (patch: Record<string, unknown> = {}) => ({
@@ -204,7 +211,8 @@ describe("session guard: real requireWriter over a mocked Supabase client", () =
     expect(writes).toHaveLength(0);
   });
 
-  it.each(writeRoutes.flatMap(([name, send]) => [["HR", MERCURY, name, send], ["MANAGER", BRAVO, name, send]] as const))(
+  // A Performance Review is HR finalizing Daily KPI (1 Dec 2026), so MANAGER passes every write guard but that one.
+  it.each(writeRoutes.flatMap(([name, send]) => [["HR", MERCURY, name, send], ...name === "POST /kpi-assessments" ? [] : [["MANAGER", BRAVO, name, send] as const]] as const))(
     "%s passes the guard on %s (201)", async (role, employeeId, _name, send) => {
       signIn(role, employeeId);
       const res = await call(send());
@@ -212,6 +220,13 @@ describe("session guard: real requireWriter over a mocked Supabase client", () =
       // A training write may add the requirement revision that follows it (13 Nov 2026); the route's own write comes first.
       expect(writes.length).toBeGreaterThan(0);
     });
+
+  it("refuses MANAGER on POST /kpi-assessments with 403: only HR finalizes a Performance Review", async () => {
+    signIn("MANAGER", BRAVO);
+    const res = await call(kpi.POST(post(kpiBody())));
+    expect(res).toMatchObject({ status: 403, body: { error: { code: "FORBIDDEN", message: FINALIZE_HR_ONLY } } });
+    expect(writes).toHaveLength(0);
+  });
 
   // requireWriter also needs the actor's employee record: writes are attributed to it and checked against self-assessment.
   describe.each(["HR", "MANAGER"] as const)("%s account without employee_id", (role) => {
@@ -310,6 +325,48 @@ describe("POST /kpi-assessments", () => {
     const res = await call(kpi.POST(post(kpiBody())));
     expect(res.status).toBe(201);
     expect((writes[0].args[0] as { evaluatorName: string }).evaluatorName).toBe("Mrs. Maya");
+    expect(savedLines().map((line) => line.raw_score)).toEqual(DAILY_SCORES);
+  });
+
+  it("finalizes the Daily KPI: each line stores the rounded average of the newest entry per day", async () => {
+    // Day 2 corrected later the same day: the correction counts and the earlier row of that day does not.
+    snapshot = { ...snapshot, kpiDaily: [...snapshot.kpiDaily!, dailyEntry(ALFA, "2026-10", 2, [1, 2, 3, 4, 5], { createdAt: "2026-10-02T15:00:00.000Z" })] };
+    const res = await call(kpi.POST(post(kpiBody())));
+    expect(res.status).toBe(201);
+    // Day 1 [4,3,5,2,1] and the corrected day 2 [1,2,3,4,5] average to [2.5, 2.5, 4, 3, 3].
+    expect(savedLines().map((line) => [line.raw_score, line.actual])).toEqual([[3, "3"], [3, "3"], [4, "4"], [3, "3"], [3, "3"]]);
+  });
+
+  it("ignores scores, Core KPI names and weights sent by the client and stores the compiled Daily KPI scores", async () => {
+    const sent = kpiBody();
+    const body = { ...sent, lines: sent.lines.map((line, index) => ({ ...line, raw_score: [3.5, 101, null, 0, 1][index], kpi_name: "Nama KPI baru", weight_percent: 1 })) };
+    const res = await call(kpi.POST(post(body)));
+    expect(res.status).toBe(201);
+    const current = snapshot.kpiAssessments!.find((item) => item.id === KPI_ALFA)!;
+    expect(savedLines().map((line) => [line.kpi_name, line.weight_percent, line.raw_score])).toEqual(current.lines.map((line, index) => [line.kpi_name, line.weight_percent, DAILY_SCORES[index]]));
+  });
+
+  it("keeps the realisation comment sent per line, trimmed", async () => {
+    const body = kpiBody();
+    body.lines = body.lines.map((line, index) => ({ ...line, comment: index === 1 ? "  Realisasi 98% SLA  " : "" }));
+    const res = await call(kpi.POST(post(body)));
+    expect(res.status).toBe(201);
+    expect(savedLines().map((line) => line.comment)).toEqual(["", "Realisasi 98% SLA", "", "", ""]);
+  });
+
+  it("refuses a period without Daily KPI for the employee", async () => {
+    snapshot = { ...snapshot, kpiDaily: snapshot.kpiDaily!.filter((entry) => entry.period !== "2026-10") };
+    const res = await call(kpi.POST(post(kpiBody())));
+    expect(res).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED", message: NO_DAILY_TO_FINALIZE } } });
+    expect(writes).toHaveLength(0);
+  });
+
+  it("refuses a Daily KPI set that differs from the period's catalog", async () => {
+    // The newest day was scored on V6 while October is a V5.1 period here.
+    snapshot = { ...snapshot, kpiDaily: [...snapshot.kpiDaily!, dailyEntry(ALFA, "2026-10", 3, [90, 90, 90, 90, 90], { version: "V6" })] };
+    const res = await call(kpi.POST(post(kpiBody())));
+    expect(res).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED", message: DAILY_SET_MISMATCH } } });
+    expect(writes).toHaveLength(0);
   });
 
   it("saves KPI, evaluation notes and evidence as one Penilaian Kinerja", async () => {
@@ -321,8 +378,6 @@ describe("POST /kpi-assessments", () => {
   it.each([
     ["duplicate period", { period: "2026-09" }, /sudah ada/],
     ["wrong KPI role", { roleOrder: 99 }, /./],
-    ["four lines", { lines: [] }, /./],
-    ["fractional score", { fractional: true }, /Actual untuk .*bilangan bulat/],
     ["unknown employee", { employeeId: uuid(500) }, /tidak ditemukan/],
     ["no evaluation notes", { generalNotes: "   " }, /Notes wajib/],
     ["no evidence", { evidenceReference: " " }, /Reference wajib/],
@@ -331,10 +386,7 @@ describe("POST /kpi-assessments", () => {
     ["null evidence", { evidenceReference: null }, /Reference wajib/],
     ["missing evidence", { evidenceReference: undefined }, /Reference wajib/],
   ])("rejects %s", async (_name, patch: Record<string, unknown>, message) => {
-    const { fractional, ...rest } = patch;
-    const body = kpiBody(rest);
-    if (fractional) body.lines = body.lines.map((line) => ({ ...line, raw_score: 3.5 }));
-    const res = await call(kpi.POST(post(body)));
+    const res = await call(kpi.POST(post(kpiBody(patch))));
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(res.status).toBeLessThan(500);
     expect(res.body.error?.message).toMatch(message);
@@ -374,13 +426,14 @@ describe("POST /kpi-assessments", () => {
     expect(writes).toHaveLength(0);
   });
 
-  it("scores a three-KPI set with three lines and refuses five", async () => {
+  // The line count follows the catalog set; the number of lines the client sends no longer matters.
+  it("scores a three-KPI set with three lines from its Daily KPI", async () => {
     const role = kpiBody().roleOrder;
     catalogRows = threeKpi(role);
-    expect((await call(kpi.POST(post(kpiBody())))).status).toBe(422);
-    const res = await call(kpi.POST(post(kpiBody({ lines: kpiBody().lines.slice(0, 3) }))));
+    snapshot = { ...snapshot, kpiDaily: [dailyEntry(ALFA, "2026-10", 1, [4, 3, 5], { roleOrder: role }), dailyEntry(ALFA, "2026-10", 2, [5, 3, 4], { roleOrder: role })] };
+    const res = await call(kpi.POST(post(kpiBody())));
     expect(res.status).toBe(201);
-    expect((writes[0].args[0] as { lines: { weight_percent: number }[] }).lines.map((line) => line.weight_percent)).toEqual([40, 35, 25]);
+    expect(savedLines().map((line) => [line.weight_percent, line.raw_score])).toEqual([[40, 5], [35, 3], [25, 5]]);
   });
 
   it("rejects a period before any catalog version is in force", async () => {
@@ -394,19 +447,9 @@ describe("POST /kpi-assessments", () => {
   it("stores the catalog version in force for the period", async () => {
     catalogRows = [...KPI_V51_CATALOG, ...KPI_V51_CATALOG.map((row) => ({ ...row, source_version: "V6" }))];
     catalogVersions = [{ source_version: "V5.1", effective_from: "2000-01" }, { source_version: "V6", effective_from: "2026-10" }];
+    snapshot = { ...snapshot, kpiDaily: [dailyEntry(ALFA, "2026-10", 1, [90, 80, 70, 85, 100], { version: "V6" })] };
     const res = await call(kpi.POST(post(kpiBody())));
     expect(res).toMatchObject({ status: 201, body: { data: { definitionVersion: "V6" } } });
-  });
-
-  // Core KPI names are editable; weights always come from the catalog, not the request.
-  it("keeps an edited Core KPI name and the catalog weight", async () => {
-    const body = kpiBody();
-    body.lines = body.lines.map((line, index) => index ? line : { ...line, kpi_name: "Nama KPI baru", weight_percent: 1 });
-    const res = await call(kpi.POST(post(body)));
-    expect(res.status).toBe(201);
-    const saved = (writes[0].args[0] as { lines: { kpi_name: string; weight_percent: number }[] }).lines[0];
-    expect(saved.kpi_name).toBe("Nama KPI baru");
-    expect(saved.weight_percent).toBe(kpiBody().lines[0].weight_percent);
   });
 
   // The target is fixed (85 unless the catalog carries one); whatever the form sends is ignored.
@@ -425,39 +468,25 @@ describe("POST /kpi-assessments", () => {
       catalogRows = [...KPI_V51_CATALOG, ...KPI_V51_CATALOG.map((row) => ({ ...row, source_version: "V6" }))];
       catalogVersions = [{ source_version: "V5.1", effective_from: "2000-01" }, { source_version: "V6", effective_from: "2026-11" }];
     };
-    const withScore = (period: string, rawScore: number) => { const body = kpiBody({ period, evaluationDate: "2026-11-15" }); body.lines = body.lines.map((line) => ({ ...line, raw_score: rawScore })); return body; };
     // A V6 scorecard is dated in or after Nov 2026 (D4-FN-01), so these run on a clock in that month.
     beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-20T03:00:00Z")); });
     afterEach(() => { vi.useRealTimers(); });
 
-    it("accepts a score up to 100 for a V6 period", async () => {
+    it("stores the 1–100 Daily KPI averages of a V6 period", async () => {
       useV6();
-      const res = await call(kpi.POST(post(withScore("2026-11", 85))));
+      snapshot = { ...snapshot, kpiDaily: [dailyEntry(ALFA, "2026-11", 3, [90, 80, 70, 85, 100], { version: "V6" }), dailyEntry(ALFA, "2026-11", 4, [85, 81, 70, 84, 99], { version: "V6" })] };
+      const res = await call(kpi.POST(post(kpiBody({ period: "2026-11" }))));
       expect(res.status).toBe(201);
       expect((writes[0].args[0] as { definitionVersion: string }).definitionVersion).toBe("V6");
+      expect(savedLines().map((line) => line.raw_score)).toEqual([88, 81, 70, 85, 100]);
     });
 
-    it("rejects 101 for a V6 period", async () => {
+    it("refuses a V6 period whose Daily KPI is still empty", async () => {
       useV6();
-      const res = await call(kpi.POST(post(withScore("2026-11", 101))));
-      expect(res.status).toBe(422);
+      const res = await call(kpi.POST(post(kpiBody({ period: "2026-11" }))));
+      expect(res).toMatchObject({ status: 422, body: { error: { message: NO_DAILY_TO_FINALIZE } } });
       expect(writes).toHaveLength(0);
     });
-
-    it("still rejects a score above 5 for a V5.1 period", async () => {
-      useV6();
-      const res = await call(kpi.POST(post(withScore("2026-10", 85))));
-      expect(res.status).toBe(422);
-      expect(writes).toHaveLength(0);
-    });
-  });
-
-  it("rejects an empty Core KPI name", async () => {
-    const body = kpiBody();
-    body.lines = body.lines.map((line, index) => index ? line : { ...line, kpi_name: " " });
-    const res = await call(kpi.POST(post(body)));
-    expect(res.status).toBe(422);
-    expect(writes).toHaveLength(0);
   });
 
   it("accepts a revision of the current scorecard", async () => {
@@ -486,9 +515,10 @@ describe("POST /kpi-assessments", () => {
   });
 
   it("rejects a self scorecard", async () => {
-    signIn("MANAGER", ALFA);
+    signIn("HR", ALFA);
     const res = await call(kpi.POST(post(kpiBody())));
-    expect(res).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED" } } });
+    expect(res).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED", message: expect.stringMatching(/diri sendiri/) } } });
+    expect(writes).toHaveLength(0);
   });
 });
 
@@ -935,12 +965,14 @@ describe("KPI from D1 through the views", () => {
     const lines = indicatorsFor(catalogFor(views!, "2026-11")!, 1007).map((row) => ({
       indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: "", actual: "88", raw_score: 88, comment: "",
     }));
+    snapshot = { ...snapshot, kpiDaily: [dailyEntry(KAK_DIAN, "2026-11", 20, [80, 85, 90, 75, 70], { version: catalogFor(views!, "2026-11")!.version, roleOrder: 1007 })] };
     const body = { employeeId: KAK_DIAN, roleOrder: 1007, period: "2026-11", evaluationDate: "2026-11-24", status: "completed", lines, generalNotes: "Uji", evidenceReference: "DOC-1",
       revisionOf: latestForPeriod(snapshot.kpiAssessments ?? [], KAK_DIAN, "2026-11")?.id ?? null };
     expect((await call(kpi.POST(post({ ...body, roleOrder: 10 })))).status).toBe(422);
     const res = await call(kpi.POST(post(body)));
     expect(res.status).toBe(201);
     expect((writes[0].args[0] as { roleOrder: number }).roleOrder).toBe(1007);
+    expect(savedLines().map((line) => [line.kpi_name, line.raw_score])).toEqual(lines.map((line, index) => [line.kpi_name, [80, 85, 90, 75, 70][index]]));
   });
 });
 

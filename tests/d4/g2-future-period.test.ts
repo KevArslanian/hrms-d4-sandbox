@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { KPI_V51_CATALOG, seedCatalogSet } from "@/modules/d4/kpi/catalog";
 import { createFixtureSource } from "@/modules/d4/web/data/fixture-source";
 import type { D4LiveSnapshot } from "@/modules/d4/supabase/types";
+import { dailyEntry } from "./daily-seed";
 
 // Same layering as api.test.ts: real route handler and session guard, mocked Supabase client and repository.
 const MERCURY = "d4000000-0000-4000-8000-000000000012"; // HR
@@ -45,7 +46,9 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-20T03:00:00Z"));
   writes.length = 0;
-  snapshot = { ...base, kpiAssessments: base.kpiAssessments!.map((item) => item.id === "FIX-D4-KPI-001" ? { ...item, id: KPI_ALFA } : item) };
+  // A Performance Review finalizes the period's Daily KPI (1 Dec 2026), so the running period needs a scored day.
+  snapshot = { ...base, kpiAssessments: base.kpiAssessments!.map((item) => item.id === "FIX-D4-KPI-001" ? { ...item, id: KPI_ALFA } : item),
+    kpiDaily: [dailyEntry(ALFA, "2026-11", 19, [4, 4, 4, 4, 4])] };
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 

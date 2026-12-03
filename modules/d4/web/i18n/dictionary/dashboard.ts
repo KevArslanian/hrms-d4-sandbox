@@ -1,6 +1,12 @@
 import type { Dictionary } from "./types";
 
 export const dashboard = {
+  "View Daily KPI": { id: "Lihat Daily KPI" },
+  "Belum ada Daily KPI berskala 1–100 pada tanggal ini.": { en: "No 1–100 Daily KPI on this date yet." },
+  "Belum ada Daily KPI pada periode ini, jadi tampilan per hari masih kosong. Pilih periode lain atau tampilan per periode.": { en: "No Daily KPI in this period yet, so the per-day view is empty. Choose another period or the per-period view." },
+  "Performance view": { id: "Tampilan performa" },
+  "Per period": { id: "Per periode" },
+  "Per day (Daily KPI)": { id: "Per hari (Daily KPI)" },
   // People Dashboard: header, filters, table
   "KPI, performance, gap kompetensi, development, dan training per pegawai untuk periode yang sama.": { en: "KPI, performance, competency gaps, development and training per employee for the same period." },
   "Performance": { id: "Kinerja" },

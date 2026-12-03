@@ -2,17 +2,19 @@
 
 import { HIGH_ABOVE, performanceBand, scaleMaxOf, scoreText, UNDER_BELOW } from "../../../kpi/scale";
 import Link from "next/link";
-import { History, Plus } from "lucide-react";
+import { History, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { catalogFor } from "../../../kpi/catalog";
-import { revisionNumber } from "../../../shared/rules";
+import { compileDaily } from "../../../kpi/daily";
+import { latestForPeriod, periodState, revisionNumber, revisionsLeft } from "../../../shared/rules";
 import type { KpiAssessment } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { canAssess, developmentNeeds, employeeById, employeeMeta, evaluationsOf, formatDate, formatDateTime, formatGap, formatPeriod, formatScorecard, thisMonth } from "../../data/selectors";
+import { canFinalize, developmentNeeds, employeeById, employeeMeta, evaluationsOf, formatDate, formatDateTime, formatGap, formatPeriod, formatScorecard, thisMonth } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DetailHeader, NotFound } from "../../ui/layout";
 import { Button, ButtonLink, Card, ClampedText, DetailField, InfoGrid, Notice, SourceChip, StatusBadge } from "../../ui/primitives";
-import { KpiFormModal, LineComment, targetLabel, weighted } from "./KpiFormModal";
+import { FinalizeDailyModal } from "./FinalizeDailyModal";
+import { LineComment, targetLabel, weighted } from "./KpiFormModal";
 
 export const scorecardStatus = (item?: KpiAssessment) => !item ? "Not Evaluated" : item.status === "completed" ? "Completed" : "Draft";
 
@@ -37,7 +39,7 @@ export function SavedScorecardNotice({ scorecard }: { scorecard?: KpiAssessment 
 export function KpiDetailPage({ id }: { id: string }) {
   const snapshot = useSnapshot();
   const { t, language } = useLanguage();
-  const [adding, setAdding] = useState(false);
+  const [revising, setRevising] = useState(false);
   const [savedId, setSavedId] = useState("");
   const scorecard = (snapshot.kpiAssessments ?? []).find((item) => item.id === id);
   const employee = scorecard && employeeById(snapshot, scorecard.employeeId);
@@ -49,11 +51,17 @@ export function KpiDetailPage({ id }: { id: string }) {
   const revision = revisionNumber(snapshot.kpiAssessments ?? [], scorecard);
   // The Gap column is only for 1–100 scorecards; a 1–5 one says n/a once, in the summary.
   const gapColumn = scaleMaxOf(scorecard.definitionVersion) === 100;
+  // The period's one revision is a second finalization of the same Daily KPI: only on the latest version, while the
+  // period is open, by an HR other than the employee (Mas Bram, 1 Dec 2026).
+  const records = snapshot.kpiAssessments ?? [];
+  const compiled = compileDaily(snapshot.kpiDaily ?? [], employee.id, scorecard.period);
+  const revisable = canFinalize(snapshot, employee.id) && Boolean(compiled) && latestForPeriod(records, employee.id, scorecard.period)?.id === scorecard.id
+    && revisionsLeft(records, employee.id, scorecard.period) > 0 && periodState(scorecard.period, snapshot.periodReopenings ?? []) === "open";
   return <>
     <DetailHeader crumbs={[{ label: "HRMS" }, { label: "Performance Review", href: "/performance" }, { label: t("Detail") }]} backHref={`/performance/history/${employee.id}`}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), t("Period {period}", { period: formatPeriod(scorecard.period, language) })]} status={scorecardStatus(scorecard)}
       actions={<><ButtonLink href={`/performance/history/${employee.id}`} icon={<History className="size-4" />} testId="view-history">{t("View History")}</ButtonLink>
-        {canAssess(snapshot, employee.id) && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="btn-add-penilaian">{t("Add Performance Review")}</Button>}</>} />
+        {revisable && <Button icon={<RefreshCw className="size-4" />} onClick={() => setRevising(true)} data-testid="btn-revise-from-daily">{t("Revise from Daily KPI")}</Button>}</>} />
     {savedId !== scorecard.id && <SavedScorecardNotice scorecard={(snapshot.kpiAssessments ?? []).find((item) => item.id === savedId)} />}
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
       <Card title="Core KPI" padded={false}>
@@ -91,6 +99,6 @@ export function KpiDetailPage({ id }: { id: string }) {
         </Card>
       </div>
     </div>
-    {adding && <KpiFormModal employeeId={employee.id} onClose={() => setAdding(false)} onSaved={setSavedId} />}
+    {revising && compiled && <FinalizeDailyModal employeeId={employee.id} period={scorecard.period} compiled={compiled} revision={scorecard} onClose={() => setRevising(false)} onSaved={setSavedId} />}
   </>;
 }

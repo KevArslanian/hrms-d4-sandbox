@@ -22,6 +22,8 @@ export function visibleEmployees(snapshot: Snapshot): readonly EmployeeReference
 /** Employees the signed-in evaluator may assess: never themselves. */
 /** Writer acting on someone else's record: nobody adds a scorecard or evaluation for themselves. */
 export const canAssess = (snapshot: Snapshot, employeeId: string) => canWrite(snapshot) && employeeId !== snapshot.actorEmployeeId;
+/** Mas Bram (1 Dec 2026): a Performance Review is only HR finalizing Daily KPI, and never an HR's own. */
+export const canFinalize = (snapshot: Snapshot, employeeId: string) => snapshot.role === "HR" && employeeId !== snapshot.actorEmployeeId;
 export const assessableEmployees = (snapshot: Snapshot) => visibleEmployees(snapshot).filter((item) => item.id !== snapshot.actorEmployeeId);
 
 const newestFirst = <T extends { createdAt: string }>(items: readonly T[]) => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -370,9 +372,6 @@ export function formatGap(score: number | null | undefined, definitionVersion?: 
 
 /** "4.10 / 5" for a V5.1 scorecard, "82.50 / 100" for V6: every scorecard shows the scale it was saved under. */
 export const formatScorecard = (scorecard: { overallScore: number | null; definitionVersion?: string | null }): string => formatScore(scorecard.overallScore, scaleMaxOf(scorecard.definitionVersion));
-
-/** Raw-score criteria from KPI Scorecard V3.1/V5.1 sheet "KPI Scoring Card"; shared by KPI and evaluation results. */
-export const SCORE_LABELS: Record<number, string> = { 1: msg("Very Poor"), 2: msg("Poor"), 3: msg("Fair"), 4: msg("Good"), 5: msg("Very Good") };
 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
 
