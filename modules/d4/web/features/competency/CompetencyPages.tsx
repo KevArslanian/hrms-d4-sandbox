@@ -30,7 +30,7 @@ const STATUS_FILTER = ["Not Evaluated", "Met", "Gap", "Insufficient Data"];
 function AssessedWithField({ value, onChange, className }: { value: string; onChange: (value: string) => void; className?: string }) {
   const { t } = useLanguage();
   return <TextField label={t("Assessed with")} testId="assessed-with" maxLength={200} value={value} onChange={(event) => onChange(event.target.value)} className={className}
-    placeholder={t("Contoh: Rina, Finance Manager")} helper={`${t("Opsional. Dinilai bersama atasan atau departemen yang mengajukan kebutuhan pegawai (nama/jabatan).")} ${value.length}/200`} />;
+    placeholder={t("Contoh: Rina, Finance Manager")} helper={t("Opsional. Dinilai bersama atasan atau departemen yang mengajukan kebutuhan pegawai (nama/jabatan).")} />;
 }
 
 // Below md each competency becomes a stacked block and every cell shows its column name (same pattern as the KPI lines table).

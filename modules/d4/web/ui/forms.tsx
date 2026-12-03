@@ -212,13 +212,25 @@ export function SortFilter({ value, onChange }: { value: string; onChange: (valu
 
 /* ---------- Form fields ---------- */
 
-function FieldShell({ label, required, error, helper, children, id, className, count }: { label: string; required?: boolean; error?: string; helper?: string; children: ReactNode; id: string; className?: string; count?: string }) {
+/** length/max of a limited text field; the same element in forms and in table rows (lecturer, 1 Dec 2026). */
+export function CharCount({ id, value, max, testId = "char-count", className }: { id: string; value: string; max: number; testId?: string; className?: string }) {
+  return <span id={id} data-testid={testId} className={cx("shrink-0 text-xs font-normal tabular-nums text-ink-3", className)}>{value.length}/{max}</span>;
+}
+
+/** The counter is part of the field's description, so screen readers read it even when there is no helper. */
+const describedBy = (id: string, message: unknown, count: unknown) => [message ? `${id}-message` : "", count ? `${id}-count` : ""].filter(Boolean).join(" ") || undefined;
+
+// testId follows the field ("input-notes-count"), so two limited fields in one form never share one.
+type Count = { value: string; max: number; testId: string };
+const countOf = (value: unknown, max: number | undefined, field: string): Count | undefined => typeof value === "string" && max ? { value, max, testId: `${field}-count` } : undefined;
+
+function FieldShell({ label, required, error, helper, children, id, className, count }: { label: string; required?: boolean; error?: string; helper?: string; children: ReactNode; id: string; className?: string; count?: Count }) {
   const message = error ? <p id={`${id}-message`} className="text-xs text-danger">{error}</p> : helper ? <p id={`${id}-message`} className="text-xs text-ink-3">{helper}</p> : null;
   return <div className={cx("min-w-0", className)}>
     <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink-2">{label}{required && <span className="text-danger"> *</span>}</label>
     {children}
     {/* The counter sits apart from the message so it stays visible while an error replaces the helper. */}
-    {count ? <div className="mt-1.5 flex items-start justify-between gap-3">{message ?? <span />}<span id={`${id}-count`} data-testid="char-count" className="shrink-0 text-xs tabular-nums text-ink-3">{count}</span></div>
+    {count ? <div className="mt-1.5 flex items-start justify-between gap-3">{message ?? <span />}<CharCount id={`${id}-count`} {...count} /></div>
       : message && <div className="mt-1.5">{message}</div>}
   </div>;
 }
@@ -228,8 +240,10 @@ type Common = { label: string; testId?: string; required?: boolean; error?: stri
 
 export function TextField({ label, testId, required, error, helper, className, ...props }: Common & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
-  return <FieldShell {...{ label, required, error, helper, id, className }}>
-    <input id={id} data-testid={`input-${testId ?? slug(sourceText(label))}`} aria-invalid={Boolean(error)} aria-describedby={error || helper ? `${id}-message` : undefined} required={required} {...props} className={control} />
+  // A field with a limit shows the same counter as a textarea; one without (search, PIC) shows none.
+  const count = countOf(props.value, props.maxLength, `input-${testId ?? slug(sourceText(label))}`);
+  return <FieldShell {...{ label, required, error, helper, id, className, count }}>
+    <input id={id} data-testid={`input-${testId ?? slug(sourceText(label))}`} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, error || helper, count)} required={required} {...props} className={control} />
   </FieldShell>;
 }
 
@@ -376,10 +390,11 @@ export function SuggestField({ label, testId, required, error, helper, className
     window.addEventListener("resize", place);
     return () => { window.removeEventListener("scroll", place, true); window.removeEventListener("resize", place); };
   }, [shown]);
-  return <FieldShell {...{ label, required, error, helper, id, className }}>
+  const count = countOf(value, maxLength, `input-${testId ?? slug(sourceText(label))}`);
+  return <FieldShell {...{ label, required, error, helper, id, className, count }}>
     <div ref={wrapper} className="relative" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
       <input id={id} data-testid={`input-${testId ?? slug(sourceText(label))}`} role="combobox" aria-expanded={shown} aria-controls={listId} aria-autocomplete="list"
-        aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined} aria-invalid={Boolean(error)} aria-describedby={error || helper ? `${id}-message` : undefined}
+        aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, error || helper, count)}
         autoComplete="off" required={required} maxLength={maxLength} value={value} placeholder={placeholder} className={cx(control, "pr-9")}
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onChange={(event) => { onChange(event.target.value); setOpen(true); setActive(-1); }}
         onKeyDown={(event) => {
@@ -417,11 +432,9 @@ export function TextAreaField({ label, testId, required, error, helper, classNam
   const id = useId();
   // 2000 is the server limit of notes; a field with a larger one (general notes, 4000) passes its own.
   const max = props.maxLength ?? 2000;
-  // Every notes field shows the same counter (lecturer, 1 Dec 2026: some forms had one and some did not);
-  // it is part of the field's description so screen readers still read it when there is no helper.
-  const count = typeof props.value === "string" ? `${props.value.length}/${max}` : undefined;
+  const count = countOf(props.value, max, `input-${testId ?? slug(sourceText(label))}`);
   return <FieldShell {...{ label, required, error, helper, id, className, count }}>
-    <textarea id={id} data-testid={`input-${testId ?? slug(sourceText(label))}`} aria-invalid={Boolean(error)} aria-describedby={[error || helper ? `${id}-message` : "", count ? `${id}-count` : ""].filter(Boolean).join(" ") || undefined} required={required} rows={3} maxLength={2000} {...props} className={cx(control, "h-auto py-2.5")} />
+    <textarea id={id} data-testid={`input-${testId ?? slug(sourceText(label))}`} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, error || helper, count)} required={required} rows={3} maxLength={2000} {...props} className={cx(control, "h-auto py-2.5")} />
   </FieldShell>;
 }
 

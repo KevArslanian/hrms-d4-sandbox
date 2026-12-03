@@ -132,7 +132,7 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
           : t("Pegawai ini belum memiliki sumber bertipe {type}. Development tidak dibuat hanya karena waktu sudah berlalu.", { type: t(sourceTypeLabel[type]) })}</Notice></div>}
         <TextField label={t("Development objective")} testId="development-objective" required maxLength={500} value={objective} onChange={(event) => setObjective(event.target.value)} placeholder={t(OBJECTIVE_EXAMPLE)}
           error={touched && !objective.trim() ? t("Development objective wajib diisi.") : undefined} className="sm:col-span-2"
-          helper={`${suggested && objective === suggestion ? `${method.trim() ? t("Diisi dari gap kompetensi dan Method; boleh diubah.") : t("Diisi dari gap kompetensi; boleh diubah.")} ${t(OBJECTIVE_HINT)}` : `${t(OBJECTIVE_HINT)} ${t(OBJECTIVE_EXAMPLE)}.`} ${objective.length}/500`} />
+          helper={`${suggested && objective === suggestion ? `${method.trim() ? t("Diisi dari gap kompetensi dan Method; boleh diubah.") : t("Diisi dari gap kompetensi; boleh diubah.")} ${t(OBJECTIVE_HINT)}` : `${t(OBJECTIVE_HINT)} ${t(OBJECTIVE_EXAMPLE)}.`}`} />
         <PrioritySelect value={priority} onChange={setPriority} />
         <ReadOnlyField label={t("Created date")} testId="created-date" value={formatDate(today(), language)} />
         <MethodField value={method} onChange={chooseMethod} helper={t("Opsional, tetapi bila sudah diketahui akan ikut masuk ke objective sebagai cara menutup gap.")} />

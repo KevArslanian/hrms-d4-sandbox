@@ -77,7 +77,7 @@ export function FinalizeDailyModal({ employeeId, period, compiled, onClose, onSa
       <p data-testid="compiled-rule" className="text-xs leading-5 text-ink-3">{t(COMPILED_RULE)}</p>
       <TextAreaField label={t("Evaluation & Recommendation")} testId="catatan-evaluasi" required maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} error={touched && !notes.trim() ? t("Notes wajib diisi.") : undefined}
         helper={t("Hasil evaluasi, area perbaikan, dan rencana pelatihan.")} />
-      <TextField label={t("Reference")} testId="evidence-reference" required maxLength={500} value={evidence} onChange={(event) => setEvidence(event.target.value)} error={touched && !evidence.trim() ? t("Reference wajib diisi.") : undefined} helper={`${t("Nomor dokumen, tautan laporan, atau lokasi dokumen pencapaian KPI.")} ${evidence.length}/500`} />
+      <TextField label={t("Reference")} testId="evidence-reference" required maxLength={500} value={evidence} onChange={(event) => setEvidence(event.target.value)} error={touched && !evidence.trim() ? t("Reference wajib diisi.") : undefined} helper={t("Nomor dokumen, tautan laporan, atau lokasi dokumen pencapaian KPI.")} />
       {running && <div className="rounded-xl bg-warning-bg px-4 py-3 text-xs leading-5 text-warning">
         <p>{t("{period} masih berjalan. Entri Daily KPI yang disimpan setelah finalisasi tidak lagi masuk ke skor ini.", { period: formatPeriod(period, language) })}</p>
         <label className="mt-2 flex items-center gap-2 font-semibold text-ink">

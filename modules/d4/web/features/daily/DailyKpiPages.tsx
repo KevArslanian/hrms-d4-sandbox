@@ -15,7 +15,7 @@ import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { byProgress, canAssess, departmentOf, employeeById, employeeMeta, employeeSearchText, formatDate, formatDateTime, formatGap, formatPeriod, formatScore, includesText, positionOf, scorecardsOf, thisMonth, today, visibleEmployees, byRecent, lastSavedBy } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DataTable, PersonCell } from "../../ui/DataTable";
-import { DateField, FilterBar, FormError, PeriodFilter, ReadOnlyField, SearchInput, selectOnFocus, SortFilter } from "../../ui/forms";
+import { CharCount, DateField, FilterBar, FormError, PeriodFilter, ReadOnlyField, SearchInput, selectOnFocus, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, ClampedText, cx, InfoGrid, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
@@ -203,9 +203,9 @@ function MyDailyKpi({ team }: { team: boolean }) {
               {existing
                 ? <div className="col-span-2 text-xs font-semibold text-ink-3 sm:col-span-1">{t("Comment")}<ClampedText lines={2} testId={`daily-saved-comment-${row.indicator_order}`} className="mt-1 text-sm font-normal text-ink-2">{saved?.comment || "—"}</ClampedText></div>
                 : <label className="col-span-2 block text-xs font-semibold text-ink-3 sm:col-span-1">{t("Comment")}
-                  <input data-testid={`input-daily-comment-${row.indicator_order}`} maxLength={COMMENT_MAX} placeholder={t("Catatan singkat (opsional)")} value={comment}
-                    aria-describedby={comment ? `daily-comment-count-${row.indicator_order}` : undefined} onChange={(event) => setLine(index, { comment: event.target.value })} className={`mt-1 ${input}`} />
-                  {comment && <span id={`daily-comment-count-${row.indicator_order}`} data-testid={`daily-comment-count-${row.indicator_order}`} className="mt-1 block text-right font-normal tabular-nums">{comment.length}/{COMMENT_MAX}</span>}
+                  <input data-testid={`input-daily-comment-${row.indicator_order}`} aria-label={`${t("Comment")} ${row.kpi_name}`} maxLength={COMMENT_MAX} placeholder={t("Catatan singkat (opsional)")} value={comment}
+                    aria-describedby={`daily-comment-count-${row.indicator_order}`} onChange={(event) => setLine(index, { comment: event.target.value })} className={`mt-1 ${input}`} />
+                  <CharCount id={`daily-comment-count-${row.indicator_order}`} testId={`daily-comment-count-${row.indicator_order}`} value={comment} max={COMMENT_MAX} className="mt-1 block text-right" />
                 </label>}
               {problem && <p id={`daily-score-error-${row.indicator_order}`} data-testid={`daily-score-error-${row.indicator_order}`} className="col-span-2 text-xs text-danger sm:col-span-4">KPI {row.indicator_order} {row.kpi_name}: {problem}</p>}
             </li>;
