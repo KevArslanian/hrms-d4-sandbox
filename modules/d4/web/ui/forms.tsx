@@ -218,7 +218,7 @@ function FieldShell({ label, required, error, helper, children, id, className, c
     <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink-2">{label}{required && <span className="text-danger"> *</span>}</label>
     {children}
     {/* The counter sits apart from the message so it stays visible while an error replaces the helper. */}
-    {count ? <div className="mt-1.5 flex items-start justify-between gap-3">{message ?? <span />}<span data-testid="char-count" className="shrink-0 text-xs tabular-nums text-ink-3">{count}</span></div>
+    {count ? <div className="mt-1.5 flex items-start justify-between gap-3">{message ?? <span />}<span id={`${id}-count`} data-testid="char-count" className="shrink-0 text-xs tabular-nums text-ink-3">{count}</span></div>
       : message && <div className="mt-1.5">{message}</div>}
   </div>;
 }
@@ -417,10 +417,11 @@ export function TextAreaField({ label, testId, required, error, helper, classNam
   const id = useId();
   // 2000 is the server limit of notes; a field with a larger one (general notes, 4000) passes its own.
   const max = props.maxLength ?? 2000;
-  // Every notes field shows the same counter (lecturer, 1 Dec 2026: some forms had one and some did not).
+  // Every notes field shows the same counter (lecturer, 1 Dec 2026: some forms had one and some did not);
+  // it is part of the field's description so screen readers still read it when there is no helper.
   const count = typeof props.value === "string" ? `${props.value.length}/${max}` : undefined;
   return <FieldShell {...{ label, required, error, helper, id, className, count }}>
-    <textarea id={id} data-testid={`input-${testId ?? slug(sourceText(label))}`} aria-invalid={Boolean(error)} aria-describedby={error || helper ? `${id}-message` : undefined} required={required} rows={3} maxLength={2000} {...props} className={cx(control, "h-auto py-2.5")} />
+    <textarea id={id} data-testid={`input-${testId ?? slug(sourceText(label))}`} aria-invalid={Boolean(error)} aria-describedby={[error || helper ? `${id}-message` : "", count ? `${id}-count` : ""].filter(Boolean).join(" ") || undefined} required={required} rows={3} maxLength={2000} {...props} className={cx(control, "h-auto py-2.5")} />
   </FieldShell>;
 }
 
