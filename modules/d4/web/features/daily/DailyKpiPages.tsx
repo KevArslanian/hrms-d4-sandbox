@@ -458,7 +458,7 @@ const shortDay = (day: string, language: Language) => new Date(`${day}T12:00:00Z
 const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
 // Calendar marks, shared by the cells and their legend.
-const PICKED = "rounded-lg bg-primary-600 font-semibold text-white";
+const PICKED = "rounded-lg bg-primary-500 font-semibold text-white";
 const TODAY = "rounded-full font-semibold text-primary-600 ring-1 ring-inset ring-primary-500";
 const DOT = "absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-warning";
 const SWATCH = "relative inline-flex size-5 shrink-0 items-center justify-center text-[10px] tabular-nums";
