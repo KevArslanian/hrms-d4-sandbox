@@ -78,8 +78,8 @@ function Sidebar({ onNavigate, onClose }: { onNavigate: () => void; onClose: () 
   const [home, ...features] = menuFor(snapshot?.role);
   const homeActive = Boolean(home && isActive(home.href));
 
-  // Spacing, weights and the Logout shape follow the group site andima-hrms-pi (user request, 30 Nov 2026): items in
-  // regular weight, the active one medium with the teal dot before it, as there.
+  // Colours, weights and the Logout shape follow the class design system (PISD 5858:737, sidebar colour codes 7902:1175;
+  // 4 Dec 2026): #0f2342, the module button #0550d7, white items, the active one #45556c semibold on #b0c6d4 with a teal dot.
   return <div className="flex h-full flex-col bg-[#0f2342] text-white">
     {/* Design System PISD 5858:643: logo 52x35, then the wordmark, 12 px apart. */}
     <div className="relative flex shrink-0 items-center gap-3 px-4 pb-5 pt-6">
@@ -91,12 +91,12 @@ function Sidebar({ onNavigate, onClose }: { onNavigate: () => void; onClose: () 
 
     <nav aria-label={t("Main navigation")} data-testid="sidebar" className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 pb-4">
       {home && <Link href={home.href} data-testid="nav-dashboard" onClick={onNavigate} aria-current={homeActive ? "page" : undefined}
-        className={cx("flex h-10 items-center gap-3 rounded-lg px-3 font-display text-sm font-medium transition-colors",
+        className={cx("flex h-10 items-center gap-3 rounded-lg px-3 font-display text-sm font-semibold transition-colors",
           homeActive ? "bg-[#b0c6d4] text-[#45556c]" : "text-[#d9e2fc] hover:bg-white/10")}>
         <LayoutDashboard aria-hidden="true" className="size-[15px]" /> Dashboard
       </Link>}
       <button type="button" data-testid="nav-hrms" onClick={() => setHrmsOpen((v) => !v)} aria-expanded={hrmsOpen}
-        className="flex h-10 w-full items-center justify-between rounded-lg bg-primary-700 px-3 font-display text-sm font-medium tracking-[0.07px] text-white shadow-sm transition-colors hover:bg-[#0446b8]">
+        className="flex h-10 w-full items-center justify-between rounded-lg bg-primary-700 px-3 font-display text-sm font-semibold tracking-[0.07px] text-white shadow-sm transition-colors hover:bg-[#0446b8]">
         <span className="flex items-center gap-1"><Users aria-hidden="true" className="size-[18px]" /> HRMS</span>
         <ChevronDown aria-hidden="true" size={16} className={cx("transition-transform", hrmsOpen ? "rotate-0" : "-rotate-90")} />
       </button>
@@ -106,7 +106,7 @@ function Sidebar({ onNavigate, onClose }: { onNavigate: () => void; onClose: () 
           // Wraps instead of clipping: "Development Requirement" needs 179 px at 14 px Inter, the item has 177.
           return <Link key={item.href} href={item.href} data-testid={`nav-${slug(item.label)}`} onClick={onNavigate} aria-current={active ? "page" : undefined}
             className={cx("flex min-h-9 items-center rounded-lg px-3 py-1.5 text-sm leading-snug transition-colors",
-              active ? "bg-[#b0c6d4] font-medium text-[#45556c]" : "text-white hover:bg-white/10")}>
+              active ? "bg-[#b0c6d4] font-semibold text-[#45556c]" : "text-white hover:bg-white/10")}>
             {active && <span aria-hidden="true" className="mr-2 size-1.5 shrink-0 rounded-full bg-teal" />}
             {t(item.label)}
           </Link>;
@@ -118,14 +118,11 @@ function Sidebar({ onNavigate, onClose }: { onNavigate: () => void; onClose: () 
       {/* On a phone the header badge is hidden, so the sidebar is where the preview says it shows sample data. */}
       {mode === "fixture" && <p className="mb-3 rounded-lg border border-[#d9e2fc]/20 px-3 py-1.5 text-center text-[11px] text-[#d9e2fc]/80">{t("Mode pratinjau · data contoh")}</p>}
       {/* Shown in the preview as well, where it ends the preview sign-in (preview-session.ts) without contacting a server.
-          Shape, size and colours copy the group site exactly (user decision, 30 Nov 2026): fully rounded, 2 px border,
-          Poppins medium 16 px, 40 px tall, #d9364f text. It replaced a 44 px button with #e36477 text; the user wants both
-          sites identical even though #d9364f text reaches only 3.4:1 on this sidebar, below the 4.5:1 WCAG asks of 16 px
-          medium text, and Show and Tell 27 Nov item 12 asked for a 44 px target. Hover and press fill the button #d9364f
-          with white text (4.57:1); the 10% tint it once had read as no feedback at all (Gebi, 24 Nov 2026), and a phone
-          has no hover. */}
+          Class design system (PISD 2100:3226, sidebar colour codes, 4 Dec 2026): 40 px tall, radius 20, 3 px #d9364f border,
+          Poppins SemiBold 20 px. At 20 px semibold the #d9364f text is large text, where its 3.4:1 on this sidebar meets the
+          3:1 WCAG asks. Hover and press fill the button #d9364f with white text (4.57:1); a phone has no hover. */}
       <button type="button" data-testid="btn-logout" onClick={() => void signOut()} disabled={signingOut} aria-live="polite"
-        className="h-10 w-full rounded-full border-2 border-[#d9364f] font-display text-base font-medium text-[#d9364f] transition-colors hover:bg-[#d9364f] hover:text-white active:bg-[#d9364f] active:text-white focus-visible:bg-[#d9364f] focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:bg-[#d9364f] disabled:text-white">
+        className="h-10 w-full rounded-[20px] border-[3px] border-[#d9364f] font-display text-xl font-semibold text-[#d9364f] transition-colors hover:bg-[#d9364f] hover:text-white active:bg-[#d9364f] active:text-white focus-visible:bg-[#d9364f] focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:bg-[#d9364f] disabled:text-white">
         {signingOut ? t("Logging out...") : "Logout"}
       </button>
     </div>
@@ -314,7 +311,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-8 sm:px-8">{children}</main>
+      {/* Fills the width beside the sidebar on every screen (class request, 4 Dec 2026: page frames fill so all prototypes fit). */}
+      <main id="main" className="w-full space-y-6 px-4 py-8 sm:px-8">{children}</main>
     </div>
   </div>;
 }
