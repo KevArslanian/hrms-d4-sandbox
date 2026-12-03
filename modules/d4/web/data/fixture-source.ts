@@ -1,6 +1,7 @@
 import { compareCompetencies } from "../../competency/service";
 import { developmentFixtureVersions } from "../../development/fixtures";
 import { catalogFor, indicatorsFor, KPI_V51_CATALOG, roleForPosition, scorableSet, seedCatalogSet, targetOf } from "../../kpi/catalog";
+import { FINALIZE_HR_ONLY, finalizedLines } from "../../kpi/daily";
 import { scaleMaxOf } from "../../kpi/scale";
 import { performanceFixtureRecords } from "../../performance/fixtures";
 import { validatePerformanceInput } from "../../performance/validation";
@@ -237,8 +238,10 @@ export function createFixtureSource(): D4DataSource {
       update({ performance: [{ ...input, id, source: "local-demo", createdAt: now(), actor: actorName() }, ...state.performance] });
       return id;
     },
+    // Mirrors POST /api/d4/kpi-assessments: HR finalizes the period's Daily KPI; the scores come from the entries.
     async createKpiAssessment({ revisionOf, ...draft }) {
       assertWriter();
+      if (state.role !== "HR") throw new Error(FINALIZE_HR_ONLY);
       const input = { ...draft, evaluationDate: localToday(), evidenceReference: draft.evidenceReference?.trim() || null, evaluatorName: actorName() };
       assertNotSelf(state.actorEmployeeId, input.employeeId);
       assertPeriodOpen(input.period, state.periodReopenings ?? []);
@@ -248,15 +251,14 @@ export function createFixtureSource(): D4DataSource {
       const periodCatalog = catalogFor(seedCatalogSet(state.reference.positions), input.period);
       if (!periodCatalog) throw new Error(`Belum ada katalog KPI yang berlaku untuk periode ${input.period}.`);
       const indicators = indicatorsFor(periodCatalog, input.roleOrder);
-      if (!scorableSet(indicators) || input.lines.length !== indicators.length) throw new Error("Role KPI tidak ditemukan di katalog.");
+      if (!scorableSet(indicators)) throw new Error("Role KPI tidak ditemukan di katalog.");
       const employee = state.reference.employees.find((item) => item.id === input.employeeId);
       if (roleForPosition(periodCatalog, employee?.positionId) !== input.roleOrder) throw new Error("Set KPI yang dipilih bukan milik posisi pegawai ini.");
-      if (input.status === "completed" && input.lines.some((line) => line.raw_score === null)) throw new Error("Semua indikator KPI harus dinilai sebelum diselesaikan.");
-      const maxScore = scaleMaxOf(periodCatalog.version);
-      if (input.lines.some((line) => line.raw_score !== null && (!Number.isInteger(line.raw_score) || line.raw_score < 1 || line.raw_score > maxScore))) throw new Error(`Actual setiap indikator harus bilangan bulat 1 sampai ${maxScore}.`);
+      // Same limits as the API: a completed review only, realisation text up to 500 characters per line.
+      if (input.status !== "completed") throw new Error("Performance Review harus berstatus completed.");
+      if (input.lines.some((line) => (line.comment ?? "").length > 500)) throw new Error("Realisasi maksimal 500 karakter per KPI.");
+      input.lines = finalizedLines(periodCatalog, state.kpiDaily ?? [], input.employeeId, input.period, input.roleOrder, input.lines.map((line) => line.comment ?? ""));
       const id = newId("FIX-D4-KPI");
-      // The target comes from the catalog, never from the form (same rule as the server).
-      input.lines = input.lines.map((line, index) => ({ ...line, target: targetOf(indicators[index]) }));
       update({ kpiAssessments: [{ ...input, id, definitionVersion: periodCatalog.version, roleName: indicators[0].role_name, overallScore: total(input.lines), createdAt: now(), actor: actorName() }, ...(state.kpiAssessments ?? [])] });
       return id;
     },

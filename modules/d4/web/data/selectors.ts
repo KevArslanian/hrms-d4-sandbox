@@ -22,6 +22,8 @@ export function visibleEmployees(snapshot: Snapshot): readonly EmployeeReference
 /** Employees the signed-in evaluator may assess: never themselves. */
 /** Writer acting on someone else's record: nobody adds a scorecard or evaluation for themselves. */
 export const canAssess = (snapshot: Snapshot, employeeId: string) => canWrite(snapshot) && employeeId !== snapshot.actorEmployeeId;
+/** Mas Bram (1 Dec 2026): a Performance Review is only HR finalizing Daily KPI, and never an HR's own. */
+export const canFinalize = (snapshot: Snapshot, employeeId: string) => snapshot.role === "HR" && employeeId !== snapshot.actorEmployeeId;
 export const assessableEmployees = (snapshot: Snapshot) => visibleEmployees(snapshot).filter((item) => item.id !== snapshot.actorEmployeeId);
 
 const newestFirst = <T extends { createdAt: string }>(items: readonly T[]) => [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));

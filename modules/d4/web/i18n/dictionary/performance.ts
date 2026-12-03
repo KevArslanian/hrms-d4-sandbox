@@ -89,6 +89,12 @@ export const performance = {
   "Actual 1–{max}": { id: "Aktual 1–{max}" },
   "Actual {kpi}": { id: "Aktual {kpi}" },
   "Realisation": { id: "Realisasi" },
+  "Revise from Daily KPI": { id: "Revisi dari Daily KPI" },
+  "Difinalisasi HR": { en: "Finalized by HR" },
+  "Save revision": { id: "Simpan revisi" },
+  "Belum ada Daily KPI": { en: "No Daily KPI yet" },
+  "Revisi Performance Review disimpan dari Daily KPI.": { en: "Performance Review revision saved from Daily KPI." },
+  "Daily KPI periode ini memakai set KPI yang berbeda dari katalog periode ini, jadi tidak bisa difinalisasi.": { en: "This period's Daily KPI uses a different KPI set from the period's catalog, so it cannot be finalized." },
   "Realisation {kpi}": { id: "Realisasi {kpi}" },
   "Realisation: contoh Tercapai, invoice terbit < 24 jam": { en: "Realisation: e.g. Achieved, invoice issued < 24 hours", id: "Realisasi: contoh Tercapai, invoice terbit < 24 jam" },
   "Evaluation & Recommendation": { id: "Evaluasi & Rekomendasi" },
@@ -146,10 +152,10 @@ export const performance = {
   "Centang untuk menyimpan sebagai revisi, atau pilih periode lain.": { en: "Tick to save it as a revision, or choose another period." },
   "Performance Review tersimpan.": { en: "Performance Review saved." },
   // Finalize from Daily KPI
-  "Skor {period} dikompilasi dari {count} entri Daily KPI {name}. Skor tidak diubah di sini; tambahkan Evaluation & Recommendation dan Reference lalu simpan.": {
-    en: "The {period} scores are compiled from {count} Daily KPI entries of {name}. Scores are not changed here; add Evaluation & Recommendation and Reference, then save.",
-    id: "Skor {period} dikompilasi dari {count} entri Daily KPI {name}. Skor tidak diubah di sini; tambahkan Evaluasi & Rekomendasi dan Referensi lalu simpan.",
-    enOne: "The {period} scores are compiled from {count} Daily KPI entry of {name}. Scores are not changed here; add Evaluation & Recommendation and Reference, then save.",
+  "Skor {period} dikompilasi dari {count} entri Daily KPI {name}. Skor tidak diubah di sini; isi Realisation per KPI, Evaluation & Recommendation, dan Reference lalu simpan.": {
+    en: "The {period} scores are compiled from {count} Daily KPI entries of {name}. Scores are not changed here; fill in the Realisation per KPI, Evaluation & Recommendation and Reference, then save.",
+    id: "Skor {period} dikompilasi dari {count} entri Daily KPI {name}. Skor tidak diubah di sini; isi Realisasi per KPI, Evaluasi & Rekomendasi, dan Referensi lalu simpan.",
+    enOne: "The {period} scores are compiled from {count} Daily KPI entry of {name}. Scores are not changed here; fill in the Realisation per KPI, Evaluation & Recommendation and Reference, then save.",
   },
   "Finalize": { id: "Finalisasi" },
   "Days compiled": { id: "Hari dikompilasi" },

@@ -1,6 +1,9 @@
 import type { Dictionary } from "./types";
 
 export const dashboard = {
+  "Performance view": { id: "Tampilan performa" },
+  "Per period": { id: "Per periode" },
+  "Per day (Daily KPI)": { id: "Per hari (Daily KPI)" },
   // People Dashboard: header, filters, table
   "KPI, performance, gap kompetensi, development, dan training per pegawai untuk periode yang sama.": { en: "KPI, performance, competency gaps, development and training per employee for the same period." },
   "Performance": { id: "Kinerja" },

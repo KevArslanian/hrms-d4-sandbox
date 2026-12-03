@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CheckCircle2, Eye, History, Plus, Target } from "lucide-react";
+import { CalendarClock, CheckCircle2, Eye, History, Target } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { catalogFor, KPI_TARGET, roleForPosition } from "../../../kpi/catalog";
 import type { DailyCompilation } from "../../../kpi/daily";
@@ -9,16 +9,16 @@ import type { PerformanceEvaluation } from "../../../performance/types";
 import type { EmployeeReference } from "../../../shared/types";
 import type { KpiAssessment } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { canAssess, canWrite, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, byProgress, formatScorecard, includesText, latestScorecard, listScore, pendingCompilation, positionOf, revisionTag, scorecardsOf, thisMonth, visibleEmployees, positionsIn, byRecent, lastSavedBy } from "../../data/selectors";
+import { byProgress, byRecent, canFinalize, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScorecard, includesText, lastSavedBy, latestScorecard, listScore, pendingCompilation, positionOf, positionsIn, revisionTag, scorecardsOf, thisMonth, visibleEmployees } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
 import { Button, ButtonLink, Card, DetailNotes, InfoGrid, Notice, SourceChip, StatusBadge } from "../../ui/primitives";
-import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
+import { FinalizeDailyModal, rememberSavedReview, savedReviewId } from "../kpi/FinalizeDailyModal";
 import { ReopenPeriodModal } from "./ReopenPeriodModal";
-import { noKpiText, KpiFormModal, rememberSavedReview, savedReviewId } from "../kpi/KpiFormModal";
+import { noKpiText } from "../kpi/KpiFormModal";
 import { CatalogNotice, SavedScorecardNotice, scorecardStatus } from "../kpi/KpiPages";
 import { useUrlFilters } from "../dashboard/url-filters";
 import { AlertFocusNotice, useAlertFocus } from "../dashboard/AlertFocus";
@@ -46,13 +46,11 @@ export function PerformanceListPage() {
   const snapshot = useSnapshot();
   const { catalog: catalogSet } = useD4();
   const { t, language } = useLanguage();
-  const writer = canWrite(snapshot);
   // In the URL, so Back from a detail page keeps them and dashboard alerts can link with ?q=<name>&period= (N4, K15, W1).
   const { values: { q: search, position, department, period, status: progress, sort }, set, reset } = useUrlFilters(["q", "position", "department", "period", "status", "sort"]);
   // "Last updated" here: the latest review, old evaluation or daily entry saved for the employee (what the row shows).
   const changed = useMemo(() => lastSavedBy(snapshot.kpiAssessments ?? [], snapshot.performance, snapshot.kpiDaily ?? []), [snapshot]);
   const { focus, clear: clearFocus } = useAlertFocus();
-  const [adding, setAdding] = useState<{ employeeId?: string } | null>(null);
   const [finalizing, setFinalizing] = useState<Row | null>(null);
   const [reopening, setReopening] = useState(false);
   // R2: what was just saved; a finalized period is looked up in the current snapshot, since the modal returns no id.
@@ -91,10 +89,8 @@ export function PerformanceListPage() {
 
   return <>
     <PageHeader title="Performance Review" subtitle={t("Core KPI dan Notes per pegawai dan periode, dalam satu penilaian.")}
-      actions={writer && <>
-        {snapshot.role === "HR" && <Button variant="secondary" icon={<CalendarClock className="size-4" />} onClick={() => setReopening(true)} data-testid="btn-reopen-period">{t("Reopen Period")}</Button>}
-        <Button icon={<Plus className="size-4" />} onClick={() => setAdding({})} data-testid="btn-add-penilaian">{t("Add Performance Review")}</Button>
-      </>} />
+      // No Add button: a review is only HR finalizing Daily KPI, from the row's Actions (Mas Bram, 1 Dec 2026).
+      actions={snapshot.role === "HR" && <Button variant="secondary" icon={<CalendarClock className="size-4" />} onClick={() => setReopening(true)} data-testid="btn-reopen-period">{t("Reopen Period")}</Button>} />
     <CatalogNotice />
     <FilterBar canReset={Boolean(search || position || department || period || progress || sort)} onReset={reset}
       search={<SearchInput value={search} onChange={set("q")} placeholder={t("Search name or position")} />}
@@ -135,10 +131,8 @@ export function PerformanceListPage() {
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.employee.fullName })} actions={[
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: row.scorecard ? `/performance/scorecard/${row.scorecard.id}` : row.evaluation && `/performance/${row.evaluation.id}`, hidden: !row.scorecard && !row.evaluation },
         { label: t("View History"), testId: "view-history", icon: <History />, href: `/performance/history/${row.employee.id}` },
-        { label: t("Finalize from Daily KPI"), testId: "finalize-daily", icon: <CheckCircle2 />, onSelect: () => setFinalizing(row), hidden: !row.compiled || !canAssess(snapshot, row.employee.id) },
-        { label: t("Add Performance Review"), testId: "add-penilaian", icon: <Plus />, onSelect: () => setAdding({ employeeId: row.employee.id }), hidden: !canAssess(snapshot, row.employee.id) },
+        { label: t("Finalize from Daily KPI"), testId: "finalize-daily", icon: <CheckCircle2 />, onSelect: () => setFinalizing(row), hidden: !row.compiled || !canFinalize(snapshot, row.employee.id) },
       ]} />} />
-    {adding && <KpiFormModal employeeId={adding.employeeId} onClose={() => setAdding(null)} onSaved={(id) => setSaved({ id })} />}
     {reopening && <ReopenPeriodModal onClose={() => setReopening(false)} />}
     {finalizing?.compiled && finalizing.period && <FinalizeDailyModal employeeId={finalizing.employee.id} period={finalizing.period} compiled={finalizing.compiled}
       onClose={() => { setSaved({ employeeId: finalizing.employee.id, period: finalizing.period! }); setFinalizing(null); }} />}
@@ -193,8 +187,6 @@ export function PerformanceHistoryPage({ employeeId }: { employeeId: string }) {
   const snapshot = useSnapshot();
   const { catalog: catalogSet } = useD4();
   const { t, language } = useLanguage();
-  const [adding, setAdding] = useState(false);
-  const [savedId, setSavedId] = useState("");
   const employee = employeeById(snapshot, employeeId);
   const catalog = catalogSet && catalogFor(catalogSet, thisMonth());
   if (!employee || !visibleEmployees(snapshot).some((item) => item.id === employeeId)) return <NotFound what={t("Employee")} backHref="/performance" backLabel={t("Back to Performance Review")} />;
@@ -205,8 +197,7 @@ export function PerformanceHistoryPage({ employeeId }: { employeeId: string }) {
   return <>
     <DetailHeader crumbs={[{ label: "HRMS" }, { label: "Performance Review", href: "/performance" }, { label: t("History") }]} backHref="/performance"
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), scorecards.length === 1 ? t("{count} saved review", { count: scorecards.length }) : t("{count} saved reviews", { count: scorecards.length })]}
-      actions={canAssess(snapshot, employee.id) && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="btn-add-penilaian">{t("Add Performance Review")}</Button>} />
-    <SavedScorecardNotice scorecard={scorecards.find((item) => item.id === savedId)} />
+ />
     {title && catalogSet && !(catalog && roleForPosition(catalog, employee.positionId)) && <Notice tone="warning">{noKpiText(catalog?.version, t)}</Notice>}
     {/* Grouped by period (Show and Tell 27 Nov, item 6): one long list across periods read as one confusing history. */}
     <Card title={t("Performance Review history")} testId="scorecard-history">
@@ -235,6 +226,5 @@ export function PerformanceHistoryPage({ employeeId }: { employeeId: string }) {
     {linkedNeeds.length > 0 && <Card title={t("Development from Performance Review")} testId="development-linked-to-evaluations">
       <div className="flex flex-wrap gap-2">{linkedNeeds.map((need) => <SourceChip key={need.needId} label={describeSource(snapshot, need, t).label} reference={need.objective} href={`/development/${need.needId}`} />)}</div>
     </Card>}
-    {adding && <KpiFormModal employeeId={employee.id} onClose={() => setAdding(false)} onSaved={setSavedId} />}
   </>;
 }

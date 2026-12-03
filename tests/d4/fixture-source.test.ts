@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFixtureSource } from "@/modules/d4/web/data/fixture-source";
 import type { D4DataSource, EvaluationDraft, KpiAssessmentDraft } from "@/modules/d4/web/data/source";
 import { latestDevelopment, latestTraining } from "@/modules/d4/supabase/types";
+import { catalogFor, roleForPosition, seedCatalogSet } from "@/modules/d4/kpi/catalog";
+import { DAILY_SET_MISMATCH, FINALIZE_HR_ONLY, NO_DAILY_TO_FINALIZE } from "@/modules/d4/kpi/daily";
+import { dailyEntry, seedDaily } from "./daily-seed";
 
 // Fixture people (rows of the org file): Mrs. Maya is the HR actor, Kak Ismi an Accounting Associate, Mba Ena the Manager of Accounting.
 const MERCURY = "d4000000-0000-4000-8000-000000000012";
@@ -93,18 +96,34 @@ describe("performance evaluation (fixture)", () => {
 
 describe("KPI scorecard (fixture)", () => {
   // Mid-October: September (last month) and October are open, November has not started (open/closed periods, 24 Nov 2026).
-  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-15T03:00:00Z")); });
+  // A Performance Review finalizes the period's Daily KPI (1 Dec 2026): Kak Ismi's two days of September and October
+  // average to [4.5, 3.5, 4.5, 2.5, 1.5], stored rounded as DAILY_SCORES.
+  const DAILY_SCORES = [5, 4, 5, 3, 2];
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-15T03:00:00Z"));
+    await seedDaily(source, ["2026-09", "2026-10"].flatMap((period) => [dailyEntry(ALFA, period, 1, [4, 3, 5, 2, 1]), dailyEntry(ALFA, period, 2, [5, 4, 4, 3, 2])]));
+  });
   afterEach(() => { vi.useRealTimers(); });
+  const saved = async (id: string) => (await source.loadSnapshot()).kpiAssessments!.find((item) => item.id === id)!;
+
   it("saves a new period and computes the weighted total", async () => {
-    const id = await source.createKpiAssessment(await kpiDraft(ALFA, "2026-10"));
-    const saved = (await source.loadSnapshot()).kpiAssessments!.find((item) => item.id === id)!;
-    expect(saved.overallScore).toBe(4);
-    expect(saved.evaluatorName).toBe("Mrs. Maya");
+    const record = await saved(await source.createKpiAssessment(await kpiDraft(ALFA, "2026-10")));
+    expect(record.lines.map((line) => line.raw_score)).toEqual(DAILY_SCORES);
+    expect(record.overallScore).toBe(4); // weights 25/25/20/15/15: 1.25 + 1 + 1 + 0.45 + 0.3
+    expect(record.evaluatorName).toBe("Mrs. Maya");
+  });
+
+  it("stores the rounded average of the newest entry per day", async () => {
+    // Day 2 corrected later the same day: day 1 [4,3,5,2,1] and the correction [1,2,3,4,5] average to [2.5, 2.5, 4, 3, 3].
+    await seedDaily(source, [dailyEntry(ALFA, "2026-10", 2, [1, 2, 3, 4, 5], { createdAt: "2026-10-02T15:00:00.000Z" })]);
+    const record = await saved(await source.createKpiAssessment(await kpiDraft(ALFA, "2026-10")));
+    expect(record.lines.map((line) => [line.raw_score, line.actual])).toEqual([[3, "3"], [3, "3"], [4, "4"], [3, "3"], [3, "3"]]);
   });
 
   it("requires an explicit revision for an existing period", async () => {
     await expect(source.createKpiAssessment(await kpiDraft(ALFA, "2026-09"))).rejects.toThrow(/sudah ada/);
-    await source.createKpiAssessment(await kpiDraft(ALFA, "2026-09", { revisionOf: "FIX-D4-KPI-001" }));
+    const record = await saved(await source.createKpiAssessment(await kpiDraft(ALFA, "2026-09", { revisionOf: "FIX-D4-KPI-001" })));
+    expect(record.lines.map((line) => line.raw_score)).toEqual(DAILY_SCORES);
   });
 
   it("rejects a KPI role that does not match the employee position", async () => {
@@ -112,9 +131,45 @@ describe("KPI scorecard (fixture)", () => {
     await expect(source.createKpiAssessment({ ...draft, roleOrder: draft.roleOrder === 1 ? 2 : 1 })).rejects.toThrow();
   });
 
-  it("rejects an incomplete completed scorecard", async () => {
+  it("ignores scores, Core KPI names and targets sent by the client and stores the compiled Daily KPI scores", async () => {
     const draft = await kpiDraft(ALFA, "2026-10");
-    await expect(source.createKpiAssessment({ ...draft, lines: draft.lines.map((line, index) => index ? line : { ...line, raw_score: null }) })).rejects.toThrow(/Semua indikator KPI harus dinilai/);
+    const lines = draft.lines.map((line, index) => ({ ...line, raw_score: [null, 3.5, 101, 0, 1][index], kpi_name: "Nama KPI baru", target: "999" }));
+    const record = await saved(await source.createKpiAssessment({ ...draft, lines }));
+    expect(record.lines.map((line) => [line.kpi_name, line.target, line.raw_score])).toEqual(draft.lines.map((line, index) => [line.kpi_name, "85", DAILY_SCORES[index]]));
+  });
+
+  it("keeps the realisation comment sent per line, trimmed", async () => {
+    const draft = await kpiDraft(ALFA, "2026-10");
+    const record = await saved(await source.createKpiAssessment({ ...draft, lines: draft.lines.map((line, index) => ({ ...line, comment: index === 1 ? "  Realisasi 98% SLA  " : "" })) }));
+    expect(record.lines.map((line) => line.comment)).toEqual(["", "Realisasi 98% SLA", "", "", ""]);
+  });
+
+  it("refuses a period without Daily KPI for the employee", async () => {
+    // Mba Ena has no Daily KPI in October.
+    const draft = await kpiDraft(HOLLY, "2026-10");
+    const snapshot = await source.loadSnapshot();
+    const roleOrder = roleForPosition(catalogFor(seedCatalogSet(snapshot.reference.positions), "2026-10")!, snapshot.reference.employees.find((item) => item.id === HOLLY)?.positionId);
+    await expect(source.createKpiAssessment({ ...draft, roleOrder })).rejects.toThrow(NO_DAILY_TO_FINALIZE);
+    expect((await source.loadSnapshot()).kpiAssessments!.some((item) => item.employeeId === HOLLY && item.period === "2026-10")).toBe(false);
+  });
+
+  it("refuses a Daily KPI set that differs from the period's catalog", async () => {
+    // The newest day was scored on V6 while October is a V5.1 period.
+    await seedDaily(source, [dailyEntry(ALFA, "2026-10", 3, [90, 90, 90, 90, 90], { version: "V6" })]);
+    await expect(source.createKpiAssessment(await kpiDraft(ALFA, "2026-10"))).rejects.toThrow(DAILY_SET_MISMATCH);
+  });
+
+  it("refuses MANAGER: only HR finalizes a Performance Review", async () => {
+    vi.stubEnv("NEXT_PUBLIC_D4_FIXTURE_ROLE", "MANAGER");
+    vi.resetModules();
+    try {
+      const { createFixtureSource: createAsManager } = await import("@/modules/d4/web/data/fixture-source");
+      const manager = createAsManager();
+      expect((await manager.loadSnapshot()).role).toBe("MANAGER");
+      await expect(manager.createKpiAssessment(await kpiDraft(ALFA, "2026-10"))).rejects.toThrow(FINALIZE_HR_ONLY);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

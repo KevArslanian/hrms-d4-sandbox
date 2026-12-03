@@ -110,7 +110,6 @@ describe("Daily KPI on the People Dashboard and in the Performance Review form",
   const { d4ReferenceFixture } = await import("@/modules/d4/shared/fixtures");
   const { localMonth } = await import("@/modules/d4/shared/rules");
   const { dashboardAlerts } = await import("@/modules/d4/web/features/dashboard/summary");
-  const { withDaily } = await import("@/modules/d4/web/features/kpi/KpiFormModal");
   type Snapshot = Parameters<typeof dashboardAlerts>[0];
 
   const [low, none] = d4ReferenceFixture.employees.filter((item) => item.positionId);
@@ -142,13 +141,6 @@ describe("Daily KPI on the People Dashboard and in the Performance Review form",
     const result = alerts(undefined);
     expect(result["daily-under"]).toBeUndefined();
     expect(result["daily-all-top"]).toBeUndefined();
-  });
-
-  it("pre-fills Actual with the rounded averages", () => {
-    const lines = Array.from({ length: 5 }, (_, index) => ({ indicator_order: index + 1, kpi_name: "K", weight_percent: 20, target: "85", actual: "", raw_score: null, comment: "" }));
-    const compiled = compileDaily([entry("02", [87, 80, 90, 85, 70]), entry("03", [88, 81, 90, 85, 71])], "e1", "2026-11");
-    expect(withDaily(lines, compiled).map((line) => [line.actual, line.raw_score])).toEqual([["88", 88], ["81", 81], ["90", 90], ["85", 85], ["71", 71]]);
-    expect(withDaily(lines, null)).toBe(lines);
   });
 });
 
