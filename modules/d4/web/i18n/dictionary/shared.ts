@@ -1,6 +1,7 @@
 import type { Dictionary } from "./types";
 
 export const shared = {
+  "Tanggal berlaku tidak boleh sebelum hari ini.": { en: "The effective date cannot be before today." },
   // Status words, shown through t(statusLabel(...)) (lecturer, 24 Nov 2026). Values, filters and testids stay English.
   "Completed": { id: "Selesai" },
   "In Progress": { id: "Berjalan" },

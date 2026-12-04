@@ -5,6 +5,7 @@ import { latestDevelopment, latestTraining } from "@/modules/d4/supabase/types";
 import { catalogFor, roleForPosition, seedCatalogSet } from "@/modules/d4/kpi/catalog";
 import { DAILY_SET_MISMATCH, FINALIZE_HR_ONLY, NO_DAILY_TO_FINALIZE } from "@/modules/d4/kpi/daily";
 import { dailyEntry, seedDaily } from "./daily-seed";
+import { localToday } from "@/modules/d4/shared/rules";
 
 // Fixture people (rows of the org file): Mrs. Maya is the HR actor, Kak Ismi an Accounting Associate, Mba Ena the Manager of Accounting.
 const MERCURY = "d4000000-0000-4000-8000-000000000012";
@@ -234,7 +235,7 @@ async function passThenReassess(source: D4DataSource, trainingId: string) {
   const snapshot = await source.loadSnapshot();
   const employeeId = snapshot.trainingVersions.find((item) => item.trainingId === trainingId)!.employeeId;
   vi.setSystemTime(new Date("2026-11-20T04:00:00.000Z"));
-  await source.saveCompetency({ employeeId, positionId: snapshot.reference.employees.find((item) => item.id === employeeId)!.positionId!, effectiveDate: "2026-11-23" });
+  await source.saveCompetency({ employeeId, positionId: snapshot.reference.employees.find((item) => item.id === employeeId)!.positionId!, effectiveDate: localToday() });
   vi.useRealTimers();
 }
 
@@ -262,7 +263,7 @@ describe("development edit and reassessment (fixture)", () => {
   });
 
   it("stores who the competency was assessed with", async () => {
-    const id = await source.saveCompetency({ employeeId: ALFA, positionId: "d4000000-0000-4000-8000-000000000008", effectiveDate: "2026-10-19", assessedWith: " Rina, Finance Manager " });
+    const id = await source.saveCompetency({ employeeId: ALFA, positionId: "d4000000-0000-4000-8000-000000000008", effectiveDate: localToday(), assessedWith: " Rina, Finance Manager " });
     expect((await source.loadSnapshot()).competency.find((item) => item.id === id)?.assessedWith).toBe("Rina, Finance Manager");
   });
 

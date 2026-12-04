@@ -51,6 +51,13 @@ describe("People Dashboard alerts (audit round 2, G2)", () => {
     expect(find(dashboardAlerts(finalized, [{ employee: first, gap: "" }], "2026-12", "2026-12"), "daily-not-finalized")).toBeUndefined();
   });
 
+  it("Christa, 4 Dec 2026: only HR is told to finalize; other roles read that HR finalizes", () => {
+    const snapshot = snapshotWith([day(first.id, "2026-11", 3)]);
+    const action = (role: Snapshot["role"]) => find(dashboardAlerts({ ...snapshot, role }, [{ employee: first, gap: "" }], "2026-12", "2026-12"), "daily-not-finalized")?.action;
+    expect(action("HR")).toMatch(/^Finalize menjadikan/);
+    for (const role of ["MANAGER", "MANAGEMENT"] as const) expect(action(role)).toBe("Finalisasi dilakukan oleh HR; akun ini hanya dapat melihatnya.");
+  });
+
   it("30 Nov 2026: Open goes to the page of the one person, or to the list narrowed to the alert's people", () => {
     const one = find(dashboardAlerts(snapshotWith(), [{ employee: first, gap: "", scorecard: under(first.id) }], "2026-10"), "under-performance")!;
     expect(one.href).toBe(`/performance/scorecard/${under(first.id).id}`);

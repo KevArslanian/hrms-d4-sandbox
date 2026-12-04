@@ -159,7 +159,7 @@ const threeKpi = (role: number) => [...KPI_V51_CATALOG.filter((row) => row.role_
 const writeRoutes: [string, () => Promise<Response>][] = [
   ["POST /performance-evaluations", () => perf.POST(post(evaluationBody()))],
   ["POST /kpi-assessments", () => kpi.POST(post(kpiBody()))],
-  ["POST /competency-assessments", () => competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-10-01" }))],
+  ["POST /competency-assessments", () => competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: localToday() }))],
   ["POST /development-needs", () => dev.POST(post({ employeeId: ALFA, sourceType: "performance_context", sourceRef: KPI_ALFA, objective: "Uji", priority: "High", pic: "Mrs. Maya" }))],
   ["POST /development-needs/:id/versions", () => devVersions.POST(post({ status: "Planned", notes: "Uji", method: "Mentoring" }), params(NEED))],
   ["POST /development-needs/:id/versions (edit)", () => devVersions.POST(post({ status: "Planned", notes: "", priority: "High", pic: "Bu Maya" }), params(NEED))],
@@ -869,10 +869,10 @@ describe("unknown or malformed ids", () => {
   });
 
   it("passes the trimmed co-assessor of a competency assessment to the repository", async () => {
-    const res = await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-10-01", assessedWith: "  Rina, Finance Manager " })));
+    const res = await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: localToday(), assessedWith: "  Rina, Finance Manager " })));
     expect(res.status).toBe(201);
     expect(writes[0].args[0]).toMatchObject({ assessedWith: "Rina, Finance Manager" });
-    expect((await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-10-01", assessedWith: "x".repeat(201) })))).status).toBe(422);
+    expect((await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: localToday(), assessedWith: "x".repeat(201) })))).status).toBe(422);
   });
 });
 

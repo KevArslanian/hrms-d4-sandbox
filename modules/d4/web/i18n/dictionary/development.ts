@@ -24,6 +24,7 @@ export const development = {
   "Method / PIC": { id: "Metode / PIC" },
   "Not in current position": { id: "Tidak di posisi saat ini" },
   "Create Training": { id: "Buat Training" },
+  "Add Training ({count} selected)": { id: "Tambah Training ({count} dipilih)" },
   "Update progress in Training": { id: "Perbarui progres di Training" },
   "Close as Met": { id: "Tutup sebagai Terpenuhi" },
   "Edit Requirement": { id: "Ubah Requirement" },

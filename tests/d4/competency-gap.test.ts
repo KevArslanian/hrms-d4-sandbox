@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { compareCompetencies } from "@/modules/d4/competency/service";
 import { indicatorsFor, KPI_V51_CATALOG } from "@/modules/d4/kpi/catalog";
 import { d4ReferenceFixture } from "@/modules/d4/shared/fixtures";
+import { localToday } from "@/modules/d4/shared/rules";
 import type { ReferenceDataSnapshot } from "@/modules/d4/shared/types";
 import { latestDevelopment, latestTraining } from "@/modules/d4/supabase/types";
 import { createFixtureSource } from "@/modules/d4/web/data/fixture-source";
@@ -53,7 +54,7 @@ describe("competency gap is not resolved automatically", () => {
     expect(before.overallStatus).toBe("Gap");
 
     // Reassessment without new skill evidence: a new snapshot is appended, and the gap is still open.
-    const id = await source.saveCompetency({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-11-30" });
+    const id = await source.saveCompetency({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: localToday() });
     const after = (await source.loadSnapshot()).competency.find((item) => item.id === id)!;
     expect(gapFinding(after.findings)).toBe("Gap");
     expect(after.overallStatus).toBe("Gap");

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pendingDecision, planTrainingCompletion, retrainingBlockedReason } from "@/modules/d4/shared/rules";
+import { localToday, pendingDecision, planTrainingCompletion, retrainingBlockedReason } from "@/modules/d4/shared/rules";
 import { latestDevelopment, latestTraining } from "@/modules/d4/supabase/types";
 import type { D4DataSource } from "@/modules/d4/web/data/source";
 import { reassessmentFor, sourceFinding, trainingById, trainingDecision, type Snapshot } from "@/modules/d4/web/data/selectors";
@@ -27,7 +27,7 @@ async function passThenReassess(source: D4DataSource, trainingId: string) {
   const snapshot = await source.loadSnapshot();
   const employeeId = snapshot.trainingVersions.find((item) => item.trainingId === trainingId)!.employeeId;
   vi.setSystemTime(new Date("2026-11-20T04:00:00.000Z"));
-  await source.saveCompetency({ employeeId, positionId: snapshot.reference.employees.find((item) => item.id === employeeId)!.positionId!, effectiveDate: "2026-11-23" });
+  await source.saveCompetency({ employeeId, positionId: snapshot.reference.employees.find((item) => item.id === employeeId)!.positionId!, effectiveDate: localToday() });
   vi.useRealTimers();
 }
 
@@ -78,7 +78,7 @@ describe("Passed: the reassessment is recorded with the result", () => {
     await expect(source.completeTraining(TRAINING, { result: "Passed", decision: "Retraining", notes: "", activity: "Coretax Reporting Clinic", date: "2030-01-15" })).rejects.toThrow(/Belum ada penilaian ulang/);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now() + 60_000);
-    await source.saveCompetency({ employeeId: DIAN, positionId: later.reference.employees.find((item) => item.id === DIAN)!.positionId!, effectiveDate: "2026-11-23" });
+    await source.saveCompetency({ employeeId: DIAN, positionId: later.reference.employees.find((item) => item.id === DIAN)!.positionId!, effectiveDate: localToday() });
     vi.setSystemTime(Date.now() + 60_000);
     await source.completeTraining(TRAINING, { result: "Passed", decision: "Retraining", notes: "", activity: "Coretax Reporting Clinic", date: "2030-01-15" });
     const after = await source.loadSnapshot();

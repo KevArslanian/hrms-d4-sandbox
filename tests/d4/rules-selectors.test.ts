@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CompetencyAssessment } from "@/modules/d4/competency/types";
 import type { DevelopmentNeedVersion } from "@/modules/d4/development/types";
-import { assertDevelopmentChange, assertTrainingResult, passedTrainingCount, assertGapAssessed, assertNotFutureDate, assertEvaluationInPeriod, assertTrainingDate, assertTrainingHeld, assertPicNotEmployee, assertNoDuplicateTraining, nextDevelopmentRevision, openTrainingCount, isTrainingRollback, localMonth, localToday, reassessmentOf, retrainedAt, revisionNumber } from "@/modules/d4/shared/rules";
+import { assertDevelopmentChange, assertTrainingResult, passedTrainingCount, assertGapAssessed, assertNotFutureDate, assertEvaluationInPeriod, assertTrainingDate, assertEffectiveDate, assertTrainingHeld, assertPicNotEmployee, assertNoDuplicateTraining, nextDevelopmentRevision, openTrainingCount, isTrainingRollback, localMonth, localToday, reassessmentOf, retrainedAt, revisionNumber } from "@/modules/d4/shared/rules";
 import type { EmployeeReference } from "@/modules/d4/shared/types";
 import { assessableEmployees, inTrainingOrPositionChange, canWrite, currentCompetencyStatus, currentGap, latestCurrentPositionAssessment, objectiveFromFinding, objectiveWithMethod, revisionChanges, revisionTag, visibleEmployees, type Snapshot } from "@/modules/d4/web/data/selectors";
 import type { TrainingStatus } from "@/modules/d4/training/types";
@@ -261,6 +261,15 @@ describe("development status change", () => {
     expect(() => assertTrainingDate("Planned", "2026-11-23", now)).toThrow(/tidak boleh sebelum hari ini/);
     expect(() => assertTrainingDate("Planned", "2026-11-24", now)).not.toThrow();
     expect(() => assertTrainingDate("In Progress", "2026-11-01", now)).not.toThrow();
+  });
+
+  // Christa (4 Dec 2026): a position change could take effect on a day that had already passed. WIB decides "today":
+  // 17:00 UTC on 30 Nov is already 1 Dec in Jakarta.
+  it("refuses an effective date before today in WIB, and accepts today and later", () => {
+    const now = new Date("2026-11-30T17:00:00Z");
+    expect(() => assertEffectiveDate("2026-11-30", now)).toThrow(/Tanggal berlaku tidak boleh sebelum hari ini/);
+    expect(() => assertEffectiveDate("2026-12-01", now)).not.toThrow();
+    expect(() => assertEffectiveDate("2027-01-01", now)).not.toThrow();
   });
 
   // Lecturer (24 Nov 2026): the same training was listed several times for one requirement.

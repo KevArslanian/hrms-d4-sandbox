@@ -8,7 +8,7 @@ import type { DevelopmentNeedVersion, DevelopmentSourceType } from "../../../dev
 import { useSnapshot } from "../../data/D4DataProvider";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { canAssess, canWrite, describeSource, developmentById, developmentHistory, developmentNeeds, employeeById, employeeMeta, formatDate, formatDateTime, formatPeriod, nextStep, recentLabel, REASSESSMENT_PENDING, reassessmentFor, revisionChanges, sourceFinding, sourceTypeLabel, trainings, visibleEmployees, type NeedStep, type Snapshot } from "../../data/selectors";
-import { DataTable, PersonCell } from "../../ui/DataTable";
+import { CellText, DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
@@ -181,12 +181,15 @@ export function DevelopmentListPage() {
       emptyTitle={filtered ? t("Tidak ada requirement yang cocok") : archived ? t("Semua requirement sudah Completed") : t("Belum ada development requirement")}
       emptyText={filtered ? t("Ubah kata kunci atau reset filter.") : archived ? t("Pilih Status Completed di Filter untuk melihatnya.") : writer ? t("Buat dari gap kompetensi, perubahan posisi, atau evaluasi performance dengan Add Requirement.") : t("Belum ada development requirement yang tercatat.")}
       selection={writer ? { selected, onChange: setSelected, selectable, rowLabel,
-        actions: <Button variant="primary" icon={<GraduationCap className="size-4" />} onClick={() => setBulkOpen(true)} data-testid="btn-bulk-add-training">{t("Add Training")}</Button> } : undefined}
+        // Christa, 4 Dec 2026: one checked row opens the single training form (also used by the row menu), which takes a
+        // Completed training with its result; the bulk form is for two or more, counted in the label as on Training Tracking.
+        actions: <Button variant="primary" icon={<GraduationCap className="size-4" />} onClick={() => { const one = bulkNeeds.length === 1 && rows.find((need) => need.needId === bulkNeeds[0].key); if (one) setTrainingFor(one); else setBulkOpen(true); }} data-testid="btn-bulk-add-training">
+          {bulkNeeds.length === 1 ? t("Add Training") : t("Add Training ({count} selected)", { count: bulkNeeds.length })}</Button> } : undefined}
       columns={[
         { key: "employee", header: t("Employee"), cell: (row) => { const employee = employeeById(snapshot, row.employeeId); return <PersonCell name={employee?.fullName ?? "—"} code={employee?.employeeId ?? ""} />; } },
         // The source sits under the objective it explains, so the Action column fits 1280 px without scrolling (Q10).
         { key: "objective-source", header: t("Objective / Source"), wrap: true, className: "max-w-[320px]", cell: (row) => <>
-          <span data-testid="cell-objective" className="line-clamp-2">{row.objective}</span>
+          <CellText testId="cell-objective">{row.objective}</CellText>
           <span data-testid="cell-source" className="mt-1.5 block"><SourceChip label={t(sourceTypeLabel[row.sourceType])} /></span>
           <PriorityCell priority={row.priority} compact />
           {/* Under the objective while Last updated is hidden (below 1400 px), as the High badge. */}
@@ -195,7 +198,7 @@ export function DevelopmentListPage() {
         { key: "priority", header: t("Priority"), optional: true, cell: (row) => <PriorityCell priority={row.priority} /> },
         // One column, as Position / Department on the People Dashboard, so the table fits a laptop screen.
         { key: "method-pic", header: t("Method / PIC"), wrap: true, optional: true, className: "max-w-[160px]", cell: (row) => <>
-          <span data-testid="cell-method" className="block">{row.method || "—"}</span>
+          <CellText testId="cell-method">{row.method || "—"}</CellText>
           <span data-testid="cell-pic" className="block text-xs text-ink-3">{row.pic || "—"}</span>
         </> },
         // Display only: a gap requirement of a former position stays open until HR closes it, so the list says why it looks stuck.
@@ -226,7 +229,7 @@ export function DevelopmentListPage() {
     {adding && <DevelopmentFormModal onClose={() => setAdding(false)} onSaved={(needId) => setSaved({ needId })} />}
     {closingFor && <CloseAsMetModal needId={closingFor} onClose={() => setClosingFor(null)} onSaved={() => setSaved({ needId: closingFor })} />}
     {editFor && <DevelopmentEditModal needId={editFor} onClose={() => setEditFor(null)} onSaved={() => setSaved({ needId: editFor })} />}
-    {trainingFor && <TrainingFormModal employeeId={trainingFor.employeeId} developmentNeedId={trainingFor.needId} onClose={() => setTrainingFor(null)} onSaved={(trainingId) => setSaved({ needId: trainingFor.needId, trainingId })} />}
+    {trainingFor && <TrainingFormModal employeeId={trainingFor.employeeId} developmentNeedId={trainingFor.needId} onClose={() => setTrainingFor(null)} onSaved={(trainingId) => { setSaved({ needId: trainingFor.needId, trainingId }); setSelected((current) => new Set([...current].filter((key) => key !== trainingFor.needId))); }} />}
     {progressFor && <TrainingProgressModal trainingId={progressFor} onClose={() => setProgressFor(null)} />}
     {bulkOpen && <BulkTrainingModal needs={bulkNeeds} onClose={() => setBulkOpen(false)}
       onDone={(outcome) => setSelected((current) => new Set([...current].filter((key) => !outcome.done.includes(key))))} />}
