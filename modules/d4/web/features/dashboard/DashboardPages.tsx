@@ -285,8 +285,10 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
   const canAct = (alert: DashboardAlert) => (target: AlertTarget) => alert.kind === "finalize" ? canFinalize(snapshot, target.employeeId) : writer && canAssess(snapshot, target.employeeId);
   const compiled = form?.kind === "finalize" && form.target.period ? pendingCompilation(snapshot, form.target.employeeId, form.target.period) : null;
   // A writer's own row only links (assertNotSelf), so the row says why instead of leaving a lone Open link.
-  // Finalizing is HR's alone, so an own unfinalized month waits for another HR, not a manager (review, 5 Dec 2026).
+  // Finalizing is HR's alone, so an own unfinalized month waits for another HR (review, 5 Dec 2026). A Manager gets no
+  // own-row note on a finalize alert: the alert-note already says HR finalizes, and "another HR" would be wrong for them.
   const ownNote = (alert: DashboardAlert, target: AlertTarget) => writer && target.employeeId === snapshot.actorEmployeeId
+    && (alert.kind !== "finalize" || snapshot.role === "HR")
     ? <span data-testid="alert-own-row" className="block text-xs text-ink-3">{alert.kind === "finalize" ? t("Data Anda sendiri: difinalisasi HR lain.") : t("Data Anda sendiri: ditindaklanjuti HR atau manager lain.")}</span> : null;
   return <Card title={t("Alerts")} testId="dashboard-alerts">
     {saved && <div className="mb-3"><SavedNotice text={saved.text} href={saved.href} /></div>}
