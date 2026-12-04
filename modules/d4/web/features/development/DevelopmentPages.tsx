@@ -69,7 +69,7 @@ function StepButton({ step, row, onDecide, onCreate }: { step: NeedStep; row?: b
       ? { label: t("Retraining / Follow-up"), testId: "record-follow-up", icon: ListChecks, onClick: () => onDecide(step.training.trainingId) }
       // In the narrow list column the two choices themselves fit; "Reassessment" alone would widen it past 1024 px.
       : { label: row ? t("Meets / Retraining") : t("Record Reassessment"), testId: "record-reassessment", icon: Scale, onClick: () => onDecide(step.training.trainingId) }
-    : step.kind === "create" ? { label: step.retraining ? t("Create Retraining") : t("Create Training"), testId: "next-create-training", icon: GraduationCap, onClick: onCreate } : null;
+    : step.kind === "create" ? { label: step.retraining ? t("Add Retraining") : t("Add Training"), testId: "next-create-training", icon: GraduationCap, onClick: onCreate } : null;
   if (!action) return null;
   const Icon = action.icon;
   return row
@@ -111,7 +111,8 @@ function NextStepCard({ snapshot, need, writer, ...handlers }: { snapshot: Snaps
     : step.kind === "running"
       ? t("{kind} berjalan: \"{activity}\" ({status}). Perbarui progresnya di Training Tracking; setelah Completed, keputusan berikutnya muncul di sini.", { kind: step.retraining ? t("Retraining") : "Training", activity: step.training.activity, status: t(statusLabel(step.training.status)) })
       : step.kind === "create"
-        ? step.retraining ? t("Retraining sudah dipilih, tetapi training ulangnya belum dibuat. Buat training ulang untuk requirement ini.") : t("Belum ada training untuk requirement ini. Buat training; status requirement ikut berubah otomatis.")
+        ? !writer ? (step.retraining ? t("Retraining sudah dipilih, tetapi training ulangnya belum dibuat.") : t("Belum ada training untuk requirement ini."))
+          : step.retraining ? t("Retraining sudah dipilih, tetapi training ulangnya belum dibuat. Tekan \"Tambah Training Ulang\" untuk requirement ini.") : t("Belum ada training untuk requirement ini. Tekan \"Tambah Training\"; status requirement ikut berubah otomatis.")
         : step.meets ? t("Requirement ditutup: Meets requirement.") : t("Requirement ditutup tanpa reassessment.");
   return <Card title={t("Next step")} testId="development-next-step">
     <p data-testid="next-step-text" className="break-words text-sm text-ink-2">{text}</p>
@@ -219,8 +220,8 @@ export function DevelopmentListPage() {
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: `/development/${row.needId}` },
         { label: t("View History"), testId: "view-history", icon: <History />, href: `/development/${row.needId}/history` },
         // One action, one place (13 Nov 2026): what the Next step column already offers (a decision, or the first training)
-        // is not repeated here; the menu keeps Create Training only for another training next to a running one.
-        { label: t("Create Training"), testId: "create-training", icon: <GraduationCap />, onSelect: () => setTrainingFor(row), hidden: !canAssess(snapshot, row.employeeId) || row.status === "Completed" || step.kind === "create" },
+        // is not repeated here; the menu keeps Add Training only for another training next to a running one.
+        { label: t("Add Training"), testId: "create-training", icon: <GraduationCap />, onSelect: () => setTrainingFor(row), hidden: !canAssess(snapshot, row.employeeId) || row.status === "Completed" || step.kind === "create" },
         // 13 Nov 2026: progress is written once, in Training Tracking; this only takes HR there.
         { label: t("Update progress in Training"), testId: "update-progress-in-training", icon: <RefreshCw />, href: `/training/${openTrainingOf(snapshot, row.needId)?.trainingId}`, hidden: !canAssess(snapshot, row.employeeId) || !openTrainingOf(snapshot, row.needId) },
         { label: t("Close as Met"), testId: "close-as-met", icon: <CircleCheck />, onSelect: () => setClosingFor(row.needId), hidden: !canAssess(snapshot, row.employeeId) || Boolean(closeEvidence(snapshot, row).blocked) },
@@ -261,7 +262,7 @@ export function DevelopmentDetailPage({ needId }: { needId: string }) {
         {/* 13 Nov 2026: progress is written once, in Training Tracking. A completed requirement takes no new training (assertNeedOpen). */}
         {writer && open && <ButtonLink href={`/training/${open.trainingId}`} icon={<RefreshCw className="size-4" />} testId="btn-update-progress-in-training">{t("Update progress in Training")}</ButtonLink>}
         {/* Not twice on one screen: with no training yet, the Next step card below holds this button. */}
-        {writer && need.status !== "Completed" && nextStep(snapshot, need).kind !== "create" && <Button icon={<GraduationCap className="size-4" />} onClick={() => setTrainingOpen(true)} data-testid="btn-create-training">{t("Create Training")}</Button>}
+        {writer && need.status !== "Completed" && nextStep(snapshot, need).kind !== "create" && <Button icon={<GraduationCap className="size-4" />} onClick={() => setTrainingOpen(true)} data-testid="btn-create-training">{t("Add Training")}</Button>}
         {writer && !closeEvidence(snapshot, need).blocked && <Button icon={<CircleCheck className="size-4" />} onClick={() => setClosing(true)} data-testid="btn-close-as-met">{t("Close as Met")}</Button>}
       </>} />
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">

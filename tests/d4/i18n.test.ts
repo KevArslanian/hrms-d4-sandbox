@@ -72,6 +72,15 @@ describe("D4 language dictionary", () => {
     expect(translator("en")("Other follow-up")).toBe("Other follow-up");
   });
 
+  // Christa and Rahita (5 Dec 2026): the buttons that open the training form read "Buat Training" in some places and
+  // "Tambah Training" in others, while the form itself is titled Tambah Training.
+  it("labels every way into the training form like the form title", () => {
+    const create = Object.entries(DICTIONARY).filter(([key, entry]) => [key, entry.id, entry.en].some((text) => /^(Create|Buat) (re)?training/i.test(text ?? "")));
+    expect(create).toEqual([]);
+    const id = translator("id");
+    expect([id("Add Training"), id("Add Retraining")]).toEqual(["Tambah Training", "Tambah Training Ulang"]);
+  });
+
   it("uses the English singular for a count of one", () => {
     const en = translator("en");
     expect(en("{count} pegawai belum punya kategori.", { count: 1 })).toBe("1 employee has no category yet.");
