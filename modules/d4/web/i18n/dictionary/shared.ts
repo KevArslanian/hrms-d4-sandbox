@@ -127,7 +127,6 @@ export const shared = {
   "Isi sekarang": { en: "Fill in now" },
   "{people} pegawai belum punya training": { en: "Employees without training: {people}" },
   "{count} development requirement terbuka menunggu training.": { en: "Open development requirements waiting for training: {count}." },
-  "Buat training": { en: "Create training" },
   "Logging out...": { id: "Sedang logout..." },
   // Automatic logout after inactivity (IdleLogout)
   "Sesi akan berakhir": { en: "Your session is about to end" },
