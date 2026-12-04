@@ -103,7 +103,7 @@ const competency = await import("@/app/api/d4/competency-assessments/route");
 const snapshotRoute = await import("@/app/api/d4/snapshot/route");
 const daily = await import("@/app/api/d4/kpi-daily/route");
 const reopen = await import("@/app/api/d4/period-reopenings/route");
-const { latestForPeriod, localToday } = await import("@/modules/d4/shared/rules");
+const { EFFECTIVE_DATE_PAST, latestForPeriod, localToday } = await import("@/modules/d4/shared/rules");
 
 const post = (body: unknown) => new Request("http://test/api", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -159,7 +159,7 @@ const threeKpi = (role: number) => [...KPI_V51_CATALOG.filter((row) => row.role_
 const writeRoutes: [string, () => Promise<Response>][] = [
   ["POST /performance-evaluations", () => perf.POST(post(evaluationBody()))],
   ["POST /kpi-assessments", () => kpi.POST(post(kpiBody()))],
-  ["POST /competency-assessments", () => competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-10-01" }))],
+  ["POST /competency-assessments", () => competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: localToday() }))],
   ["POST /development-needs", () => dev.POST(post({ employeeId: ALFA, sourceType: "performance_context", sourceRef: KPI_ALFA, objective: "Uji", priority: "High", pic: "Mrs. Maya" }))],
   ["POST /development-needs/:id/versions", () => devVersions.POST(post({ status: "Planned", notes: "Uji", method: "Mentoring" }), params(NEED))],
   ["POST /development-needs/:id/versions (edit)", () => devVersions.POST(post({ status: "Planned", notes: "", priority: "High", pic: "Bu Maya" }), params(NEED))],
@@ -869,10 +869,21 @@ describe("unknown or malformed ids", () => {
   });
 
   it("passes the trimmed co-assessor of a competency assessment to the repository", async () => {
-    const res = await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-10-01", assessedWith: "  Rina, Finance Manager " })));
+    const res = await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: localToday(), assessedWith: "  Rina, Finance Manager " })));
     expect(res.status).toBe(201);
     expect(writes[0].args[0]).toMatchObject({ assessedWith: "Rina, Finance Manager" });
-    expect((await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-10-01", assessedWith: "x".repeat(201) })))).status).toBe(422);
+    expect((await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: localToday(), assessedWith: "x".repeat(201) })))).status).toBe(422);
+  });
+
+  it("answers 422 for a competency assessment effective before today in WIB and writes nothing (Christa, 5 Dec 2026)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T17:00:00Z")); // 00:00 WIB on 1 Dec
+    try {
+      const past = await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-11-30" })));
+      expect(past).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED", message: EFFECTIVE_DATE_PAST } } });
+      expect(writes).toHaveLength(0);
+      expect((await call(competency.POST(post({ employeeId: ALFA, positionId: FINANCE_STAFF, effectiveDate: "2026-12-01" })))).status).toBe(201);
+    } finally { vi.useRealTimers(); }
   });
 });
 
