@@ -639,6 +639,14 @@ describe("POST /training-records/bulk", () => {
     expect(snapshotLoads).toBe(2);
   });
 
+  // Team review 5 Dec 2026: a create row is checked for a duplicate against what an earlier row created on the same
+  // requirement; rows on different requirements (Add Training for all) keep the single load.
+  it("reloads the snapshot only before a second create row on the same requirement", async () => {
+    const row = { op: "create", employeeId: ALFA, developmentNeedId: NEED, activity: "Uji", date: "2030-01-15", status: "Planned", result: "", notes: "" };
+    await bulk([row, row]);
+    expect(snapshotLoads).toBe(2);
+  });
+
   it("refuses a row for the signed-in employee without stopping the batch", async () => {
     const res = await bulk([
       { op: "create", employeeId: MERCURY, developmentNeedId: NEED, activity: "Uji", date: "2030-01-15", status: "Planned", result: "", notes: "" },
