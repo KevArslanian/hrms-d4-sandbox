@@ -263,3 +263,18 @@ describe("Daily KPI before its migration", () => {
     await expect(new SupabaseD4Repository(client).loadSnapshot()).rejects.toThrow(/Daily KPI: boom/);
   });
 });
+
+// The page shows Finalize and Revisi from snapshot.role, so the bridge must lift it here as well as in d4Access.
+describe("HR Manager bridge in the snapshot (until 20261206120000 is live)", () => {
+  const me = (positionId: string) => ({ id: "emp-hrm", employee_id: "HCC-HR-MGR-009", full_name: "Deltaoga Putra", position_id: positionId, department_id: null });
+  const positions = { data: [{ id: "pos-hrm", code: "HCC-HR-MGR", title: "HR Manager", department_id: null }, { id: "pos-tax", code: "FAT-TAX-MGR", title: "Tax Manager", department_id: null }], error: null };
+
+  it.each([["pos-hrm", "HR"], ["pos-tax", "MANAGER"]])("a MANAGER on %s loads as %s", async (positionId, role) => {
+    const { client } = fakeClient({
+      "d4_user_access:select": { data: { app_role: "MANAGER", employee_id: "emp-hrm" }, error: null },
+      "d3_positions:select": positions,
+      "d4_employee:select": { data: [me(positionId)], error: null },
+    });
+    expect((await new SupabaseD4Repository(client).loadSnapshot()).role).toBe(role);
+  });
+});

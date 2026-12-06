@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { effectiveRole } from "@/modules/d4/shared/rules";
 
 // The D4 role comes from d4_current_role() in the database, and only HR finalizes Daily KPI and reopens periods.
 // '%-MGR' once made the HR Manager a MANAGER, so no HR Manager could finalize (6 Dec 2026). A later migration that
@@ -30,5 +31,19 @@ describe("d4_current_role mapping", () => {
 
   it("still requires an approved registration", () => {
     expect(body).toMatch(/registration_status in \('APPROVED', 'PROVISIONED'\)/);
+  });
+});
+
+describe("effectiveRole (HR Manager bridge until 20261206120000 is live)", () => {
+  it.each([
+    ["MANAGER", "HCC-HR-MGR", "HR"],
+    ["MANAGER", "FAT-TAX-MGR", "MANAGER"],
+    ["MANAGER", null, "MANAGER"],
+    ["HR", "HCC-HR-MGR", "HR"],
+    ["HR", "POS-HR", "HR"],
+    ["EMPLOYEE", "HCC-HR-MGR", "EMPLOYEE"],
+    ["MANAGEMENT", "HCC-HR-MGR", "MANAGEMENT"],
+  ] as const)("%s with position %s acts as %s", (role, code, expected) => {
+    expect(effectiveRole(role, code)).toBe(expected);
   });
 });
