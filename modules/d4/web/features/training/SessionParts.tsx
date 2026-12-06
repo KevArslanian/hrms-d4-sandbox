@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { trainingSessionKey } from "../../../shared/rules";
 import type { TrainingVersion } from "../../../training/types";
 import { useSnapshot } from "../../data/D4DataProvider";
-import { employeeById, formatDate, trainings, visibleEmployees } from "../../data/selectors";
+import { developmentNeeds, employeeById, formatDate, trainings, visibleEmployees } from "../../data/selectors";
 import { msg } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { sessionPeople } from "./rows";
@@ -40,13 +40,15 @@ export function SessionMembersList({ members, current }: { members: readonly Tra
   const snapshot = useSnapshot();
   const { t } = useLanguage();
   const sorted = [...members].sort((a, b) => (employeeById(snapshot, a.employeeId)?.fullName ?? "").localeCompare(employeeById(snapshot, b.employeeId)?.fullName ?? ""));
+  const objective = (needId: string) => developmentNeeds(snapshot).find((need) => need.needId === needId)?.objective ?? "";
   return <ul data-testid="session-members" className="divide-y divide-line">
     {sorted.map((item) => {
       const employee = employeeById(snapshot, item.employeeId);
       return <li key={item.trainingId} data-testid="session-member" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
         <span className="min-w-0">
           <span className="block font-semibold text-ink [overflow-wrap:anywhere]">{employee?.fullName ?? "—"}</span>
-          <span className="block text-xs text-ink-3">{employee?.employeeId ?? ""}</span>
+          {/* The requirement tells apart one employee on the session for two requirements (review 6 Dec 2026). */}
+          <span title={objective(item.developmentNeedId)} className="line-clamp-1 text-xs text-ink-3 [overflow-wrap:anywhere]">{[employee?.employeeId, objective(item.developmentNeedId)].filter(Boolean).join(" · ")}</span>
         </span>
         <span className="flex items-center gap-3">
           <StatusBadge status={item.status} />
@@ -108,21 +110,22 @@ function useOpenSessions(): OpenSession[] {
  * Under every Training / activity field. A session only groups when the name and date match, so a name typed slightly
  * differently made a second "session" of the same training. The field suggests the names of open sessions (pass `listId`
  * to the input's `list`), and says when the name and date join one, or which date to pick to join it.
+ * `min` and `max` are the dates the form accepts, so it never offers a date the save refuses. `blocked`: the form's
+ * requirements are already on the typed session, so it does not invite them to join it.
  */
-/** `min`: the earliest date the form accepts (today for a Planned training), so it never offers a date the save refuses. */
-export function SessionHint({ listId, activity, date, min, onPickDate }: { listId: string; activity: string; date: string; min?: string; onPickDate: (date: string) => void }) {
+export function SessionHint({ listId, activity, date, min, max, blocked, onPickDate }: { listId: string; activity: string; date: string; min?: string; max?: string; blocked?: boolean; onPickDate: (date: string) => void }) {
   const { t, language } = useLanguage();
   const sessions = useOpenSessions();
   const names = [...new Set(sessions.map((item) => item.activity))];
   const typed = activity.trim() && trainingSessionKey({ activity, date: "" });
-  const sameName = typed ? sessions.filter((item) => trainingSessionKey({ activity: item.activity, date: "" }) === typed && (!min || item.date >= min)) : [];
-  const joins = sameName.find((item) => item.date === date);
+  const sameName = typed ? sessions.filter((item) => trainingSessionKey({ activity: item.activity, date: "" }) === typed && (!min || item.date >= min) && (!max || item.date <= max)) : [];
+  const joins = !blocked && sameName.find((item) => item.date === date);
   return <>
     <datalist id={listId}>{names.map((name) => <option key={name} value={name} />)}</datalist>
     {joins ? <div className="sm:col-span-2"><Notice><span data-testid="session-join-hint">{t("Masuk ke sesi yang sudah ada: {activity}, {date}, {count} peserta.", { activity: joins.activity, date: formatDate(joins.date, language), count: joins.count })}</span></Notice></div>
-      : sameName.length > 0 && <div className="sm:col-span-2"><Notice>
+      : !blocked && sameName.some((item) => item.date !== date) && <div className="sm:col-span-2"><Notice>
         <span data-testid="session-date-hint">{t("Sesi dengan nama ini ada pada tanggal lain. Pilih tanggalnya agar peserta tergabung:")}</span>{" "}
-        {sameName.slice(0, 3).map((item) => <button key={item.key} type="button" data-testid="btn-session-date" onClick={() => onPickDate(item.date)}
+        {sameName.filter((item) => item.date !== date).slice(0, 3).map((item) => <button key={item.key} type="button" data-testid="btn-session-date" onClick={() => onPickDate(item.date)}
           className="mr-2 font-semibold underline underline-offset-2 hover:no-underline">{formatDate(item.date, language)} ({t("{count} participants", { count: item.count })})</button>)}
       </Notice></div>}
   </>;

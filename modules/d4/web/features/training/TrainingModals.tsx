@@ -85,7 +85,7 @@ export function TrainingFormModal({ employeeId, developmentNeedId, onClose, onSa
         </SelectField>}
         <TextField label={t("Training / activity")} testId="training-activity" list="session-names-training" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)} error={touched && !activity.trim() ? t("Nama aktivitas wajib diisi.") : duplicate || undefined} className="sm:col-span-2" />
         <DateField label={t("Date")} testId="date" required max={status === "Completed" ? today() : undefined} min={status === "Planned" ? today() : undefined} value={date} onChange={(event) => setDate(event.target.value)} error={touched && futureDone ? t("Tidak boleh lebih dari hari ini untuk training yang Completed.") : touched && pastPlanned ? t("Tanggal training Planned tidak boleh sebelum hari ini.") : undefined} />
-        <SessionHint listId="session-names-training" activity={activity} date={date} min={status === "Planned" ? today() : undefined} onPickDate={setDate} />
+        <SessionHint listId="session-names-training" activity={activity} date={date} min={status === "Planned" ? today() : undefined} max={status === "Completed" ? today() : undefined} blocked={!!duplicate} onPickDate={setDate} />
         <SelectField label={t("Status")} required value={status} onChange={(event) => setStatus(event.target.value as TrainingStatus)}>{STATUSES.map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}</SelectField>
         {status === "Completed" && <ResultField value={result} onChange={setResult} error={touched && !result ? t("Result wajib dipilih bila status Completed.") : undefined} />}
       </div>

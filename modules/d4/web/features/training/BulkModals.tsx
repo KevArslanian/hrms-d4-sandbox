@@ -80,6 +80,8 @@ function NeedPicker({ choices, picked, onChange, error, issues }: { choices: rea
   </fieldset>;
 }
 
+const ALL_ON_SESSION = msg("Semua requirement yang dipilih sudah punya training dengan nama dan tanggal ini.");
+
 /**
  * Add Training for several requirements at once: one training each, with the same activity and date. The requirements
  * come selected from Development Requirement (`needs`) or are picked in the form (`choices`); `initial` copies the
@@ -103,10 +105,13 @@ export function BulkTrainingModal({ needs, choices, initial, title = "Add Traini
   const joined = useSessionNeeds(activity, date);
   const issues = new Map([...joined].map((key) => [key, DUPLICATE_TRAINING]));
   const targets = (needs ?? choices ?? []).filter((item) => picked.has(item.key) && !joined.has(item.key));
+  // Everything picked is already on the typed session: say that, not "choose a requirement" (review 6 Dec 2026).
+  const allJoined = picked.size > 0 && !targets.length && [...picked].every((key) => joined.has(key));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
+    if (allJoined) { setError(t(ALL_ON_SESSION)); return; }
     const missing = [!targets.length && "requirement", !activity.trim() && t("training/activity"), !date && t("date")].filter(Boolean);
     if (missing.length) { setError(t("Lengkapi {fields} sebelum menyimpan.", { fields: missing.join(", ") })); return; }
     setError("");
@@ -133,13 +138,13 @@ export function BulkTrainingModal({ needs, choices, initial, title = "Add Traini
     <form id="d4-modal-form" onSubmit={submit} noValidate className="space-y-5">
       <FormError message={error} />
       <FailureList failures={failures} />
-      {choices ? <NeedPicker choices={choices} picked={picked} onChange={setPicked} issues={issues} error={touched && !targets.length ? t("Pilih minimal satu requirement.") : undefined} />
+      {choices ? <NeedPicker choices={choices} picked={picked} onChange={setPicked} issues={issues} error={touched && !targets.length ? t(allJoined ? ALL_ON_SESSION : "Pilih minimal satu requirement.") : undefined} />
         : <TargetList items={needs ?? []} noun={msg("{count} dari {total} requirement dipilih")} picked={picked} onChange={setPicked} issues={issues} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={t("Training / activity")} testId="bulk-training-activity" list="session-names-bulk" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)}
           error={touched && !activity.trim() ? t("Nama aktivitas wajib diisi.") : undefined} className="sm:col-span-2" />
         <DateField label={t("Date")} testId="bulk-training-date" required min={status === "Planned" ? today() : undefined} value={date} onChange={(event) => setDate(event.target.value)} error={touched && !date ? t("Tanggal wajib diisi.") : undefined} />
-        <SessionHint listId="session-names-bulk" activity={activity} date={date} min={status === "Planned" ? today() : undefined} onPickDate={setDate} />
+        <SessionHint listId="session-names-bulk" activity={activity} date={date} min={status === "Planned" ? today() : undefined} blocked={allJoined} onPickDate={setDate} />
         <SelectField label={t("Status")} testId="bulk-training-status" required value={status} onChange={(event) => setStatus(event.target.value as TrainingStatus)}
           helper={t("Completed dicatat per training lewat Update Progress, karena hasil dan keputusannya per orang.")}>
           {(["Planned", "In Progress"] as const).map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}

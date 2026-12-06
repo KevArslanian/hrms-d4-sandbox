@@ -61,6 +61,7 @@ export const training = {
   "Tanggal training Planned tidak boleh sebelum hari ini.": { en: "A Planned training cannot be dated before today.", id: "Tanggal training berstatus Direncanakan tidak boleh sebelum hari ini." },
   "Training ini belum berlangsung. Status Completed dan hasilnya baru bisa dicatat mulai tanggal training.": { en: "This training has not taken place yet. It can be set to Completed, with its result, from the training date on.", id: "Training ini belum berlangsung. Status Selesai dan hasilnya baru bisa dicatat mulai tanggal training." },
   "Requirement ini sudah punya training dengan nama dan tanggal yang sama.": { en: "This requirement already has a training with the same name and date." },
+  "Semua requirement yang dipilih sudah punya training dengan nama dan tanggal ini.": { en: "Every requirement you picked already has a training with this name and date." },
   "Result wajib dipilih bila status Completed.": { en: "Result is required when the status is Completed.", id: "Hasil wajib dipilih bila status Selesai." },
   "Training ulang untuk requirement yang sama, dibuat dengan status Planned.": { en: "A new training for the same requirement, created as Planned.", id: "Training baru untuk requirement yang sama, dibuat dengan status Direncanakan." },
   "Coaching, rotasi, atau eskalasi ke atasan. Catatan wajib.": { en: "Coaching, rotation, or escalation to the manager. Notes required." },

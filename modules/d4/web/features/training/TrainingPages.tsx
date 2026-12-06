@@ -108,6 +108,8 @@ export function TrainingListPage() {
   const rowLabel = (item: Row) => isSessionRow(item) ? `${t("{count} participants", { count: sessionPeople(item.members) })} · ${item.activity}`
     : `${employeeById(snapshot, item.employeeId)?.fullName ?? "—"} · ${isNeedRow(item) ? item.objective : item.activity}`;
   const progressItem = (item: TrainingVersion) => ({ key: item.trainingId, label: rowLabel(item), detail: `${formatDate(item.date, language)} · ${t(statusLabel(item.status))}`, status: item.status });
+  // Inside a session the date is shared; the requirement tells one employee's two trainings apart (review 6 Dec 2026).
+  const sessionProgressItem = (item: TrainingVersion) => ({ ...progressItem(item), detail: `${developmentNeeds(snapshot).find((need) => need.needId === item.developmentNeedId)?.objective ?? ""} · ${t(statusLabel(item.status))}` });
   const sessionRunning = (members: readonly TrainingVersion[]) => members.filter((item) => running(item) && canAssess(snapshot, item.employeeId));
   // A session's modals read its trainings now, with the row's filters, not the row as it was when its menu opened: a
   // stale status let a partly failed Update Progress send the saved trainings again (review 6 Dec 2026).
@@ -184,7 +186,7 @@ export function TrainingListPage() {
     {adding && <BulkTrainingModal choices={openNeedChoices(snapshot)} onClose={() => setAdding(false)} />}
     {planFor && <TrainingFormModal employeeId={planFor.employeeId} developmentNeedId={planFor.needId} onClose={() => setPlanFor(null)} onSaved={setSavedId} />}
     {membersOf && <SessionMembersModal activity={membersOf.activity} date={membersOf.date} members={liveMembers(membersOf)} onClose={() => setMembersOf(null)} />}
-    {sessionProgress && <BulkProgressModal trainings={sessionRunning(liveMembers(sessionProgress)).filter((item) => !sessionDone.has(item.trainingId)).map(progressItem)}
+    {sessionProgress && <BulkProgressModal trainings={sessionRunning(liveMembers(sessionProgress)).filter((item) => !sessionDone.has(item.trainingId)).map(sessionProgressItem)}
       onClose={() => setSessionProgress(null)} onDone={(outcome) => setSessionDone((current) => new Set([...current, ...outcome.done]))} />}
     {joinFor && <BulkTrainingModal title={msg("Add Participants")} choices={openNeedChoices(snapshot, joinFor)} initial={joinFor} onClose={() => setJoinFor(null)} />}
     {bulkOpen && <BulkProgressModal trainings={bulkTrainings} onClose={() => setBulkOpen(false)}
