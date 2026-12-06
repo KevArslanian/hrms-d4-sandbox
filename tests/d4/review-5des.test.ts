@@ -3,6 +3,7 @@ import { developmentNeeds, needPeriod, needsTraining, needsWithoutTraining, NO_T
 import { developmentRows } from "@/modules/d4/web/features/development/rows";
 import { matchesDashboardFilters } from "@/modules/d4/web/features/dashboard/summary";
 import { plainText } from "@/modules/d4/shared/text";
+import { trainingListNoun } from "@/modules/d4/web/features/training/rows";
 
 async function fixtureSnapshot() {
   vi.stubEnv("NEXT_PUBLIC_D4_FIXTURE_ROLE", "HR");
@@ -123,5 +124,16 @@ describe("Departments and Positions filters (team review 5 Dec 2026)", () => {
     expect(pick(outside)).toBe("");
     expect(pick(inside)).toBe(inside);
     expect(orgFilters(snapshot, plainText, department.id, "", () => {}, () => {}).position.options.map((item) => item.value)).toEqual(positionsIn(snapshot, department.id).map((item) => item.id));
+  });
+});
+
+describe("Training Tracking count names what it lists (live check 6 Dec 2026)", () => {
+  it("counts trainings, requirements waiting for one, or rows when both are listed", async () => {
+    const snapshot = await fixtureSnapshot();
+    const training = snapshot.trainingVersions[0], need = snapshot.developmentVersions[0];
+    expect(trainingListNoun([training, training])).toBe("trainings");
+    expect(trainingListNoun([need, need])).toBe("requirements");
+    expect(trainingListNoun([training, need])).toBe("rows");
+    expect(trainingListNoun([])).toBe("trainings");
   });
 });
