@@ -11,6 +11,7 @@ import { includesText, today } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DateField, FormError, FormModal, ModalActions, RadioField, SelectField, TextAreaField, TextField } from "../../ui/forms";
 import { cx, Notice, statusLabel } from "../../ui/primitives";
+import { SessionHint } from "./SessionParts";
 import { BACKGROUND, PASSED_HELPER } from "./TrainingModals";
 
 // TextAreaField's default limit, the server limit of notes.
@@ -127,9 +128,10 @@ export function BulkTrainingModal({ needs, choices, initial, title = "Add Traini
       {choices ? <NeedPicker choices={choices} picked={picked} onChange={setPicked} error={touched && !targets.length ? t("Pilih minimal satu requirement.") : undefined} />
         : <TargetList items={needs ?? []} noun={msg("{count} dari {total} requirement dipilih")} picked={picked} onChange={setPicked} />}
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={t("Training / activity")} testId="bulk-training-activity" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)}
+        <TextField label={t("Training / activity")} testId="bulk-training-activity" list="session-names-bulk" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)}
           error={touched && !activity.trim() ? t("Nama aktivitas wajib diisi.") : undefined} className="sm:col-span-2" />
         <DateField label={t("Date")} testId="bulk-training-date" required min={status === "Planned" ? today() : undefined} value={date} onChange={(event) => setDate(event.target.value)} error={touched && !date ? t("Tanggal wajib diisi.") : undefined} />
+        <SessionHint listId="session-names-bulk" activity={activity} date={date} onPickDate={setDate} />
         <SelectField label={t("Status")} testId="bulk-training-status" required value={status} onChange={(event) => setStatus(event.target.value as TrainingStatus)}
           helper={t("Completed dicatat per training lewat Update Progress, karena hasil dan keputusannya per orang.")}>
           {(["Planned", "In Progress"] as const).map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}

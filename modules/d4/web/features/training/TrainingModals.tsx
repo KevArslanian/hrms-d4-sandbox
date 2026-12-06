@@ -11,6 +11,7 @@ import { msg, plainText, type Translate } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DateField, FormError, FormModal, ModalActions, RadioField, ReadOnlyField, SearchSelectField, SelectField, TextAreaField, TextField } from "../../ui/forms";
 import { Notice, statusLabel } from "../../ui/primitives";
+import { SessionHint } from "./SessionParts";
 
 const STATUSES: TrainingStatus[] = ["Planned", "In Progress", "Completed", "Cancelled"];
 
@@ -79,8 +80,9 @@ export function TrainingFormModal({ employeeId, developmentNeedId, onClose, onSa
           <option value="">{!employee ? t("Pilih pegawai terlebih dahulu") : needs.length ? t("Select development requirement") : t("Pegawai belum memiliki development requirement yang terbuka")}</option>
           {needs.map((item) => <option key={item.needId} value={item.needId}>{item.objective} · {t(statusLabel(item.status))}</option>)}
         </SelectField>}
-        <TextField label={t("Training / activity")} testId="training-activity" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)} error={touched && !activity.trim() ? t("Nama aktivitas wajib diisi.") : undefined} className="sm:col-span-2" />
+        <TextField label={t("Training / activity")} testId="training-activity" list="session-names-training" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)} error={touched && !activity.trim() ? t("Nama aktivitas wajib diisi.") : undefined} className="sm:col-span-2" />
         <DateField label={t("Date")} testId="date" required max={status === "Completed" ? today() : undefined} min={status === "Planned" ? today() : undefined} value={date} onChange={(event) => setDate(event.target.value)} error={touched && futureDone ? t("Tidak boleh lebih dari hari ini untuk training yang Completed.") : touched && pastPlanned ? t("Tanggal training Planned tidak boleh sebelum hari ini.") : undefined} />
+        <SessionHint listId="session-names-training" activity={activity} date={date} onPickDate={setDate} />
         <SelectField label={t("Status")} required value={status} onChange={(event) => setStatus(event.target.value as TrainingStatus)}>{STATUSES.map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}</SelectField>
         {status === "Completed" && <ResultField value={result} onChange={setResult} error={touched && !result ? t("Result wajib dipilih bila status Completed.") : undefined} />}
       </div>
@@ -198,9 +200,10 @@ export function TrainingProgressModal({ trainingId, onClose, onSaved }: { traini
           error={touched && !decision ? (result === "Passed" ? t("Hasil reassessment wajib dipilih.") : t("Pilih tindak lanjut.")) : undefined} />
         {retraining && <div className="grid gap-4 sm:grid-cols-2">
           <ReadOnlyField label={t("Source requirement")} testId="retraining-source" value={need ? need.objective : "—"} className="sm:col-span-2" />
-          <TextField label={t("Training / activity")} testId="retraining-activity" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)} className="sm:col-span-2"
+          <TextField label={t("Training / activity")} testId="retraining-activity" list="session-names-retraining" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)} className="sm:col-span-2"
             error={touched && !activity.trim() ? t("Nama training wajib diisi.") : undefined} />
           <DateField label={t("Date")} testId="retraining-date" required min={today()} value={date} onChange={(event) => setDate(event.target.value)} error={touched && !date ? t("Tanggal wajib diisi.") : undefined} />
+          <SessionHint listId="session-names-retraining" activity={activity} date={date} onPickDate={setDate} />
           <ReadOnlyField label={t("Status")} testId="retraining-status" value={t(statusLabel("Planned"))} />
         </div>}
       </>}
