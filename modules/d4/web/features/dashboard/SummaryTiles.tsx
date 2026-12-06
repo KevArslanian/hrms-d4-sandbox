@@ -7,7 +7,7 @@ import type { DailyCompilation } from "../../../kpi/daily";
 import { performanceBand } from "../../../kpi/scale";
 import { alertHref, canAssess, canFinalize, formatDate, formatPeriod, formatScorecard, type Snapshot } from "../../data/selectors";
 import { FormModal } from "../../ui/forms";
-import { Button, ButtonLink, cx, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, buttonClass, cx, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
 import { BulkTrainingModal } from "../training/BulkModals";
 import { TrainingFormModal, TrainingProgressModal } from "../training/TrainingModals";
@@ -158,7 +158,7 @@ function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
         KPI and its scores start at the column's left edge, as Employee does (user request, 30 Nov 2026). */}
     <div data-testid="summary-person-header" aria-hidden="true" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line pb-2 text-xs font-semibold text-ink-3 md:flex-nowrap">
       <span className="min-w-0 flex-1 basis-56">{t("Employee")}</span>
-      <span className="flex items-center gap-3"><span className="w-32">KPI</span><span className="md:w-44">{t("Competency")}</span><span className="invisible hidden items-center gap-1 text-sm md:inline-flex">{detail}</span></span>
+      <span className="flex items-center gap-3"><span className="w-32">KPI</span><span className="md:w-44">{t("Competency")}</span><span className="hidden md:block"><span className={cx("invisible", buttonClass("secondary", "sm"))}>{detail}</span></span></span>
     </div>
     <ul className="divide-y divide-line">
     {rows.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
@@ -169,7 +169,7 @@ function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span className="w-32 whitespace-nowrap tabular-nums text-ink"><span className="sr-only">KPI </span>{row.scorecard ? formatScorecard(row.scorecard) : row.compiled ? formatScorecard({ overallScore: row.compiled.total, definitionVersion: row.compiled.definitionVersion }) : "—"}</span>
         <span className="flex flex-wrap gap-1.5 md:w-44">{!row.scorecard && row.compiled && <StatusBadge status="Compiled" />}<StatusBadge status={row.gap} /></span>
-        <Link href={profileHref(row)} aria-label={t("View Detail") + ": " + row.employee.fullName} className="inline-flex items-center gap-1 font-semibold text-primary-600 hover:underline">{detail}</Link>
+        <ButtonLink href={profileHref(row)} size="sm" label={t("View Detail") + ": " + row.employee.fullName}>{detail}</ButtonLink>
       </div>
     </li>)}
     </ul>
@@ -235,7 +235,7 @@ function ReviewList({ snapshot, period, members, onAction }: { snapshot: Snapsho
     <div className="min-w-0 flex-1 basis-56"><Person row={item} /></div>
     <div className="flex flex-wrap items-center gap-3">{right}</div>
   </li>;
-  const scorecardLink = (item: SummaryRow, label: string) => item.scorecard && <Link href={`/performance/scorecard/${item.scorecard.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:underline">{label}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>;
+  const scorecardLink = (item: SummaryRow, label: string) => item.scorecard && <ButtonLink href={`/performance/scorecard/${item.scorecard.id}`} icon={<ArrowUpRight aria-hidden="true" className="order-last size-4" />}>{label}</ButtonLink>;
   if (!members.notReviewed.length && !members.invalid.length && !members.reviewed.length) return <Empty />;
   return <>
     {members.notReviewed.length > 0 && <Section title={t("Belum direview")} count={members.notReviewed.length} testId="summary-review-missing">

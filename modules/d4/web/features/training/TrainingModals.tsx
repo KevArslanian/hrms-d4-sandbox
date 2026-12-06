@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { CompetencyFinding } from "../../../competency/types";
 import type { TrainingStatus } from "../../../training/types";
@@ -10,7 +9,7 @@ import { completedAt, followUpOf, isTrainingRollback, lastAssessedAt, meetsBlock
 import { msg, plainText, type Translate } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DateField, FormError, FormModal, ModalActions, RadioField, ReadOnlyField, SearchSelectField, SelectField, TextAreaField, TextField } from "../../ui/forms";
-import { Notice, statusLabel } from "../../ui/primitives";
+import { ButtonLink, Notice, statusLabel } from "../../ui/primitives";
 import { DUPLICATE_TRAINING, SessionHint, useSessionNeeds } from "./SessionParts";
 
 const STATUSES: TrainingStatus[] = ["Planned", "In Progress", "Completed", "Cancelled"];
@@ -109,9 +108,9 @@ export const PASSED_HELPER = msg("Passed berarti lulus training. Di sini dicatat
  */
 export function LevelLine({ finding, employeeId }: { finding: CompetencyFinding; employeeId?: string }) {
   const { t } = useLanguage();
-  return <Notice tone={finding.status === "Terpenuhi" ? "info" : "warning"}>
+  return <Notice tone={finding.status === "Terpenuhi" ? "info" : "warning"}
+    action={employeeId && <ButtonLink href={`/competency/${employeeId}`} size="sm" testId="level-competency">{t("Open Competency Gap")}</ButtonLink>}>
     <span data-testid="level-now">{t("Competency Gap sekarang · {competency}: required {required}, current {current} ({status}).", { competency: finding.competencyName, required: finding.requiredLevel, current: finding.actualLevel ?? t("belum tercatat"), status: t(statusLabel(finding.status)) })}</span>
-    {employeeId && <> <Link href={`/competency/${employeeId}`} data-testid="link-level-competency" className="font-semibold underline">{t("Open Competency Gap")}</Link></>}
   </Notice>;
 }
 

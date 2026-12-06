@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { ArrowRightLeft, Eye, FilePlus2, History, Save } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { CompetencyFinding } from "../../../competency/types";
 import type { DevelopmentNeedVersion } from "../../../development/types";
@@ -43,14 +42,15 @@ function Bold({ text, words }: { text: string; words: Record<string, string> }) 
   return <>{text.split(/\{(\w+)\}/).map((part, index) => index % 2 ? <strong key={index}>{words[part]}</strong> : part)}</>;
 }
 
-/** The requirement that closes a gap (Q15): its objective links to it, then its status, the reassessment and the latest training. */
+/** The requirement that closes a gap (Q15): its objective, status, reassessment and latest training, then a button to it. */
 function ClosingRequirement({ snapshot, need }: { snapshot: Snapshot; need: DevelopmentNeedVersion }) {
   const { t } = useLanguage();
   const training = trainingsOf(snapshot, need.employeeId).find((item) => item.developmentNeedId === need.needId);
   return <div className="flex max-w-[280px] flex-col items-start gap-1.5">
-    <Link href={`/development/${need.needId}`} data-testid="link-gap-requirement" className="line-clamp-2 font-semibold text-primary-600 [overflow-wrap:anywhere] hover:underline">{need.objective}</Link>
+    <CellText testId="gap-requirement-objective" className="font-semibold text-ink">{need.objective}</CellText>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><StatusBadge status={need.status} /><ReassessmentBadge snapshot={snapshot} needId={need.needId} compact /></div>
     {training && <CellText testId="gap-training" className="text-xs text-ink-3">{`Training: ${training.activity} · ${t(statusLabel(training.status === "Completed" && training.result ? training.result : training.status))}`}</CellText>}
+    <ButtonLink href={`/development/${need.needId}`} size="sm" testId="gap-requirement">{t("Open Development Requirement")}</ButtonLink>
   </div>;
 }
 
