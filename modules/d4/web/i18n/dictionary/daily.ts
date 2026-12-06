@@ -60,7 +60,7 @@ export const daily = {
   "Hari kerja dihitung Senin sampai Jumat; hari libur belum diperhitungkan.": { en: "Working days count Monday to Friday; holidays are not taken into account yet." },
   "Performance Review {name} · {period} difinalisasi dari Daily KPI.": { en: "Performance Review {name} · {period} finalized from Daily KPI." },
   "Ubah kata kunci atau periode. Hanya pegawai dengan KPI di katalog yang tampil.": { en: "Change the search or the period. Only employees with a KPI in the catalog are shown." },
-  "Days filled (/{days})": { id: "Hari terisi (/{days})" },
+  "Days filled (of {days} working days)": { id: "Hari terisi (dari {days} hari kerja)" },
   "{filled} / {total} days": { id: "{filled} / {total} hari" },
   "Filled": { id: "Sudah diisi" },
   "No entries": { id: "Belum ada entri" },

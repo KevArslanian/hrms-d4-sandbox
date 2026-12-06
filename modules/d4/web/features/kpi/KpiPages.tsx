@@ -58,7 +58,7 @@ export function KpiDetailPage({ id }: { id: string }) {
   const revisable = canFinalize(snapshot, employee.id) && Boolean(compiled) && latestForPeriod(records, employee.id, scorecard.period)?.id === scorecard.id
     && revisionsLeft(records, employee.id, scorecard.period) > 0 && periodState(scorecard.period, snapshot.periodReopenings ?? []) === "open";
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: "Performance Review", href: "/performance" }, { label: t("Detail") }]} backHref={`/performance/history/${employee.id}`}
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Performance Review"), href: "/performance" }, { label: t("Detail") }]} backHref={`/performance/history/${employee.id}`}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), t("Period {period}", { period: formatPeriod(scorecard.period, language) })]} status={scorecardStatus(scorecard)}
       actions={<><ButtonLink href={`/performance/history/${employee.id}`} icon={<History className="size-4" />} testId="view-history">{t("View History")}</ButtonLink>
         {revisable && <Button icon={<RefreshCw className="size-4" />} onClick={() => setRevising(true)} data-testid="btn-revise-from-daily">{t("Revise from Daily KPI")}</Button>}</>} />

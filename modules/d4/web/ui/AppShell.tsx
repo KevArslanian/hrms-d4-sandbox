@@ -93,7 +93,7 @@ function Sidebar({ onNavigate, onClose }: { onNavigate: () => void; onClose: () 
       {home && <Link href={home.href} data-testid="nav-dashboard" onClick={onNavigate} aria-current={homeActive ? "page" : undefined}
         className={cx("flex h-10 items-center gap-3 rounded-lg px-3 font-display text-sm font-semibold transition-colors",
           homeActive ? "bg-[#b0c6d4] text-[#45556c]" : "text-[#d9e2fc] hover:bg-white/10")}>
-        <LayoutDashboard aria-hidden="true" className="size-[15px]" /> Dashboard
+        <LayoutDashboard aria-hidden="true" className="size-[15px]" /> {t("Dashboard")}
       </Link>}
       <button type="button" data-testid="nav-hrms" onClick={() => setHrmsOpen((v) => !v)} aria-expanded={hrmsOpen}
         className="flex h-10 w-full items-center justify-between rounded-lg bg-primary-700 px-3 font-display text-sm font-semibold tracking-[0.07px] text-white shadow-sm transition-colors hover:bg-[#0446b8]">

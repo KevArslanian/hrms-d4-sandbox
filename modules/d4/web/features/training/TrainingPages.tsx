@@ -96,7 +96,7 @@ export function TrainingListPage() {
   const bulkTrainings = rows.filter(selectable).filter((item) => selected.has(item.trainingId)).map((item) => ({ key: item.trainingId, label: rowLabel(item), detail: `${formatDate(item.date, language)} · ${t(statusLabel(item.status))}`, status: item.status }));
 
   return <>
-    <PageHeader title="Training Tracking" subtitle={t("Pantau training dan development dari requirement sumber sampai hasilnya.")}
+    <PageHeader title={t("Training Tracking")} subtitle={t("Pantau training dan development dari requirement sumber sampai hasilnya.")}
       actions={canWrite(snapshot) && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="btn-add-training">{t("Add Training")}</Button>} />
     <FilterBar canReset={filtered || Boolean(sort)} onReset={() => { setSearch(""); setDepartment(""); setPosition(""); setPeriod(""); setStatus(""); setSort(""); }}
       search={<SearchInput value={search} onChange={setSearch} placeholder={t("Search name or position")} />}
@@ -187,7 +187,7 @@ export function TrainingDetailPage({ trainingId }: { trainingId: string }) {
     && (trainingHistory(snapshot, item.trainingId).at(-1)?.createdAt ?? "") > passedAt) : [];
   const finding = need && sourceFinding(snapshot, need);
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: "Training Tracking", href: "/training" }, { label: t("Detail") }]} backHref="/training"
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Training Tracking"), href: "/training" }, { label: t("Detail") }]} backHref="/training"
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), record.activity]} status={record.status}
       actions={<>
         <ButtonLink href={`/training/${record.trainingId}/history`} icon={<History className="size-4" />} testId="view-history">{t("View History")}</ButtonLink>
@@ -247,7 +247,7 @@ export function TrainingHistoryPage({ trainingId }: { trainingId: string }) {
   const employee = record && employeeById(snapshot, record.employeeId);
   if (!record || !employee || !visibleEmployees(snapshot).some((item) => item.id === employee.id)) return <NotFound what={t("Training")} backHref="/training" backLabel={t("Back to Training Tracking")} />;
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: "Training Tracking", href: "/training" }, { label: t("History") }]} backHref={`/training/${record.trainingId}`}
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Training Tracking"), href: "/training" }, { label: t("History") }]} backHref={`/training/${record.trainingId}`}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), record.activity]} status={record.status} />
     <Card title={t("Training history")} testId="status-history">
       <Timeline empty={t("Belum ada revisi.")} entries={trainingHistory(snapshot, record.trainingId).map((item) => ({
