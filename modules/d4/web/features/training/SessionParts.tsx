@@ -16,10 +16,12 @@ const STATUS_ORDER = ["Planned", "In Progress", "Completed", "Cancelled"];
 export function SessionPeople({ members }: { members: readonly TrainingVersion[] }) {
   const snapshot = useSnapshot();
   const { t } = useLanguage();
-  const names = members.map((item) => employeeById(snapshot, item.employeeId)?.fullName ?? "—");
-  return <span data-testid="session-people" className="block min-w-[140px]">
+  const names = members.map((item) => employeeById(snapshot, item.employeeId)?.fullName ?? "—").sort((a, b) => a.localeCompare(b));
+  // Three names and a count: with 48 people the full list pushed the table sideways.
+  const shown = names.slice(0, 3).join(", ") + (names.length > 3 ? ` ${t("+{count} more", { count: names.length - 3 })}` : "");
+  return <span data-testid="session-people" className="block min-w-[140px] max-w-[260px] whitespace-normal">
     <strong className="block font-semibold text-ink">{t("{count} participants", { count: members.length })}</strong>
-    <span title={names.join(", ")} className="line-clamp-2 text-xs text-ink-3 [overflow-wrap:anywhere]">{names.join(", ")}</span>
+    <span title={names.join(", ")} className="line-clamp-2 text-xs text-ink-3 [overflow-wrap:anywhere]">{shown}</span>
   </span>;
 }
 
@@ -60,6 +62,19 @@ export function SessionMembersModal({ activity, date, members, onClose }: { acti
     footer={<Button variant="secondary" data-testid="btn-modal-cancel" onClick={onClose}>{t("Close")}</Button>}>
     <SessionMembersList members={members} />
   </FormModal>;
+}
+
+/**
+ * Requirements already on the session a form is typing (same name and date, not cancelled). The server refuses a second
+ * training for them, so a form marks them before saving instead of failing on save (6 Dec 2026).
+ */
+export function useSessionNeeds(activity: string, date: string): ReadonlySet<string> {
+  const snapshot = useSnapshot();
+  return useMemo(() => {
+    if (!activity.trim() || !date) return new Set<string>();
+    const key = trainingSessionKey({ activity, date });
+    return new Set(trainings(snapshot).filter((item) => item.status !== "Cancelled" && trainingSessionKey(item) === key).map((item) => item.developmentNeedId));
+  }, [snapshot, activity, date]);
 }
 
 type OpenSession = { key: string; activity: string; date: string; count: number };

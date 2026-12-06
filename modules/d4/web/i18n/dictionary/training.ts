@@ -140,6 +140,7 @@ export const training = {
   "{count} participants": { id: "{count} peserta", enOne: "{count} participant" },
   "{count} requirements, one per participant": { id: "{count} requirement, satu per peserta" },
   "View Participants": { id: "Lihat Peserta" },
+  "+{count} more": { id: "+{count} lainnya" },
   "This training": { id: "Training ini" },
   "Participants in this session": { id: "Peserta di sesi ini" },
   "Training dengan nama dan tanggal yang sama. Hasil dan keputusan tetap dicatat per orang.": { en: "Trainings with the same name and date. Results and decisions are still recorded per person." },

@@ -11,7 +11,7 @@ import { includesText, today } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DateField, FormError, FormModal, ModalActions, RadioField, SelectField, TextAreaField, TextField } from "../../ui/forms";
 import { cx, Notice, statusLabel } from "../../ui/primitives";
-import { SessionHint } from "./SessionParts";
+import { SessionHint, useSessionNeeds } from "./SessionParts";
 import { BACKGROUND, PASSED_HELPER } from "./TrainingModals";
 
 // TextAreaField's default limit, the server limit of notes.
@@ -33,10 +33,16 @@ function TargetList({ items, noun, picked, onChange, issues }: { items: readonly
       {items.map((item) => <li key={item.key}><label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-sm hover:bg-muted">
         <input type="checkbox" checked={picked.has(item.key)} onChange={() => toggle(item.key)} data-testid={`bulk-target-${item.key}`} className="mt-0.5 size-4 shrink-0 accent-primary-600" />
         <span className="min-w-0 break-words text-ink">{item.label}{item.detail && <span className="block text-xs text-ink-3">{item.detail}</span>}
-          {picked.has(item.key) && issues?.get(item.key) && <span data-testid={`bulk-issue-${item.key}`} className="mt-1 block text-xs font-semibold text-warning">{t("Tidak ikut disimpan: {reason}", { reason: t(issues.get(item.key)!) })}</span>}</span>
+          {picked.has(item.key) && <IssueNote id={item.key} reason={issues?.get(item.key)} />}</span>
       </label></li>)}
     </ul>
   </fieldset>;
+}
+
+/** Why a ticked row will not be saved, under its label in TargetList and NeedPicker. */
+function IssueNote({ id, reason }: { id: string; reason?: string }) {
+  const { t } = useLanguage();
+  return reason ? <span data-testid={`bulk-issue-${id}`} className="mt-1 block text-xs font-semibold text-warning">{t("Tidak ikut disimpan: {reason}", { reason: t(reason) })}</span> : null;
 }
 
 /** Rows a bulk save refused, with the reason the single-row save gives; they stay selected for another try. */
@@ -54,7 +60,7 @@ function FailureList({ failures }: { failures: readonly BulkFailure[] }) {
  * Participants on a training (PST 2, "kalau temennya mau ikut"). A training always belongs to a requirement, so a
  * colleague without an open one is not listed and needs Add Requirement first.
  */
-function NeedPicker({ choices, picked, onChange, error }: { choices: readonly BulkNeed[]; picked: ReadonlySet<string>; onChange: (picked: Set<string>) => void; error?: string }) {
+function NeedPicker({ choices, picked, onChange, error, issues }: { choices: readonly BulkNeed[]; picked: ReadonlySet<string>; onChange: (picked: Set<string>) => void; error?: string; issues?: ReadonlyMap<string, string> }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const shown = choices.filter((item) => includesText(item.label, query));
@@ -66,7 +72,7 @@ function NeedPicker({ choices, picked, onChange, error }: { choices: readonly Bu
     <ul className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line">
       {shown.map((item) => <li key={item.key}><label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-sm hover:bg-muted">
         <input type="checkbox" checked={picked.has(item.key)} onChange={() => toggle(item.key)} data-testid={`pick-need-${item.key}`} className="mt-0.5 size-4 shrink-0 accent-primary-600" />
-        <span className="min-w-0 break-words text-ink">{item.label}</span>
+        <span className="min-w-0 break-words text-ink">{item.label}{picked.has(item.key) && <IssueNote id={item.key} reason={issues?.get(item.key)} />}</span>
       </label></li>)}
       {!shown.length && <li className="px-3 py-2.5 text-sm text-ink-3">{t("Tidak ada requirement yang cocok.")}</li>}
     </ul>
@@ -94,7 +100,9 @@ export function BulkTrainingModal({ needs, choices, initial, title = "Add Traini
   const [error, setError] = useState("");
   const [failures, setFailures] = useState<BulkFailure[]>([]);
   const [touched, setTouched] = useState(false);
-  const targets = (needs ?? choices ?? []).filter((item) => picked.has(item.key));
+  const joined = useSessionNeeds(activity, date);
+  const issues = new Map([...joined].map((key) => [key, msg("Requirement ini sudah punya training dengan nama dan tanggal yang sama.")]));
+  const targets = (needs ?? choices ?? []).filter((item) => picked.has(item.key) && !joined.has(item.key));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -125,8 +133,8 @@ export function BulkTrainingModal({ needs, choices, initial, title = "Add Traini
     <form id="d4-modal-form" onSubmit={submit} noValidate className="space-y-5">
       <FormError message={error} />
       <FailureList failures={failures} />
-      {choices ? <NeedPicker choices={choices} picked={picked} onChange={setPicked} error={touched && !targets.length ? t("Pilih minimal satu requirement.") : undefined} />
-        : <TargetList items={needs ?? []} noun={msg("{count} dari {total} requirement dipilih")} picked={picked} onChange={setPicked} />}
+      {choices ? <NeedPicker choices={choices} picked={picked} onChange={setPicked} issues={issues} error={touched && !targets.length ? t("Pilih minimal satu requirement.") : undefined} />
+        : <TargetList items={needs ?? []} noun={msg("{count} dari {total} requirement dipilih")} picked={picked} onChange={setPicked} issues={issues} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={t("Training / activity")} testId="bulk-training-activity" list="session-names-bulk" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)}
           error={touched && !activity.trim() ? t("Nama aktivitas wajib diisi.") : undefined} className="sm:col-span-2" />
