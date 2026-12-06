@@ -139,6 +139,7 @@ export const training = {
   // Training sessions: one row for the same activity and date (user, 6 Dec 2026)
   "{count} participants": { id: "{count} peserta", enOne: "{count} participant" },
   "{count} requirements, one per participant": { id: "{count} requirement, satu per peserta" },
+  "{count} requirements": { id: "{count} requirement" },
   "View Participants": { id: "Lihat Peserta" },
   "+{count} more": { id: "+{count} lainnya" },
   "This training": { id: "Training ini" },

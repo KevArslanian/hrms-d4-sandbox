@@ -32,8 +32,12 @@ export function groupSessions(items: readonly TrainingVersion[]): (TrainingVersi
     const key = trainingSessionKey(item);
     sessions.set(key, [...(sessions.get(key) ?? []), item]);
   }
-  return [...sessions].map(([key, members]) => members.length === 1 ? members[0] : { key, activity: members[0].activity.trim(), date: members[0].date, members });
+  // One employee with two requirements on the same training is still one person, not a session (review 6 Dec 2026).
+  return [...sessions].flatMap(([key, members]): (TrainingVersion | TrainingSession)[] => sessionPeople(members) < 2 ? members : [{ key, activity: members[0].activity.trim(), date: members[0].date, members }]);
 }
+
+/** How many people a session holds: one employee may join it for two requirements. */
+export const sessionPeople = (members: readonly Pick<TrainingVersion, "employeeId">[]) => new Set(members.map((item) => item.employeeId)).size;
 
 /** Every visible training of a session, whatever the list filters: the participants a session row or a detail page names. */
 export const sessionMembers = (items: readonly TrainingVersion[], of: Pick<TrainingVersion, "activity" | "date">) => {
@@ -43,10 +47,11 @@ export const sessionMembers = (items: readonly TrainingVersion[], of: Pick<Train
 
 /**
  * The DataTable noun for Training Tracking. A requirement waiting for training is not a training, so the count named
- * "26 training" when the No training yet filter showed 26 requirements (live check 6 Dec 2026). Pass the training
- * DataTable pins after a save too: it is counted even when the filter no longer matches it.
+ * "26 training" when the No training yet filter showed 26 requirements (live check 6 Dec 2026). A session row holds
+ * several trainings, so a list with one counts rows too. Pass the training DataTable pins after a save: it is counted
+ * even when the filter no longer matches it.
  */
 export const trainingListNoun = (rows: readonly ListRow[]) => {
   const waiting = rows.filter(isNeedRow).length;
-  return !waiting ? msg("trainings") : waiting === rows.length ? msg("requirements") : msg("rows");
+  return rows.some(isSessionRow) ? msg("rows") : !waiting ? msg("trainings") : waiting === rows.length ? msg("requirements") : msg("rows");
 };

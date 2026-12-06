@@ -311,13 +311,13 @@ export function assertTrainingHeld(from: TrainingStatus, to: TrainingStatus, dat
   if (to === "Completed" && from !== "Completed" && date > localToday(now)) throw new ApiError("VALIDATION_FAILED", TRAINING_NOT_HELD);
 }
 
-/** The same training (name and date) twice on one requirement is a double entry (lecturer, 24 Nov 2026); a cancelled one no longer counts. */
 /**
  * One training session: the same activity on the same date, ignoring case and extra spaces. Several people on one
  * session each keep their own training (their own requirement, result and decision); the list groups them by this key.
  */
 export const trainingSessionKey = (item: Pick<TrainingVersion, "activity" | "date">) => `${item.activity.trim().replace(/\s+/g, " ").toLowerCase()}|${item.date}`;
 
+/** The same training (name and date) twice on one requirement is a double entry (lecturer, 24 Nov 2026); a cancelled one no longer counts. */
 export function assertNoDuplicateTraining(trainings: readonly Pick<TrainingVersion, "developmentNeedId" | "activity" | "date" | "status">[], needId: string, activity: string, date: string) {
   const session = trainingSessionKey({ activity, date });
   if (trainings.some((item) => item.developmentNeedId === needId && item.status !== "Cancelled" && trainingSessionKey(item) === session))

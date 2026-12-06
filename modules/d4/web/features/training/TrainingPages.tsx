@@ -19,7 +19,7 @@ import { AlertFocusNotice, useAlertFocus } from "../dashboard/AlertFocus";
 import { ReassessmentBadge } from "../development/DevelopmentPages";
 import { BulkProgressModal, BulkTrainingModal } from "./BulkModals";
 import { LevelLine, TrainingFormModal, TrainingProgressModal } from "./TrainingModals";
-import { groupSessions, isNeedRow, isSessionRow, isTrainingArchived, sessionMembers, trainingListNoun, type TrainingSession } from "./rows";
+import { groupSessions, isNeedRow, isSessionRow, isTrainingArchived, sessionMembers, sessionPeople, trainingListNoun, type TrainingSession } from "./rows";
 import { SessionMembersList, SessionMembersModal, SessionPeople, SessionStatus } from "./SessionParts";
 
 /** Open requirements a training can be added to, by employee name; when joining, not those already on that training (same name and date). */
@@ -68,6 +68,7 @@ export function TrainingListPage() {
   const [planFor, setPlanFor] = useState<DevelopmentNeedVersion | null>(null);
   const [membersOf, setMembersOf] = useState<TrainingSession | null>(null);
   const [sessionProgress, setSessionProgress] = useState<TrainingSession | null>(null);
+  const [sessionDone, setSessionDone] = useState<ReadonlySet<string>>(new Set());
   const [joinFor, setJoinFor] = useState<TrainingVersion | null>(null);
   const [now] = useState(Date.now);
   const all = useMemo(() => {
@@ -104,10 +105,13 @@ export function TrainingListPage() {
   // Bulk progress is for trainings still running; a finished one takes its decision per person from its Next step.
   // A session row has no checkbox: its menu updates all its participants, so the selection model stays one training per tick.
   const selectable = (item: Row): item is TrainingVersion => !isNeedRow(item) && !isSessionRow(item) && running(item) && canAssess(snapshot, item.employeeId);
-  const rowLabel = (item: Row) => isSessionRow(item) ? `${t("{count} participants", { count: item.members.length })} · ${item.activity}`
+  const rowLabel = (item: Row) => isSessionRow(item) ? `${t("{count} participants", { count: sessionPeople(item.members) })} · ${item.activity}`
     : `${employeeById(snapshot, item.employeeId)?.fullName ?? "—"} · ${isNeedRow(item) ? item.objective : item.activity}`;
   const progressItem = (item: TrainingVersion) => ({ key: item.trainingId, label: rowLabel(item), detail: `${formatDate(item.date, language)} · ${t(statusLabel(item.status))}`, status: item.status });
-  const sessionRunning = (session: TrainingSession) => session.members.filter((item) => running(item) && canAssess(snapshot, item.employeeId));
+  const sessionRunning = (members: readonly TrainingVersion[]) => members.filter((item) => running(item) && canAssess(snapshot, item.employeeId));
+  // A session's modals read its trainings now, with the row's filters, not the row as it was when its menu opened: a
+  // stale status let a partly failed Update Progress send the saved trainings again (review 6 Dec 2026).
+  const liveMembers = (session: TrainingSession) => sessionMembers(listed, session);
   const bulkTrainings = rows.filter(selectable).filter((item) => selected.has(item.trainingId)).map(progressItem);
 
   return <>
@@ -152,7 +156,7 @@ export function TrainingListPage() {
           {/* Under the training while Last updated is hidden (below 1400 px), as on Development Requirement. */}
           <RecentBadge label={recentLabel(latestOf(row), now)} testId="label-recent-compact" className="mt-1.5 block min-[1400px]:hidden" />
         </> },
-        { key: "source", header: t("Source requirement"), wrap: true, optional: true, className: "max-w-[260px]", cell: (row) => <CellText className="text-ink-2">{isNeedRow(row) ? row.objective : isSessionRow(row) ? t("{count} requirements, one per participant", { count: row.members.length }) : trainingSource(snapshot, row)?.objective ?? "—"}</CellText> },
+        { key: "source", header: t("Source requirement"), wrap: true, optional: true, className: "max-w-[260px]", cell: (row) => <CellText className="text-ink-2">{isNeedRow(row) ? row.objective : isSessionRow(row) ? (sessionPeople(row.members) === row.members.length ? t("{count} requirements, one per participant", { count: row.members.length }) : t("{count} requirements", { count: row.members.length })) : trainingSource(snapshot, row)?.objective ?? "—"}</CellText> },
         // "Training date" is when the training takes place; Last updated is when its record last changed.
         { key: "date", header: t("Training date"), cell: (row) => isNeedRow(row) ? "—" : formatDate(row.date, language) },
         { key: "status", header: t("Status"), cell: (row) => isSessionRow(row) ? <SessionStatus members={row.members} /> : <StatusBadge status={isNeedRow(row) ? NO_TRAINING : row.status} /> },
@@ -168,7 +172,7 @@ export function TrainingListPage() {
         { label: t("Open Source Requirement"), testId: "open-source-requirement", icon: <FileSearch />, href: `/development/${row.needId}` },
       ]} /> : isSessionRow(row) ? <RowActionMenu label={t("Actions for {name}", { name: rowLabel(row) })} actions={[
         { label: t("View Participants"), testId: "view-participants", icon: <Users />, onSelect: () => setMembersOf(row) },
-        { label: t("Update Progress"), testId: "update-progress-session", icon: <RefreshCw />, onSelect: () => setSessionProgress(row), hidden: !sessionRunning(row).length || bulkTrainings.length > 0 },
+        { label: t("Update Progress"), testId: "update-progress-session", icon: <RefreshCw />, onSelect: () => { setSessionDone(new Set()); setSessionProgress(row); }, hidden: !sessionRunning(row.members).length || bulkTrainings.length > 0 },
         { label: t("Add Participants"), testId: "add-participants-session", icon: <UserPlus />, onSelect: () => setJoinFor(row.members.find(running) ?? null), hidden: !canWrite(snapshot) || !row.members.some(running) },
       ]} /> : <RowActionMenu label={t("Actions for {name}", { name: row.activity })} actions={[
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: `/training/${row.trainingId}` },
@@ -179,8 +183,9 @@ export function TrainingListPage() {
     {progressFor && <TrainingProgressModal trainingId={progressFor} onClose={() => setProgressFor(null)} onSaved={() => setSavedId(progressFor)} />}
     {adding && <BulkTrainingModal choices={openNeedChoices(snapshot)} onClose={() => setAdding(false)} />}
     {planFor && <TrainingFormModal employeeId={planFor.employeeId} developmentNeedId={planFor.needId} onClose={() => setPlanFor(null)} onSaved={setSavedId} />}
-    {membersOf && <SessionMembersModal activity={membersOf.activity} date={membersOf.date} members={sessionMembers(all, membersOf)} onClose={() => setMembersOf(null)} />}
-    {sessionProgress && <BulkProgressModal trainings={sessionRunning(sessionProgress).map(progressItem)} onClose={() => setSessionProgress(null)} onDone={() => {}} />}
+    {membersOf && <SessionMembersModal activity={membersOf.activity} date={membersOf.date} members={liveMembers(membersOf)} onClose={() => setMembersOf(null)} />}
+    {sessionProgress && <BulkProgressModal trainings={sessionRunning(liveMembers(sessionProgress)).filter((item) => !sessionDone.has(item.trainingId)).map(progressItem)}
+      onClose={() => setSessionProgress(null)} onDone={(outcome) => setSessionDone((current) => new Set([...current, ...outcome.done]))} />}
     {joinFor && <BulkTrainingModal title={msg("Add Participants")} choices={openNeedChoices(snapshot, joinFor)} initial={joinFor} onClose={() => setJoinFor(null)} />}
     {bulkOpen && <BulkProgressModal trainings={bulkTrainings} onClose={() => setBulkOpen(false)}
       onDone={(outcome) => setSelected((current) => new Set([...current].filter((key) => !outcome.done.includes(key))))} />}
@@ -256,7 +261,7 @@ export function TrainingDetailPage({ trainingId }: { trainingId: string }) {
             <div className="mt-3"><ReassessmentBadge snapshot={snapshot} needId={need.needId} /></div>
             {nextRound.map((item) => <div key={item.trainingId} data-testid={`retraining-${item.trainingId}`} className="mt-3"><SourceChip label="Retraining" reference={`${item.activity} · ${t(statusLabel(item.status))}`} href={`/training/${item.trainingId}`} /></div>)}</> : <p className="text-sm text-ink-3">{t("Requirement sumber tidak tersedia.")}</p>}
         </Card>
-        {session.length > 1 && <Card title={t("Participants in this session")} testId="session-participants">
+        {sessionPeople(session) > 1 && <Card title={t("Participants in this session")} testId="session-participants">
           <p className="mb-2 text-xs text-ink-3">{t("Training dengan nama dan tanggal yang sama. Hasil dan keputusan tetap dicatat per orang.")}</p>
           <SessionMembersList members={session} current={record.trainingId} />
         </Card>}

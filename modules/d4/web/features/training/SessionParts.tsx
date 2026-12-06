@@ -6,7 +6,9 @@ import { trainingSessionKey } from "../../../shared/rules";
 import type { TrainingVersion } from "../../../training/types";
 import { useSnapshot } from "../../data/D4DataProvider";
 import { employeeById, formatDate, trainings, visibleEmployees } from "../../data/selectors";
+import { msg } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
+import { sessionPeople } from "./rows";
 import { Button, Notice, StatusBadge } from "../../ui/primitives";
 import { FormModal } from "../../ui/forms";
 
@@ -16,11 +18,11 @@ const STATUS_ORDER = ["Planned", "In Progress", "Completed", "Cancelled"];
 export function SessionPeople({ members }: { members: readonly TrainingVersion[] }) {
   const snapshot = useSnapshot();
   const { t } = useLanguage();
-  const names = members.map((item) => employeeById(snapshot, item.employeeId)?.fullName ?? "—").sort((a, b) => a.localeCompare(b));
+  const names = [...new Set(members.map((item) => item.employeeId))].map((id) => employeeById(snapshot, id)?.fullName ?? "—").sort((a, b) => a.localeCompare(b));
   // Three names and a count: with 48 people the full list pushed the table sideways.
   const shown = names.slice(0, 3).join(", ") + (names.length > 3 ? ` ${t("+{count} more", { count: names.length - 3 })}` : "");
   return <span data-testid="session-people" className="block min-w-[140px] max-w-[260px] whitespace-normal">
-    <strong className="block font-semibold text-ink">{t("{count} participants", { count: members.length })}</strong>
+    <strong className="block font-semibold text-ink">{t("{count} participants", { count: names.length })}</strong>
     <span title={names.join(", ")} className="line-clamp-2 text-xs text-ink-3 [overflow-wrap:anywhere]">{shown}</span>
   </span>;
 }
@@ -58,11 +60,14 @@ export function SessionMembersList({ members, current }: { members: readonly Tra
 
 export function SessionMembersModal({ activity, date, members, onClose }: { activity: string; date: string; members: readonly TrainingVersion[]; onClose: () => void }) {
   const { t, language } = useLanguage();
-  return <FormModal title={activity} description={`${formatDate(date, language)} · ${t("{count} participants", { count: members.length })}`} onClose={onClose}
+  return <FormModal title={activity} description={`${formatDate(date, language)} · ${t("{count} participants", { count: sessionPeople(members) })}`} onClose={onClose}
     footer={<Button variant="secondary" data-testid="btn-modal-cancel" onClick={onClose}>{t("Close")}</Button>}>
     <SessionMembersList members={members} />
   </FormModal>;
 }
+
+/** The server's message for a second training with this name and date on one requirement (`assertNoDuplicateTraining`). */
+export const DUPLICATE_TRAINING = msg("Requirement ini sudah punya training dengan nama dan tanggal yang sama.");
 
 /**
  * Requirements already on the session a form is typing (same name and date, not cancelled). The server refuses a second
@@ -79,19 +84,23 @@ export function useSessionNeeds(activity: string, date: string): ReadonlySet<str
 
 type OpenSession = { key: string; activity: string; date: string; count: number };
 
-/** Sessions still open (Planned or In Progress) among the trainings this viewer can see, newest date first. */
+/**
+ * Sessions still open (a participant Planned or In Progress) among the trainings this viewer can see, newest date first.
+ * The count is the people not cancelled, as the session row counts them.
+ */
 function useOpenSessions(): OpenSession[] {
   const snapshot = useSnapshot();
   return useMemo(() => {
     const visible = new Set(visibleEmployees(snapshot).map((item) => item.id));
-    const sessions = new Map<string, OpenSession>();
+    const sessions = new Map<string, TrainingVersion[]>();
     for (const item of trainings(snapshot)) {
-      if (!visible.has(item.employeeId) || (item.status !== "Planned" && item.status !== "In Progress")) continue;
+      if (!visible.has(item.employeeId) || item.status === "Cancelled") continue;
       const key = trainingSessionKey(item);
-      const found = sessions.get(key);
-      sessions.set(key, found ? { ...found, count: found.count + 1 } : { key, activity: item.activity.trim(), date: item.date, count: 1 });
+      sessions.set(key, [...(sessions.get(key) ?? []), item]);
     }
-    return [...sessions.values()].sort((a, b) => b.date.localeCompare(a.date));
+    return [...sessions].filter(([, members]) => members.some((item) => item.status === "Planned" || item.status === "In Progress"))
+      .map(([key, members]) => ({ key, activity: members[0].activity.trim(), date: members[0].date, count: sessionPeople(members) }))
+      .sort((a, b) => b.date.localeCompare(a.date));
   }, [snapshot]);
 }
 
@@ -100,12 +109,13 @@ function useOpenSessions(): OpenSession[] {
  * differently made a second "session" of the same training. The field suggests the names of open sessions (pass `listId`
  * to the input's `list`), and says when the name and date join one, or which date to pick to join it.
  */
-export function SessionHint({ listId, activity, date, onPickDate }: { listId: string; activity: string; date: string; onPickDate: (date: string) => void }) {
+/** `min`: the earliest date the form accepts (today for a Planned training), so it never offers a date the save refuses. */
+export function SessionHint({ listId, activity, date, min, onPickDate }: { listId: string; activity: string; date: string; min?: string; onPickDate: (date: string) => void }) {
   const { t, language } = useLanguage();
   const sessions = useOpenSessions();
   const names = [...new Set(sessions.map((item) => item.activity))];
   const typed = activity.trim() && trainingSessionKey({ activity, date: "" });
-  const sameName = typed ? sessions.filter((item) => trainingSessionKey({ activity: item.activity, date: "" }) === typed) : [];
+  const sameName = typed ? sessions.filter((item) => trainingSessionKey({ activity: item.activity, date: "" }) === typed && (!min || item.date >= min)) : [];
   const joins = sameName.find((item) => item.date === date);
   return <>
     <datalist id={listId}>{names.map((name) => <option key={name} value={name} />)}</datalist>

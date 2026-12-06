@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assertNoDuplicateTraining, trainingSessionKey } from "@/modules/d4/shared/rules";
 import type { TrainingVersion } from "@/modules/d4/training/types";
-import { groupSessions, isNeedRow, isSessionRow, sessionMembers, trainingListNoun } from "@/modules/d4/web/features/training/rows";
+import { groupSessions, isNeedRow, isSessionRow, sessionMembers, sessionPeople, trainingListNoun } from "@/modules/d4/web/features/training/rows";
 
 async function fixtureSnapshot() {
   vi.stubEnv("NEXT_PUBLIC_D4_FIXTURE_ROLE", "HR");
@@ -59,8 +59,19 @@ describe("Training Tracking groups a session into one row", () => {
     expect(isSessionRow(session) && !isNeedRow(session)).toBe(true);
     expect(isNeedRow(need) && !isSessionRow(need)).toBe(true);
     expect(!isNeedRow(base) && !isSessionRow(base)).toBe(true);
-    expect(trainingListNoun([session, base])).toBe("trainings");
+    // A session row holds several trainings, so the count names rows, not trainings (review 6 Dec 2026).
+    expect(trainingListNoun([session, base])).toBe("rows");
+    expect(trainingListNoun([base])).toBe("trainings");
     expect(trainingListNoun([session, need])).toBe("rows");
+  });
+
+  it("keeps one employee on one training for two requirements as plain rows, and counts people, not trainings", async () => {
+    const base = (await fixtureSnapshot()).trainingVersions[0];
+    const twice = [training(base, "A", "X", "2027-01-12", { employeeId: "E-1" }), training(base, "B", "X", "2027-01-12", { employeeId: "E-1" })];
+    expect(groupSessions(twice).some(isSessionRow)).toBe(false);
+    const [session] = groupSessions([...twice, training(base, "C", "X", "2027-01-12", { employeeId: "E-2" })]);
+    expect(isSessionRow(session) && session.members).toHaveLength(3);
+    expect(isSessionRow(session) && sessionPeople(session.members)).toBe(2);
   });
 
   it("finds every participant of a session from any one of them", async () => {
