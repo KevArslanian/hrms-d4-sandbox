@@ -271,3 +271,31 @@ Migrasi `20261124150000_d4_period_reopenings.sql`. Isinya:
   -- Hasil 24 Nov tanpa pembukaan: f, t, t, f.
   ```
 - **Rollback:** hapus trigger `d4_kpi_assessments_open_period` dan `d4_performance_evaluations_open_period`, lalu fungsi `d4_require_open_period` dan `d4_period_is_open`, lalu tabel `d4_period_reopenings`.
+
+## HR Manager menjadi HR (6 Des 2026): belum diterapkan
+
+Migrasi `20261206120000_d4_hr_manager_is_hr.sql` mengganti `d4_current_role()` sehingga jabatan `HCC-HR-MGR` (HR Manager) mendapat peran HR, bukan Manager.
+
+**Butuh izin PO dan pemberitahuan di grup WEB DEV**, karena fungsi ini dibaca oleh semua policy D4 di database bersama.
+
+- **Alasan:** sejak PR #111 hanya HR yang dapat memfinalisasi Performance Review dari Daily KPI dan membuka kembali periode. Pola `*-MGR` membuat semua HR Manager menjadi Manager, sedangkan HR hanya `POS-HR`, sehingga tidak ada akun HR Manager yang dapat memfinalisasi. Pratinjau fixture justru memakai HR Manager sebagai aktor HR.
+- **Yang berubah:** hanya peran akun berjabatan `HCC-HR-MGR`, dengan syarat `20261120120000` sudah diterapkan. Bila belum, migrasi ini sekaligus membawa filter registrasi APPROVED/PROVISIONED, sehingga akun PENDING juga kehilangan peran; karena itu urutan di bawah wajib diikuti. HR dan Manager berbeda pada dua aksi saja: finalisasi Daily KPI dan Buka Kembali Periode (API, UI, dan policy insert `d4_period_reopenings`). Hak baca dan aksi tulis lain sama, dan aturan "tidak untuk diri sendiri" tetap berlaku.
+- **Urutan:** pastikan dahulu `20261120120000` sudah diterapkan, karena definisi ini mempertahankan filter registrasi APPROVED/PROVISIONED dari migrasi itu. Buka Kembali Periode juga membutuhkan `20261124150000` (tabel `d4_period_reopenings` dan policy insert khusus HR); tanpa migrasi itu HR Manager dapat memfinalisasi, tetapi penyimpanan pembukaan periode tetap dijawab `REOPENING_NOT_READY`. Aplikasi tidak perlu di-deploy ulang; peran dibaca dari database pada setiap request.
+- **Cek sebelum (read-only), simpan hasilnya untuk rollback:**
+
+  ```sql
+  select pg_get_functiondef('public.d4_current_role'::regproc);
+  -- Definisi harus sudah memuat registration_status in ('APPROVED', 'PROVISIONED'); bila belum, terapkan 20261120120000 dahulu.
+  select to_regclass('public.d4_period_reopenings');
+  -- null berarti 20261124150000 belum diterapkan.
+  ```
+- **Diuji lokal:** Postgres 16, sepuluh akun uji dengan fungsi lama dan baru. Hanya HR Manager yang berubah (MANAGER menjadi HR). `POS-HR` dan `DEMO-D3-HR` tetap HR, Tax Manager tetap Manager, Director tetap Management, Associate Officer HR (`HCC-HRA-*`) dan pegawai lain tetap Employee, akun PENDING dan nonaktif tetap tanpa peran. Menjalankan file dua kali tidak menimbulkan galat.
+- **Cek sesudah (read-only):**
+
+  ```sql
+  select p.code, count(*) from public.b2_register r join public.d3_positions p on p.id = r.position_id
+  where p.code in ('POS-HR', 'HCC-HR-MGR') and r.registration_status in ('APPROVED', 'PROVISIONED') group by p.code;
+  -- Lalu masuk dengan akun uji HR Manager: menu Finalisasi dari Daily KPI muncul untuk pegawai lain.
+  ```
+- **Rollback:** jalankan ulang definisi yang disimpan pada cek sebelum. Definisi dari `20261120120000` hanya dipakai bila hasil cek sebelum hilang dan migrasi itu sudah terbukti diterapkan.
+- **Situs gabungan (Neon):** aturan peran di sana ada di kode aplikasi (`lib/neon/d4-rules.ts`), bukan di database, dan diubah lewat PR terpisah di repo Andima ke cabang `Gabungan-D1-D4`.
