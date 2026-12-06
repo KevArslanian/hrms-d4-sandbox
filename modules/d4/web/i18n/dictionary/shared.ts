@@ -201,7 +201,7 @@ export const shared = {
   "Competency requirement": { id: "Requirement kompetensi" },
   "Position change assessment": { id: "Penilaian perubahan posisi" },
   "Position change assessment · {date}": { id: "Penilaian perubahan posisi · {date}" },
-  "Performance Review {period} (evaluasi lama)": { en: "Performance Review {period} (old evaluation)" },
+  "Performance Review {period} (evaluasi lama)": { id: "Penilaian Kinerja {period} (evaluasi lama)", en: "Performance Review {period} (old evaluation)" },
   "n/a (skala 1–5)": { en: "n/a (1–5 scale)" },
   "Very Poor": { id: "Sangat Kurang" },
   "Poor": { id: "Kurang" },

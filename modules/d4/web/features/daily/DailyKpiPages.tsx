@@ -382,7 +382,7 @@ function TeamDailyKpi() {
       columns={[
         { key: "employee", header: t("Employee"), cell: (row) => <PersonCell name={row.employee.fullName} code={row.employee.employeeId} /> },
         { key: "position", header: t("Position / Department"), wrap: true, secondary: true, cell: (row) => <><span className="block">{row.position}</span><span className="block text-xs text-ink-3">{departmentOf(snapshot, row.employee)?.name ?? "—"}</span></> },
-        { key: "days", header: t("Days filled (of {days} working days)", { days: workingDays }), className: "tabular-nums", optional: true, cell: daysFilled },
+        { key: "days", header: t("Days filled (of {count} working days)", { count: workingDays }), className: "tabular-nums", optional: true, cell: daysFilled },
         // R1: who has not filled today is visible at laptop widths; a closed period shows its last entry instead.
         running
           ? { key: "today", header: t("Today"), cell: (row) => <>{row.last === today() ? <span data-testid="today-filled" className="text-ink-2">{t("Filled")}</span>

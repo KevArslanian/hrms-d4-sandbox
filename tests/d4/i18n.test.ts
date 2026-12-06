@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { AREAS, DICTIONARY } from "@/modules/d4/web/i18n/dictionary";
-import { translator } from "@/modules/d4/web/i18n/LanguageProvider";
+import { sourceText, translator } from "@/modules/d4/web/i18n/LanguageProvider";
 import { plainText } from "@/modules/d4/shared/text";
 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
@@ -87,5 +87,27 @@ describe("D4 language dictionary", () => {
     expect(en("{count} pegawai belum punya kategori.", { count: 2 })).toBe("2 employees have no category yet.");
     expect(translator("id")("{count} saved reviews", { count: 1 })).toBe("1 penilaian tersimpan");
     expect(en("Showing {first}–{last} of {total} {noun}", { first: 1, last: 1, total: 1, noun: en("employees", { count: 1 }) })).toBe("Showing 1–1 of 1 employee");
+  });
+});
+
+describe("Module names follow the language toggle (user request, 6 Dec 2026)", () => {
+  const names = { "People Dashboard": "Dasbor Karyawan", "Performance Review": "Penilaian Kinerja", "Daily KPI": "KPI Harian", "Competency Gap": "Kesenjangan Kompetensi", "Development Requirement": "Kebutuhan Pengembangan", "Training Tracking": "Pemantauan Pelatihan" };
+
+  it("shows the Indonesian name in ID and the English name in EN", () => {
+    for (const [en, id] of Object.entries(names)) {
+      expect(translator("id")(en)).toBe(id);
+      expect(translator("en")(en)).toBe(en);
+    }
+  });
+
+  it("maps every Indonesian name back to the English one, so testids built from labels do not change", () => {
+    for (const [en, id] of Object.entries(names)) expect(sourceText(id)).toBe(en);
+  });
+
+  it("counts working days in the singular when there is one", () => {
+    const en = translator("en");
+    expect(en("Days filled (of {count} working days)", { count: 1 })).toBe("Days filled (of 1 working day)");
+    expect(en("Days filled (of {count} working days)", { count: 4 })).toBe("Days filled (of 4 working days)");
+    expect(translator("id")("Days filled (of {count} working days)", { count: 4 })).toBe("Hari terisi (dari 4 hari kerja)");
   });
 });

@@ -94,7 +94,7 @@ export function KpiDetailPage({ id }: { id: string }) {
           <DetailField label={t("Reference")} testId="reference"><p className="[overflow-wrap:anywhere]">{scorecard.evidenceReference || evaluation?.evidenceReference || "—"}</p></DetailField>
           {(needs.length > 0 || (!scorecard.generalNotes && evaluation)) && <div className="mt-4 flex flex-col items-start gap-2">
             {!scorecard.generalNotes && evaluation && <SourceChip label={t("Legacy Evaluation")} reference={formatPeriod(evaluation.period, language)} href={`/performance/${evaluation.id}`} />}
-            {needs.map((need) => <SourceChip key={need.needId} label="Development Requirement" reference={need.objective} href={`/development/${need.needId}`} />)}
+            {needs.map((need) => <SourceChip key={need.needId} label={t("Development Requirement")} reference={need.objective} href={`/development/${need.needId}`} />)}
           </div>}
         </Card>
       </div>

@@ -174,7 +174,7 @@ export function PerformanceDetailPage({ id }: { id: string }) {
         </Card>
         {needs.length > 0 && <Card title={t("Related records")} testId="related-records">
           <div className="flex flex-col items-start gap-2">
-            {needs.map((need) => <SourceChip key={need.needId} label="Development Requirement" reference={need.objective} href={`/development/${need.needId}`} />)}
+            {needs.map((need) => <SourceChip key={need.needId} label={t("Development Requirement")} reference={need.objective} href={`/development/${need.needId}`} />)}
           </div>
         </Card>}
       </div>
