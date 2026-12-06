@@ -303,6 +303,7 @@ Keputusan 8 Nov 2026: pegawai mengisi skornya sendiri per hari; skor periode dik
 | TC-D4-008-34 | Test Revisi dari Daily KPI di halaman detail: isian versi pertama terisi, simpan membuat versi 2, lalu tombol hilang karena batas satu revisi | Positif | Not Run | Staging: O5 |
 | TC-D4-008-35 | Test kalender Daily KPI menandai hari yang masuk finalisasi dengan "Difinalisasi HR" (`finalized-YYYY-MM-DD`), dan hari yang disimpan setelah finalisasi tetap bertanda Sudah diisi | Positif | Not Run | Staging: O7 |
 | TC-D4-008-36 | Test People Dashboard Tampilan performa Per hari: kolom menjadi Daily KPI, pilihan Tanggal hanya berisi tanggal yang punya entri, kategori dan filter Kinerja dihitung dari skor hari itu, tile tetap per periode | Positif | Not Run | Staging: O7 |
+| TC-D4-008-37 | Test peran HR Manager (`HCC-HR-MGR`): akun HR Manager mendapat Finalisasi dari Daily KPI untuk pegawai lain dan tidak untuk dirinya sendiri; Buka Kembali Periode juga tersedia bila `20261124150000` sudah diterapkan. Tax Manager tetap tanpa kedua aksi itu dan dijawab 403 "Hanya HR yang dapat memfinalisasi Performance Review dari Daily KPI.". Associate Officer HR tetap Employee di sandbox, sedangkan di situs gabungan menjadi HR | Positif | Not Run | Sandbox: setelah migrasi `20261206120000` (izin PO). Situs gabungan: setelah PR Andima di-merge |
 
 ### TC-D4-SEC · TR-D4-002 Security & audit
 
