@@ -1,5 +1,6 @@
 import type { CompetencyAssessment, CompetencyFinding } from "../competency/types";
 import type { DevelopmentNeedVersion, DevelopmentPriority, DevelopmentReassessment, DevelopmentSourceType, DevelopmentStatus } from "../development/types";
+import type { D4AppRole } from "../supabase/types";
 import type { TrainingFollowUp, TrainingStatus, TrainingVersion } from "../training/types";
 import { ApiError } from "./errors";
 import { msg, plainText, type Translate } from "./text";
@@ -526,3 +527,11 @@ export function planTrainingCompletion(input: TrainingCompletion, context: {
     context.latestNeeds, trainingsAfter, context.needHistory);
   return { training: saved ? null : "version", development, retraining: decision === "Retraining", snapshot: true };
 }
+
+/**
+ * HR Manager (HCC-HR-MGR) acts as HR, so it can finalize Daily KPI (decision 6 Dec 2026). The database gives it HR only
+ * after migration 20261206120000, which waits for PO approval; until then d4_current_role() still answers MANAGER, and
+ * the app lifts that role itself. Once the migration is live this changes nothing.
+ */
+export const effectiveRole = (role: D4AppRole, positionCode: string | null | undefined): D4AppRole =>
+  role === "MANAGER" && positionCode === "HCC-HR-MGR" ? "HR" : role;

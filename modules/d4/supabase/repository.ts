@@ -5,7 +5,7 @@ import type { DevelopmentNeedVersion, DevelopmentPriority, DevelopmentReassessme
 import type { EvaluationAspect, EvaluationInput, PerformanceEvaluation } from "../performance/types";
 import { validatePerformanceInput } from "../performance/validation";
 import { ApiError, databaseError, enforce } from "../shared/errors";
-import { retrainingNotes, type DevelopmentRevision, type PeriodReopening, type PeriodReopeningDraft, type TrainingFollowUpInput } from "../shared/rules";
+import { effectiveRole, retrainingNotes, type DevelopmentRevision, type PeriodReopening, type PeriodReopeningDraft, type TrainingFollowUpInput } from "../shared/rules";
 import type { ReferenceDataRepository } from "../shared/services";
 import type { ReferenceDataSnapshot } from "../shared/types";
 import type { TrainingFollowUp, TrainingStatus, TrainingVersion } from "../training/types";
@@ -224,7 +224,8 @@ export class SupabaseD4Repository implements ReferenceDataRepository {
     const actor = (employeeId: string) => actorName(reference, employeeId);
     const developmentVersions = toDevelopmentVersions(developmentRows, developmentVersionRows, actor);
     const trainingVersions = toTrainingVersions(trainingRows, trainingVersionRows, actor);
-    return { reference, role: access.app_role, actorEmployeeId: access.employee_id,
+    const actorPosition = reference.positions.find((position) => position.id === reference.employees.find((employee) => employee.id === access.employee_id)?.positionId);
+    return { reference, role: effectiveRole(access.app_role, actorPosition?.code), actorEmployeeId: access.employee_id,
       kpi, kpiAssessments, kpiDaily, periodReopenings, performance, competency, developmentVersions, trainingVersions };
   }
 

@@ -24,6 +24,8 @@ type AccessRow = { app_role: "HR" | "MANAGER" | "MANAGEMENT" | "EMPLOYEE"; emplo
 // What Supabase answers for the signed-in user. `user: null` = no session cookie.
 let user: { id: string } | null;
 let accessRow: AccessRow | null;
+/** Position code of the signed-in employee, read by the HR Manager bridge in d4Access; null = not looked up. */
+let actorPositionCode: string | null;
 let catalogRows: readonly RoleKpiRow[];
 let catalogVersions: KpiCatalogVersion[];
 /** The views of 20261124130000; null = not applied yet (live today), so the loader reads the tables. */
@@ -60,6 +62,8 @@ function query(table: string) {
   const filters: [string, unknown][] = [];
   const result = () => {
     if (table === "d4_user_access") return { data: accessRow, error: null };
+    if (table === "d4_employee") return { data: actorPositionCode ? { position_id: "POS-ACTOR" } : null, error: null };
+    if (table === "d3_positions") return { data: actorPositionCode ? { code: actorPositionCode } : null, error: null };
     if (table === "d4_kpi_role_catalog") return { data: catalogRows, error: null };
     if (table === "d4_kpi_catalog_versions") return { data: catalogVersions, error: null };
     // D4 roles only, as in the table; the D1 roles of seedCatalogSet's V6 come from the views, missing here.
@@ -119,6 +123,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "test-publishable-key");
   signIn("HR", MERCURY);
+  actorPositionCode = null;
   catalogRows = KPI_V51_CATALOG;
   catalogVersions = [{ source_version: "V5.1", effective_from: "2000-01" }];
   views = null;
@@ -223,6 +228,23 @@ describe("session guard: real requireWriter over a mocked Supabase client", () =
 
   it("refuses MANAGER on POST /kpi-assessments with 403: only HR finalizes a Performance Review", async () => {
     signIn("MANAGER", BRAVO);
+    const res = await call(kpi.POST(post(kpiBody())));
+    expect(res).toMatchObject({ status: 403, body: { error: { code: "FORBIDDEN", message: FINALIZE_HR_ONLY } } });
+    expect(writes).toHaveLength(0);
+  });
+
+  // Until migration 20261206120000 is live, the database still answers MANAGER for an HR Manager; the app lifts it to HR.
+  it("lets an HR Manager whose database role is still MANAGER finalize (201)", async () => {
+    signIn("MANAGER", BRAVO);
+    actorPositionCode = "HCC-HR-MGR";
+    const res = await call(kpi.POST(post(kpiBody())));
+    expect(res.status).toBe(201);
+    expect(writes.map((item) => item.method)).toEqual(["saveKpiAssessment"]);
+  });
+
+  it("still refuses another manager (Tax Manager) on POST /kpi-assessments", async () => {
+    signIn("MANAGER", BRAVO);
+    actorPositionCode = "FAT-TAX-MGR";
     const res = await call(kpi.POST(post(kpiBody())));
     expect(res).toMatchObject({ status: 403, body: { error: { code: "FORBIDDEN", message: FINALIZE_HR_ONLY } } });
     expect(writes).toHaveLength(0);
