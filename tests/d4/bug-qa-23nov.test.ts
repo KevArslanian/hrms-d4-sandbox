@@ -22,8 +22,18 @@ describe("typedScore: score fields drop leading zeros (BUG-FN-D4-001)", () => {
     for (const typed of ["0", "00", "00000"]) expect(typedScore(typed, 100), typed).toBeNull();
     expect(typedScore("0", 5)).toBeNull();
     expect(scoreProblem("0", 100)).toBe("Di luar rentang: isi 1 sampai 100.");
+    expect(typedScore("0 ", 100)).toBeNull();
+    expect(typedScore("00 ", 100)).toBeNull();
     expect(typedScore("1", 100)).toBe("1");
-    expect(typedScore("10", 100)).toBe("10");
+    expect(typedScore("10", 100, "1")).toBe("10");
+  });
+
+  it("keeps a 0 left by deleting a digit, so 80 can become 70 without clearing the field", () => {
+    expect(typedScore("0", 100, "80")).toBe("0");
+    expect(typedScore("00", 100, "100")).toBe("0");
+    expect(typedScore("70", 100, "0")).toBe("70");
+    // Replacing a one-digit score with 0 is not a deletion.
+    expect(typedScore("0", 100, "5")).toBeNull();
   });
 
   it("still refuses text above the scale, so at most three digits fit", () => {

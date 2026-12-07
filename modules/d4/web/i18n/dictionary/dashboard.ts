@@ -48,7 +48,7 @@ export const dashboard = {
   "{missing} dari {total} pegawai belum punya Performance Review pada periode ini.": { en: "{missing} of {total} employees have no Performance Review in this period." },
   "{count} scorecard tidak dihitung dalam rata-rata karena datanya tidak valid.": { en: "{count} scorecards are left out of the average because their data is invalid.", enOne: "{count} scorecard is left out of the average because its data is invalid." },
   // Summary tile dialogs (PR #68)
-  "Open Development Requirement": { id: "Buka Kebutuhan Pengembangan" },
+  "Open Development Requirement": { id: "Buka Development Requirement" },
   "Open Training Tracking": { id: "Buka Training Tracking" },
   "Performance Review {period}": { id: "Penilaian Kinerja {period}" },
   "View": { id: "Lihat" },

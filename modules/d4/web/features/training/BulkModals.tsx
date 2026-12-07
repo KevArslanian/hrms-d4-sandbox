@@ -58,14 +58,14 @@ function FailureList({ failures }: { failures: readonly BulkFailure[] }) {
 /**
  * Open requirements to put on one training, picked in the form itself: Add Training on Training Tracking and Add
  * Participants on a training (PST 2, "kalau temennya mau ikut"). A training always belongs to a requirement, so a
- * colleague without an open one is not listed and needs Add Requirement first.
+ * colleague without an open one is not listed and needs Add Development Requirement first.
  */
 function NeedPicker({ choices, picked, onChange, error, issues }: { choices: readonly BulkNeed[]; picked: ReadonlySet<string>; onChange: (picked: Set<string>) => void; error?: string; issues?: ReadonlyMap<string, string> }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const shown = choices.filter((item) => includesText(item.label, query));
   const toggle = (key: string) => onChange(new Set(picked.has(key) ? [...picked].filter((item) => item !== key) : [...picked, key]));
-  if (!choices.length) return <Notice tone="warning">{t("Belum ada development requirement terbuka yang bisa diberi training. Pegawai yang mau ikut perlu requirement dulu: buat lewat Add Requirement di Development Requirement.")}</Notice>;
+  if (!choices.length) return <Notice tone="warning">{t("Belum ada development requirement terbuka yang bisa diberi training. Pegawai yang mau ikut perlu requirement dulu: buat lewat Add Development Requirement di Development Requirement.")}</Notice>;
   return <fieldset data-testid="need-picker" className="min-w-0">
     <legend className="mb-1.5 block text-sm font-semibold text-ink-2">{t("Requirements")}<span className="text-danger"> *</span></legend>
     <TextField label={t("Search requirement")} testId="need-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Name or requirement")} />
@@ -76,7 +76,7 @@ function NeedPicker({ choices, picked, onChange, error, issues }: { choices: rea
       </label></li>)}
       {!shown.length && <li className="px-3 py-2.5 text-sm text-ink-3">{t("Tidak ada requirement yang cocok.")}</li>}
     </ul>
-    <p className={cx("mt-1.5 text-xs", error ? "text-danger" : "text-ink-3")}>{error ?? t("{count} dipilih. Pegawai tanpa requirement terbuka tidak ada di daftar; buat dulu lewat Add Requirement.", { count: picked.size })}</p>
+    <p className={cx("mt-1.5 text-xs", error ? "text-danger" : "text-ink-3")}>{error ?? t("{count} dipilih. Pegawai tanpa requirement terbuka tidak ada di daftar; buat dulu lewat Add Development Requirement.", { count: picked.size })}</p>
   </fieldset>;
 }
 
