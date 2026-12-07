@@ -50,7 +50,7 @@ export const development = {
   "Requirement ditutup: Meets requirement.": { en: "Requirement closed: Meets requirement.", id: "Requirement ditutup: Memenuhi requirement." },
   "Requirement ditutup tanpa reassessment.": { en: "Requirement closed without reassessment.", id: "Requirement ditutup tanpa penilaian ulang." },
   // Detail and history pages
-  "Back to Development Requirement": { id: "Kembali ke Development Requirement" },
+  "Back to Development Requirement": { id: "Kembali ke Kebutuhan Pengembangan" },
   "Method": { id: "Metode" },
   "Created": { id: "Dibuat" },
   "Source (traceability)": { id: "Sumber (penelusuran)" },
@@ -74,7 +74,6 @@ export const development = {
   "development objective": { id: "tujuan development" },
   "Lengkapi {fields} sebelum menyimpan.": { en: "Fill in {fields} before saving." },
   "Development requirement tersimpan beserta referensi sumbernya.": { en: "Development requirement saved with its source reference." },
-  "Add Development Requirement": { id: "Tambah Development Requirement" },
   "Setiap kebutuhan harus memiliki sumber yang dapat ditelusuri.": { en: "Every need must have a source that can be traced." },
   "Save Requirement": { id: "Simpan Requirement" },
   "Source type": { id: "Jenis sumber" },

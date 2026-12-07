@@ -21,14 +21,14 @@ export const aboveScale = (typed: string, max: number) => Number(typed.trim()) >
 
 /**
  * Text a score field keeps of a keystroke or paste, or null to refuse it (BUG-FN-D4-001). Zeros in front of another digit
- * are dropped as they are typed, so "00085" reads "85" and "00000" reads "0"; a lone 0 stays visible and is refused on
- * Save with the 1–max range. Above the scale is refused as before. Performance Review and Daily KPI share this rule.
+ * are dropped as they are typed, so "00085" reads "85". A lone 0 is below every scale and is refused like a number above
+ * it, so the field never shows a score Save would refuse (show and tell, 7 Dec 2026: "kalau 0, ini masih bisa").
  */
 export function typedScore(typed: string, max: number): string | null {
   // Digits only (lecturer, 24 Nov 2026): a minus, letter or decimal point is refused as typed, since the score is a whole number.
   if (/[^\d]/.test(typed.trim())) return null;
   const text = typed.trimStart().replace(/^0+(?=\d)/, "");
-  return aboveScale(text, max) ? null : text;
+  return text === "0" || aboveScale(text, max) ? null : text;
 }
 
 /** A score as shown: a whole number without decimals ("100", not "100.00", lecturer 24 Nov 2026), otherwise two decimals; "—" without one. */

@@ -17,10 +17,13 @@ describe("typedScore: score fields drop leading zeros (BUG-FN-D4-001)", () => {
     expect(typedScore("05", 5)).toBe("5");
   });
 
-  it("shrinks repeated zeros to one 0, which Save refuses with the 1–100 range", () => {
-    expect(typedScore("00000", 100)).toBe("0");
-    expect(typedScore("0", 100)).toBe("0");
-    expect(scoreProblem(typedScore("00000", 100) ?? "", 100)).toBe("Di luar rentang: isi 1 sampai 100.");
+  // Show and tell, 7 Dec 2026: a lone 0 could be typed while 101 could not; both are now refused as typed.
+  it("refuses a lone 0, typed or pasted, and names the range for it", () => {
+    for (const typed of ["0", "00", "00000"]) expect(typedScore(typed, 100), typed).toBeNull();
+    expect(typedScore("0", 5)).toBeNull();
+    expect(scoreProblem("0", 100)).toBe("Di luar rentang: isi 1 sampai 100.");
+    expect(typedScore("1", 100)).toBe("1");
+    expect(typedScore("10", 100)).toBe("10");
   });
 
   it("still refuses text above the scale, so at most three digits fit", () => {

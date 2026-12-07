@@ -62,6 +62,8 @@ function MyDailyKpi({ team }: { team: boolean }) {
   // D1 can change a position's KPI count while the page is open; after the next reload the form starts over on the new set.
   if (lines.length !== indicators.length) { const next = openDailyForm(date, indicators.length); setOpened(next); setLines(next.lines); }
   const [touched, setTouched] = useState(false);
+  // A refused keystroke leaves the field as it was, so the reason is shown at once instead of only after Save.
+  const [refused, setRefused] = useState<{ index: number; text: string } | null>(null);
   const [error, setError] = useState("");
   // A date pick or a link that would throw typed scores away waits here for the user's answer. `back` gets focus
   // again afterwards: the calendar day that was clicked no longer exists, so the dialog cannot restore it itself.
@@ -100,7 +102,7 @@ function MyDailyKpi({ team }: { team: boolean }) {
 
   function openDate(value: string) {
     const next = openDailyForm(value, indicators.length);
-    setOpened(next); setLines(next.lines); setTouched(false); setError("");
+    setOpened(next); setLines(next.lines); setTouched(false); setRefused(null); setError("");
   }
   const dateTrigger = () => document.querySelector<HTMLElement>("[data-testid='input-daily-date']");
   // A day in the month calendar stays on screen, so focus returns to it; a day in the Date popup closes with the popup.
@@ -159,7 +161,7 @@ function MyDailyKpi({ team }: { team: boolean }) {
     {/* Its own container: beside the calendar the list is narrower than the screen, so a row lays out by the room it has. */}
     <ol className="@container divide-y divide-line rounded-2xl border border-line">
       {indicators.map((row, index) => {
-        const problem = touched && !existing ? problems[index] : "";
+        const problem = existing ? "" : refused?.index === index ? refused.text : touched ? problems[index] : "";
         const comment = lines[index].comment;
         const saved = existing?.lines[index];
         const shown = existing ? saved?.raw_score ?? null : scores[index];
@@ -175,7 +177,11 @@ function MyDailyKpi({ team }: { team: boolean }) {
               {/* Text, not type="number": the browser would read "1e2" as 100 and hide what was typed. */}
               <input ref={(element) => { scoreInputs.current[index] = element; }} type="text" inputMode="numeric" autoComplete="off" data-testid={`input-daily-score-${row.indicator_order}`} aria-label={t("Score {kpi}", { kpi: row.kpi_name })}
                 aria-invalid={Boolean(problem)} aria-describedby={problem ? `daily-score-error-${row.indicator_order}` : undefined}
-                value={lines[index].score} onFocus={selectOnFocus} onChange={(event) => { const text = typedScore(event.target.value, max); if (text !== null) setLine(index, { score: text }); }} className={`mt-1 tabular-nums ${input}`} />
+                value={lines[index].score} onFocus={selectOnFocus} onChange={(event) => {
+                  const text = typedScore(event.target.value, max);
+                  if (text === null) { setRefused({ index, text: scoreProblem(event.target.value, max, t) }); return; }
+                  setRefused(null); setLine(index, { score: text });
+                }} className={`mt-1 tabular-nums ${input}`} />
             </label>}
           <p className="text-xs font-semibold text-ink-3">Gap<span data-testid={`daily-gap-${row.indicator_order}`} className="mt-1 block text-sm tabular-nums text-ink-2">{shown !== null ? formatGap(shown, catalog.version, t) : "—"}</span></p>
           {existing
@@ -185,7 +191,7 @@ function MyDailyKpi({ team }: { team: boolean }) {
                 aria-describedby={`daily-comment-count-${row.indicator_order}`} onChange={(event) => setLine(index, { comment: event.target.value })} className={`mt-1 ${input}`} />
               <CharCount id={`daily-comment-count-${row.indicator_order}`} testId={`daily-comment-count-${row.indicator_order}`} value={comment} max={COMMENT_MAX} className="mt-1 block text-right" />
             </label>}
-          {problem && <p id={`daily-score-error-${row.indicator_order}`} data-testid={`daily-score-error-${row.indicator_order}`} className="col-span-2 text-xs text-danger @xl:col-span-4">KPI {row.indicator_order} {row.kpi_name}: {problem}</p>}
+          {problem && <p aria-live="polite" id={`daily-score-error-${row.indicator_order}`} data-testid={`daily-score-error-${row.indicator_order}`} className="col-span-2 text-xs text-danger @xl:col-span-4">KPI {row.indicator_order} {row.kpi_name}: {problem}</p>}
         </li>;
       })}
     </ol>
