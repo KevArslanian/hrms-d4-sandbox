@@ -9,7 +9,7 @@ import type { PerformanceEvaluation } from "../../../performance/types";
 import type { EmployeeReference } from "../../../shared/types";
 import type { KpiAssessment } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { orgFilters, periodOptions, byProgress, byRecent, canFinalize, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScorecard, includesText, lastSavedBy, latestScorecard, listScore, pendingCompilation, positionOf, revisionTag, scorecardsOf, thisMonth, visibleEmployees } from "../../data/selectors";
+import { orgFilters, periodOptions, byProgress, byRecent, canFinalize, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatDateTime, formatGap, formatPeriod, formatScorecard, includesText, lastSavedBy, latestScorecard, listScore, pendingCompilation, positionOf, revisionTag, scorecardsOf, thisMonth, versionText, visibleEmployees } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { CellText, DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
@@ -164,13 +164,14 @@ export function PerformanceDetailPage({ id }: { id: string }) {
           { label: t("Evaluation date"), testId: "evaluation-date", value: formatDate(evaluation.evaluationDate, language) },
           { label: t("Evaluator"), testId: "evaluator", value: evaluation.evaluator || "—" },
           { label: t("Department"), testId: "department", value: departmentOf(snapshot, employee)?.name ?? "—" },
+          { label: t("Version"), testId: "revision", value: versionText(snapshot.performance, evaluation, t) },
         ]} />
         <DetailNotes text={evaluation.generalNotes} empty={t("Belum ada notes.")} />
       </Card>
       <div className="space-y-6">
         <Card title={t("Reference")} testId="evidence">
           <p className="text-sm text-ink-2 [overflow-wrap:anywhere]">{evaluation.evidenceReference || t("Belum ada reference.")}</p>
-          <p className="mt-1 text-xs text-ink-3">{t("Recorded by {actor} · {date}", { actor: evaluation.actor, date: formatDate(evaluation.createdAt, language) })}</p>
+          <p className="mt-1 text-xs text-ink-3">{t("Recorded by {actor} · {date}", { actor: evaluation.actor, date: formatDateTime(evaluation.createdAt, language) })}</p>
         </Card>
         {needs.length > 0 && <Card title={t("Related records")} testId="related-records">
           <div className="flex flex-col items-start gap-2">
