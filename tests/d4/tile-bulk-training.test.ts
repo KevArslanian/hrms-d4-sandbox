@@ -20,7 +20,7 @@ describe("Need training tile: create training for all", () => {
     expect(needsWithoutTraining(before, rowsOf(before))).toEqual([]);
     const others = before.reference.employees.filter((item) => item.id !== before.actorEmployeeId).slice(0, 2);
     const ids = [];
-    for (const person of others) ids.push(await source.createDevelopment({ employeeId: person.id, sourceType: "performance_context", sourceRef: `KPI-${person.employeeId}`, objective: `Uji ${person.employeeId}`, priority: "Medium", notes: "", method: "Coaching", pic: "Bu Maya" }));
+    for (const person of others) ids.push((await source.createDevelopment({ employeeId: person.id, sourceType: "performance_context", sourceRef: `KPI-${person.employeeId}`, objective: `Uji ${person.employeeId}`, priority: "Medium", notes: "", method: "Coaching", pic: "Bu Maya" })).id);
     const after = await source.loadSnapshot();
     const waiting = needsWithoutTraining(after, rowsOf(after));
     expect(waiting.map((item) => item.key).sort()).toEqual([...ids].sort());

@@ -179,6 +179,20 @@ export function assertNoOpenNeed(needs: readonly DevelopmentNeedVersion[], emplo
   if (sourceType === "competency_gap" && openNeedFor(needs, employeeId, sourceType, sourceRef)) throw new ApiError("VALIDATION_FAILED", "Gap kompetensi ini sudah memiliki development requirement yang belum selesai.");
 }
 
+/** Text compared without regard to spacing or case. */
+const textKey = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * An unfinished need with the same employee, source and objective (spacing and case ignored), if any. Saving it again
+ * returns this need instead of a copy: repeated test runs on 24 and 30 Nov 2026 left four to five identical
+ * "Naikkan perencanaan strategis" requirements per employee in Training Tracking. Another source is another need
+ * (a new review may repeat last month's objective and must still close its own alert).
+ */
+export function openNeedSameObjective(needs: readonly DevelopmentNeedVersion[], need: Pick<DevelopmentNeedVersion, "employeeId" | "sourceType" | "sourceRef" | "objective">) {
+  const key = textKey(need.objective);
+  return needs.find((item) => item.employeeId === need.employeeId && item.sourceType === need.sourceType && item.sourceRef === need.sourceRef && item.status !== "Completed" && textKey(item.objective) === key);
+}
+
 const TRAINING_STEP: Record<TrainingStatus, number> = { Planned: 0, "In Progress": 1, Completed: 2, Cancelled: 2 };
 
 /** Moving back (e.g. Completed → Planned) or reopening a cancelled training. */
@@ -236,9 +250,12 @@ export function nextDevelopmentRevision(current: DevelopmentNeedVersion, change:
     // After a Retraining only trainings passed since then count: the earlier pass is why the need was reopened.
     assertDevelopmentChange(current.status, next.status, next.notes, openTrainingCount(latestTrainings, current.needId), passedTrainingCount(latestTrainings, current.needId, retrainedAt(versions)));
   }
-  // Reopening must not leave two open needs for the same gap (a new one may have been raised after completion).
+  // Reopening must not leave two open needs for the same gap, or a copy of one with the same source and objective
+  // (a new one may have been raised after completion).
   if (current.status === "Completed" && next.status !== "Completed") {
-    assertNoOpenNeed(latestNeeds.filter((item) => item.needId !== current.needId), current.employeeId, current.sourceType, current.sourceRef);
+    const others = latestNeeds.filter((item) => item.needId !== current.needId);
+    assertNoOpenNeed(others, current.employeeId, current.sourceType, current.sourceRef);
+    if (openNeedSameObjective(others, current)) throw new ApiError("VALIDATION_FAILED", "Requirement lain dengan sumber dan tujuan yang sama masih terbuka. Lanjutkan requirement itu.");
   }
   return next;
 }
@@ -316,7 +333,7 @@ export function assertTrainingHeld(from: TrainingStatus, to: TrainingStatus, dat
  * One training session: the same activity on the same date, ignoring case and extra spaces. Several people on one
  * session each keep their own training (their own requirement, result and decision); the list groups them by this key.
  */
-export const trainingSessionKey = (item: Pick<TrainingVersion, "activity" | "date">) => `${item.activity.trim().replace(/\s+/g, " ").toLowerCase()}|${item.date}`;
+export const trainingSessionKey = (item: Pick<TrainingVersion, "activity" | "date">) => `${textKey(item.activity)}|${item.date}`;
 
 /** The same training (name and date) twice on one requirement is a double entry (lecturer, 24 Nov 2026); a cancelled one no longer counts. */
 export function assertNoDuplicateTraining(trainings: readonly Pick<TrainingVersion, "developmentNeedId" | "activity" | "date" | "status">[], needId: string, activity: string, date: string) {

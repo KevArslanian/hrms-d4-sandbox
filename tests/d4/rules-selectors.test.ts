@@ -289,6 +289,16 @@ describe("development revision: edit, reassessment, objective", () => {
   });
   const passed = [{ developmentNeedId: "N1", status: "Completed" as const, result: "Passed", createdAt: "2026-10-02T08:00:00.000Z" }];
 
+  // A reopened need must not become a second open copy of one raised after it was completed (8 Dec 2026).
+  it("refuses to reopen a need while another one with the same source and objective is open", () => {
+    const done = need({ status: "Completed", sourceType: "performance_context", sourceRef: "KPI-1", objective: "Naikkan perencanaan strategis" });
+    const copy = { ...done, id: "V2", needId: "N2", status: "Identified" as const, objective: " naikkan PERENCANAAN strategis" };
+    const retrain = { status: "Planned" as const, notes: "", reassessment: "Retraining" as const };
+    expect(() => nextDevelopmentRevision(done, retrain, [done, copy], passed)).toThrow(/sumber dan tujuan yang sama/);
+    expect(() => nextDevelopmentRevision(done, retrain, [done, { ...copy, sourceRef: "KPI-2" }], passed)).not.toThrow();
+    expect(() => nextDevelopmentRevision(done, retrain, [done, { ...copy, status: "Completed" }], passed)).not.toThrow();
+  });
+
   it("edits priority, method and PIC without a status change; left-out fields keep their value", () => {
     expect(nextDevelopmentRevision(need(), { status: "In Progress", notes: "", priority: "High", pic: " Bu Maya " }, [], [])).toEqual({
       status: "In Progress", notes: "", priority: "High", method: "Training", pic: "Bu Maya", reassessment: null,
