@@ -46,6 +46,8 @@ const toneStyles: Record<Tone, string> = {
 const statusTone: Record<string, Tone> = {
   Completed: "success", Terpenuhi: "success", "On Track": "success",
   "In Progress": "info", Active: "info", Compiled: "info",
+  // A Daily KPI period already turned into a Performance Review.
+  Finalized: "success",
   Planned: "warning", "Needs Review": "warning", Identified: "warning", Draft: "neutral",
   Gap: "danger", Cancelled: "danger", "Needs Attention": "danger",
   // KPI score bands (1–100 scorecards): below 80 yellow, 80–85 average, above 85 high.
