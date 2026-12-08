@@ -75,7 +75,7 @@ export const development = {
   "Development requirement tersimpan beserta referensi sumbernya.": { en: "Development requirement saved with its source reference." },
   "Requirement dengan sumber dan tujuan yang sama masih terbuka. Menyimpan tidak membuat salinan baru, dan Prioritas, Metode, PIC, serta Catatan di form ini tidak ikut tersimpan; ubah lewat requirement tersebut.": { en: "A requirement with the same source and objective is still open. Saving will not create a copy, and the Priority, Method, PIC and Notes in this form are not saved; change them on that requirement." },
   "Requirement dengan sumber dan tujuan yang sama masih terbuka, jadi tidak dibuat ulang.": { en: "A requirement with the same source and objective is still open, so it was not created again." },
-  "Setiap kebutuhan harus memiliki sumber yang dapat ditelusuri.": { en: "Every need must have a source that can be traced." },
+  "Setiap Development Requirement harus memiliki sumber yang dapat ditelusuri.": { en: "Every Development Requirement must have a source that can be traced." },
   "Add Development Requirement": { id: "Tambah Development Requirement" },
   "Save Requirement": { id: "Simpan Requirement" },
   "Source type": { id: "Jenis sumber" },
