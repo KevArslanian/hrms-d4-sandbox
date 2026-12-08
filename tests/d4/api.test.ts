@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { catalogFor, indicatorsFor, KPI_V51_CATALOG, seedCatalogSet, type KpiCatalogSet, type KpiCatalogVersion, type RoleKpiRow } from "@/modules/d4/kpi/catalog";
 import { createFixtureSource } from "@/modules/d4/web/data/fixture-source";
 import { ApiError } from "@/modules/d4/shared/errors";
-import type { D4LiveSnapshot } from "@/modules/d4/supabase/types";
+import { latestDevelopment, type D4LiveSnapshot } from "@/modules/d4/supabase/types";
 import { DAILY_SET_MISMATCH, FINALIZE_HR_ONLY, NO_DAILY_TO_FINALIZE } from "@/modules/d4/kpi/daily";
 import { dailyEntry } from "./daily-seed";
 
@@ -570,6 +570,22 @@ describe("development needs and training", () => {
   it("rejects a second open need for the same gap", async () => {
     const res = await call(dev.POST(post(devBody)));
     expect(res).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED" } } });
+  });
+
+  // Katalon TC-D4-004-01 reran with one source and objective on 24 and 30 Nov 2026 and left four to five identical requirements.
+  it("answers the same source and objective again with the open need instead of a copy", async () => {
+    const OPEN = uuid(11);
+    const open = { ...latestDevelopment(snapshot).find((item) => item.needId === NEED)!, id: uuid(12), needId: OPEN, revision: 1, employeeId: ALFA, sourceType: "performance_context" as const, sourceRef: KPI_ALFA, objective: "Naikkan perencanaan strategis", status: "Identified" as const };
+    snapshot = { ...snapshot, developmentVersions: [...snapshot.developmentVersions, open] };
+    const again = { ...devBody, sourceType: "performance_context", sourceRef: KPI_ALFA, objective: " NAIKKAN  perencanaan strategis " };
+    expect(await call(dev.POST(post(again)))).toMatchObject({ status: 201, body: { data: { id: OPEN, existing: true } } });
+    expect(writes).toHaveLength(0);
+    // Another source (a later review) is another need, so it is still created and checked by the repository.
+    await call(dev.POST(post({ ...again, sourceRef: PERF_ALFA })));
+    expect(writes.map((item) => item.method)).toEqual(["createDevelopment"]);
+    snapshot = { ...snapshot, developmentVersions: [...snapshot.developmentVersions, { ...open, id: uuid(13), revision: 2, status: "Completed" }] };
+    await call(dev.POST(post(again)));
+    expect(writes.map((item) => item.method)).toEqual(["createDevelopment", "createDevelopment"]);
   });
 
   it("rejects training for a completed need", async () => {
