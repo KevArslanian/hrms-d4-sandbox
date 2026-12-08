@@ -46,8 +46,8 @@ const toneStyles: Record<Tone, string> = {
 const statusTone: Record<string, Tone> = {
   Completed: "success", Terpenuhi: "success", "On Track": "success",
   "In Progress": "info", Active: "info", Compiled: "info",
-  // A Daily KPI period already turned into a Performance Review.
-  Finalized: "success",
+  // Daily KPI team list: the period already has its Performance Review, and the last three entries were all High.
+  "Reviewed by HR": "success", "Tinggi 3 hari berturut-turut": "success",
   Planned: "warning", "Needs Review": "warning", Identified: "warning", Draft: "neutral",
   Gap: "danger", Cancelled: "danger", "Needs Attention": "danger",
   // KPI score bands (1–100 scorecards): below 80 yellow, 80–85 average, above 85 high.
@@ -74,6 +74,7 @@ export const statusLabel = (status: string) => STATUS_LABELS[status] ?? status;
 // Testers on 27 Nov could not tell these two apart (Show and Tell item 11), so the badge says what each one means.
 export const STATUS_HINTS: Record<string, string> = {
   "Not Evaluated": "Belum ada penilaian yang tersimpan.",
+  "Reviewed by HR": "HR sudah membuat Performance Review periode ini dari Daily KPI. Buka lewat menu Aksi.",
   "Insufficient Data": "Sudah dinilai, tetapi level atau bukti untuk persyaratan ini belum ada, jadi gap belum bisa disimpulkan.",
 };
 

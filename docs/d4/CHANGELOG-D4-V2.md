@@ -1125,7 +1125,12 @@ Setelah 1 Desember, HR tidak dapat memfinalisasi Oktober sama sekali: Oktober di
 - **Subjudul pop-up Tambah Development Requirement:** judul memakai "Development Requirement", tetapi subjudul memakai "kebutuhan". Subjudul kini berbunyi "Setiap Development Requirement harus memiliki sumber yang dapat ditelusuri." Istilah di dalam pop-up tetap "Requirement" karena Katalon mencari teks tombol "Simpan Requirement" dan pesan sukses "Development requirement tersimpan beserta referensi sumbernya." Nama modul di menu dan judul halaman tetap "Kebutuhan Pengembangan" dalam bahasa Indonesia (keputusan 6 Des).
 
 
-## Penanda "Sudah difinalisasi" di tabel Daily KPI menjadi badge · 8 Des 2026
+## Kolom Status Daily KPI hanya berisi badge · 8 Des 2026
 
-- **Kolom Status Daily KPI:** penanda "Sudah difinalisasi" sebelumnya berupa teks tautan biru di bawah badge status, sehingga satu kolom berisi dua jenis elemen. Penanda ini kini berupa badge hijau (`StatusBadge` dengan status `Finalized`, `data-testid="daily-finalized"` tetap), sama dengan badge status di atasnya. Tautan ke Performance Review hasil finalisasi dipindahkan ke menu Aksi baris sebagai **Lihat Performance Review** (`view-penilaian`), sama dengan menu baris di People Dashboard. Katalon tidak memakai `daily-finalized`, sehingga tidak ada skrip yang terdampak.
-- **Data demo:** tabel Daily KPI Desember 2026 diisi 48 entri untuk 12 pegawai di luar akun skenario uji, dengan checkpoint `d4_backup.daily_kpi_ramai_20261208`. Cara mengembalikannya ada di langkah 4 file `D4-isi-daily-kpi-ramai.sql`.
+- **Penanda finalisasi:** penanda "Sudah difinalisasi" sebelumnya berupa teks tautan biru di bawah badge status. Di bulan berjalan, penanda itu juga membingungkan karena tampil di samping kategori harian dan "Belum diisi". Penanda ini kini berupa badge hijau **Sudah dinilai HR** (EN "Reviewed by HR", `data-testid="daily-finalized"` tetap). Saat kursor diarahkan ke badge, muncul keterangan bahwa HR sudah membuat Performance Review periode ini dari Daily KPI dan Performance Review itu dibuka lewat menu Aksi. Tautannya dipindahkan ke menu Aksi baris sebagai **Lihat Performance Review** (`view-penilaian`), sama dengan menu baris di People Dashboard.
+- **Penanda Kinerja Tinggi beruntun:** teks hijau "Kinerja Tinggi 3 hari berturut-turut" kini berupa badge **Tinggi 3 hari berturut-turut** (EN "High 3 days in a row", `daily-high-run` tetap), sehingga kolom Status hanya berisi badge. TC-D4-008-30 disesuaikan. Katalon tidak memakai kedua testid ini.
+- **Test:** `tests/d4/i18n.test.ts` memeriksa terjemahan kedua badge, dan TC-D4-008-38 ditambahkan.
+
+## Data demo Daily KPI Desember 2026 · 8 Des 2026
+
+- Tabel tim Daily KPI Desember 2026 di database bersama diisi 48 entri untuk 12 pegawai di luar akun skenario uji, dengan beragam jumlah hari, kategori, dan entri hari ini. Setiap baris dicatat di checkpoint `d4_backup.daily_kpi_ramai_20261208`. Skripnya, termasuk langkah 4 untuk mengembalikan, ada di `D4-isi-daily-kpi-ramai.sql` milik D4 (folder Downloads Delta, tidak di repo).

@@ -401,10 +401,10 @@ function TeamDailyKpi() {
           <span data-testid="compiled-gap" className="block text-xs text-ink-3">{formatGap(row.compiled.total, row.compiled.definitionVersion, t)}</span></> : "—" },
         { key: "status", header: t("Status"), cell: (row) => <><StatusBadge status={!row.compiled ? "No entries" : performanceBand(row.compiled.total, row.compiled.definitionVersion) ?? "Filled"} />
           {/* 29 Nov 2026: three High days in a row is good news, not a follow-up, so it is marked here instead of in the dashboard alerts. */}
-          {bandRun(dailyEntriesOf(snapshot.kpiDaily ?? [], row.employee.id, period), "High Performance") >= 3 && <span data-testid="daily-high-run" className="mt-1 block text-xs font-semibold text-success">{t("Kinerja Tinggi 3 hari berturut-turut")}</span>}
-          {/* A badge like the status above it, not a text link: the cell read as two kinds of element (user, 8 Dec 2026). The
-              Performance Review it points to opens from the row menu, as on the dashboard. */}
-          {row.scorecard && <span data-testid="daily-finalized" className="mt-1 block"><StatusBadge status="Finalized" /></span>}</> },
+          {bandRun(dailyEntriesOf(snapshot.kpiDaily ?? [], row.employee.id, period), "High Performance") >= 3 && <span data-testid="daily-high-run" className="mt-1 block"><StatusBadge status="Tinggi 3 hari berturut-turut" /></span>}
+          {/* Badges only, like the status above them: a text link and a text note made the cell read as three kinds of element,
+              and "Finalized" beside a running month's band was unclear (user, 8 Dec 2026). The review opens from the row menu. */}
+          {row.scorecard && <span data-testid="daily-finalized" className="mt-1 block"><StatusBadge status="Reviewed by HR" /></span>}</> },
       ]}
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.employee.fullName })} actions={[
         { label: t("View Detail"), testId: "view-entries", icon: <Eye />, href: `/daily-kpi/${row.employee.id}` },
