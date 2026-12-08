@@ -1,7 +1,6 @@
 "use client";
 
-import { Check, CheckCheck, CheckCircle2, Eye, History } from "lucide-react";
-import Link from "next/link";
+import { Check, CheckCheck, CheckCircle2, Eye, History, Target } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { bandRun, compileDaily, dailyEntriesOf, dailyHistoryOf, type DailyCompilation } from "../../../kpi/daily";
@@ -402,12 +401,15 @@ function TeamDailyKpi() {
           <span data-testid="compiled-gap" className="block text-xs text-ink-3">{formatGap(row.compiled.total, row.compiled.definitionVersion, t)}</span></> : "—" },
         { key: "status", header: t("Status"), cell: (row) => <><StatusBadge status={!row.compiled ? "No entries" : performanceBand(row.compiled.total, row.compiled.definitionVersion) ?? "Filled"} />
           {/* 29 Nov 2026: three High days in a row is good news, not a follow-up, so it is marked here instead of in the dashboard alerts. */}
-          {bandRun(dailyEntriesOf(snapshot.kpiDaily ?? [], row.employee.id, period), "High Performance") >= 3 && <span data-testid="daily-high-run" className="mt-1 block text-xs font-semibold text-success">{t("Kinerja Tinggi 3 hari berturut-turut")}</span>}
-          {row.scorecard && <Link href={`/performance/scorecard/${row.scorecard.id}`} data-testid="daily-finalized" className="mt-1 block text-xs font-semibold text-primary-600 hover:underline">{t("Finalized")}</Link>}</> },
+          {bandRun(dailyEntriesOf(snapshot.kpiDaily ?? [], row.employee.id, period), "High Performance") >= 3 && <span data-testid="daily-high-run" className="mt-1 block"><StatusBadge status="Tinggi 3 hari berturut-turut" /></span>}
+          {/* Badges only, like the status above them: a text link and a text note made the cell read as three kinds of element,
+              and "Finalized" beside a running month's band was unclear (user, 8 Dec 2026). The review opens from the row menu. */}
+          {row.scorecard && <span data-testid="daily-finalized" className="mt-1 block"><StatusBadge status="Reviewed by HR" /></span>}</> },
       ]}
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.employee.fullName })} actions={[
         { label: t("View Detail"), testId: "view-entries", icon: <Eye />, href: `/daily-kpi/${row.employee.id}` },
         { label: t("View History"), testId: "view-history", icon: <History />, href: `/daily-kpi/${row.employee.id}/history` },
+        { label: t("View Performance Review"), testId: "view-penilaian", icon: <Target />, href: row.scorecard ? `/performance/scorecard/${row.scorecard.id}` : undefined, hidden: !row.scorecard },
         // W8: the same Finalize as on Performance Review, so HR does not have to switch screens.
         { label: t("Finalize from Daily KPI"), testId: "finalize-daily", icon: <CheckCircle2 />, onSelect: () => setFinalizing(row), hidden: !row.compiled || Boolean(row.scorecard) || !canFinalize(snapshot, row.employee.id) },
       ]} />} />

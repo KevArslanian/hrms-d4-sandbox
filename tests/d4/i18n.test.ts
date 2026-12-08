@@ -51,6 +51,9 @@ describe("D4 language dictionary", () => {
     expect(["Completed", "In Progress", "Planned", "Not Passed", "Met", "Insufficient Data"].map((word) => id(word))).toEqual(["Selesai", "Berjalan", "Direncanakan", "Tidak Lulus", "Terpenuhi", "Data Belum Cukup"]);
     // Daily KPI team badges, passed to StatusBadge as values rather than t() literals (29 Nov 2026).
     expect(["No entries", "Filled"].map((word) => id(word))).toEqual(["Belum ada entri", "Sudah diisi"]);
+    // The Status column holds badges only (8 Dec 2026): the finalized mark and the High streak are badges too.
+    expect(["Reviewed by HR", "Tinggi 3 hari berturut-turut"].map((word) => id(word))).toEqual(["Sudah dinilai HR", "Tinggi 3 hari berturut-turut"]);
+    expect(["Reviewed by HR", "Tinggi 3 hari berturut-turut"].map((word) => en(word))).toEqual(["Reviewed by HR", "High 3 days in a row"]);
     // Dashboard alert titles name a status the way its badge shows it, not in English beside "Kinerja Rendah" (29 Nov 2026).
     expect(["Daily KPI Under Performance 3 hari", "Completed, gap masih terbuka"].map((title) => id(title))).toEqual(["Daily KPI Kinerja Rendah 3 hari", "Selesai, gap masih terbuka"]);
     // Alert destinations: the Training notice and the scorecard legend use the badge words too (29 Nov 2026).
