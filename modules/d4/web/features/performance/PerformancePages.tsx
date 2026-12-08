@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CheckCircle2, Eye, History, Target } from "lucide-react";
+import { CheckCircle2, Eye, History, Target } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { catalogFor, KPI_TARGET, roleForPosition } from "../../../kpi/catalog";
 import type { DailyCompilation } from "../../../kpi/daily";
@@ -15,9 +15,8 @@ import { CellText, DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
-import { Button, ButtonLink, Card, DetailNotes, InfoGrid, Notice, SourceChip, StatusBadge } from "../../ui/primitives";
+import { ButtonLink, Card, DetailNotes, InfoGrid, Notice, SourceChip, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal, rememberSavedReview, savedReviewId } from "../kpi/FinalizeDailyModal";
-import { ReopenPeriodModal } from "./ReopenPeriodModal";
 import { noKpiText } from "../kpi/KpiFormModal";
 import { CatalogNotice, SavedScorecardNotice, scorecardStatus } from "../kpi/KpiPages";
 import { useUrlFilters } from "../dashboard/url-filters";
@@ -52,7 +51,6 @@ export function PerformanceListPage() {
   const changed = useMemo(() => lastSavedBy(snapshot.kpiAssessments ?? [], snapshot.performance, snapshot.kpiDaily ?? []), [snapshot]);
   const { focus, clear: clearFocus } = useAlertFocus();
   const [finalizing, setFinalizing] = useState<Row | null>(null);
-  const [reopening, setReopening] = useState(false);
   // R2: what was just saved; a finalized period is looked up in the current snapshot, since the modal returns no id.
   const [saved, setSaved] = useState<{ id: string } | { employeeId: string; period: string } | null>(() => savedReviewId() ? { id: savedReviewId() } : null);
   // Pinned on this visit only: leaving the list forgets it, including a review saved here.
@@ -87,9 +85,9 @@ export function PerformanceListPage() {
   const org = orgFilters(snapshot, t, department, position, set("department"), set("position"));
 
   return <>
-    <PageHeader title={t("Performance Review")} subtitle={t("Core KPI dan Notes per pegawai dan periode, dalam satu penilaian.")}
-      // No Add button: a review is only HR finalizing Daily KPI, from the row's Actions (Mas Bram, 1 Dec 2026).
-      actions={snapshot.role === "HR" && <Button variant="secondary" icon={<CalendarClock className="size-4" />} onClick={() => setReopening(true)} data-testid="btn-reopen-period">{t("Reopen Period")}</Button>} />
+    {/* No Add button: a review is only HR finalizing Daily KPI, from the row's Actions (Mas Bram, 1 Dec 2026). No Reopen
+        Period either: a closed period still takes its first finalization (decision 8 Dec 2026). */}
+    <PageHeader title={t("Performance Review")} subtitle={t("Core KPI dan Notes per pegawai dan periode, dalam satu penilaian.")} />
     <CatalogNotice />
     <FilterBar canReset={Boolean(search || position || department || period || progress || sort)} onReset={reset}
       search={<SearchInput value={search} onChange={set("q")} placeholder={t("Search name or position")} />}
@@ -132,7 +130,6 @@ export function PerformanceListPage() {
         { label: t("View History"), testId: "view-history", icon: <History />, href: `/performance/history/${row.employee.id}` },
         { label: t("Finalize from Daily KPI"), testId: "finalize-daily", icon: <CheckCircle2 />, onSelect: () => setFinalizing(row), hidden: !row.compiled || !canFinalize(snapshot, row.employee.id) },
       ]} />} />
-    {reopening && <ReopenPeriodModal onClose={() => setReopening(false)} />}
     {finalizing?.compiled && finalizing.period && <FinalizeDailyModal employeeId={finalizing.employee.id} period={finalizing.period} compiled={finalizing.compiled}
       onClose={() => { setSaved({ employeeId: finalizing.employee.id, period: finalizing.period! }); setFinalizing(null); }} />}
   </>;

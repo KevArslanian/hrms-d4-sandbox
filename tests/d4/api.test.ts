@@ -48,7 +48,6 @@ const repository = {
   saveKpiAssessment: record("saveKpiAssessment"),
   saveKpiDailyEntry: record("saveKpiDailyEntry"),
   hasKpiDailyEntry: async () => false,
-  savePeriodReopening: record("savePeriodReopening"),
   saveCompetency: record("saveCompetency"),
   createDevelopment: record("createDevelopment"),
   updateDevelopment: record("updateDevelopment", undefined),
@@ -106,7 +105,6 @@ const trainingBulk = await import("@/app/api/d4/training-records/bulk/route");
 const competency = await import("@/app/api/d4/competency-assessments/route");
 const snapshotRoute = await import("@/app/api/d4/snapshot/route");
 const daily = await import("@/app/api/d4/kpi-daily/route");
-const reopen = await import("@/app/api/d4/period-reopenings/route");
 const { EFFECTIVE_DATE_PAST, latestForPeriod, localToday } = await import("@/modules/d4/shared/rules");
 
 const post = (body: unknown) => new Request("http://test/api", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
@@ -428,14 +426,25 @@ describe("POST /kpi-assessments", () => {
     expect((writes[0].args[0] as { evaluationDate: string }).evaluationDate).toBe("2026-10-15");
   });
 
-  it("refuses a closed period and accepts it again while HR has reopened it", async () => {
+  // Decision 8 Dec 2026: a closed period still takes its first finalization (late reviews), never a revision.
+  it("finalizes a closed period that has no scorecard yet, stamped with today", async () => {
+    vi.setSystemTime(new Date("2026-12-08T03:00:00Z"));
+    const res = await call(kpi.POST(post(kpiBody({ period: "2026-10" }))));
+    expect(res.status).toBe(201);
+    expect(writes[0].args[0]).toMatchObject({ period: "2026-10", evaluationDate: "2026-12-08" });
+  });
+
+  it.each([["as a revision", { revisionOf: KPI_ALFA }], ["as a new record", {}]])("refuses a second scorecard in a closed period, %s", async (_case, patch) => {
     vi.setSystemTime(new Date("2026-11-24T03:00:00Z"));
-    const closed = await call(kpi.POST(post(kpiBody({ period: "2026-09" }))));
-    expect(closed).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED", message: expect.stringMatching(/sudah ditutup/) } } });
+    const res = await call(kpi.POST(post(kpiBody({ period: "2026-09", ...patch }))));
+    expect(res).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED", message: "Periode ini sudah ditutup dan pegawai ini sudah difinalisasi. Revisi hanya bisa disimpan untuk bulan ini dan bulan lalu." } } });
     expect(writes).toHaveLength(0);
-    snapshot = { ...snapshot, periodReopenings: [{ period: "2026-09", openUntil: "2026-11-30", reason: "Penilaian terlambat", createdAt: "2026-11-24T01:00:00Z" }] };
-    const reopened = await call(kpi.POST(post(kpiBody({ period: "2026-09", revisionOf: KPI_ALFA }))));
-    expect(reopened.status).toBe(201);
+  });
+
+  it("still refuses a period before D4 starts", async () => {
+    const res = await call(kpi.POST(post(kpiBody({ period: "2026-08" }))));
+    expect(res).toMatchObject({ status: 422, body: { error: { message: "Penilaian D4 dimulai dari periode September 2026." } } });
+    expect(writes).toHaveLength(0);
   });
 
   // The server re-reads the catalog and refuses a role whose five weights do not total exactly 100.
@@ -1017,35 +1026,3 @@ describe("KPI from D1 through the views", () => {
   });
 });
 
-describe("POST /period-reopenings (HR reopens an older period)", () => {
-  const body = (patch: Record<string, unknown> = {}) => ({ period: "2026-09", openUntil: "2026-11-30", reason: "Penilaian terlambat", ...patch });
-  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-24T03:00:00Z")); });
-  afterEach(() => { vi.useRealTimers(); });
-
-  it("saves the reopening for HR", async () => {
-    const res = await call(reopen.POST(post(body())));
-    expect(res.status).toBe(201);
-    expect(writes).toEqual([{ method: "savePeriodReopening", args: [body()] }]);
-  });
-
-  it.each([["MANAGER", BRAVO], ["EMPLOYEE", ALFA]] as const)("refuses %s", async (role, employee) => {
-    signIn(role, employee);
-    expect((await call(reopen.POST(post(body())))).status).toBe(403);
-    expect(writes).toHaveLength(0);
-  });
-
-  it.each([
-    ["last month, which is open anyway", { period: "2026-10" }, /terbuka dengan sendirinya/],
-    ["a period before D4 starts", { period: "2026-08" }, /September 2026/],
-    ["an end date before the period starts", { openUntil: "2026-08-31" }, /awal periode/],
-    ["a reason under 5 characters", { reason: " ok " }, /5 sampai 500/],
-  ])("rejects %s", async (_case, patch, message) => {
-    const res = await call(reopen.POST(post(body(patch))));
-    expect(res).toMatchObject({ status: 422, body: { error: { code: "VALIDATION_FAILED", message: expect.stringMatching(message) } } });
-    expect(writes).toHaveLength(0);
-  });
-
-  it("accepts yesterday as the end date, which closes the period again", async () => {
-    expect((await call(reopen.POST(post(body({ openUntil: "2026-11-23" }))))).status).toBe(201);
-  });
-});

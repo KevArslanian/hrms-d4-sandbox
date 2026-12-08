@@ -1,12 +1,12 @@
 -- HR Manager (HCC-HR-MGR) gets the D4 role HR instead of MANAGER (decision 6 Dec 2026).
--- Since PR #111 only HR finalizes a Performance Review from Daily KPI and only HR reopens a period. '%-MGR' made every
+-- Since PR #111 only HR finalizes a Performance Review from Daily KPI. '%-MGR' made every
 -- HR Manager a MANAGER, and HR meant POS-HR alone, so on the live data no HR Manager account could finalize, while the
--- fixture preview (HR actor = an HR Manager) showed them finalizing. HR and MANAGER differ only in those two actions;
+-- fixture preview (HR actor = an HR Manager) showed them finalizing. HR and MANAGER differ only in that action (reopening a period was removed on 8 Dec 2026);
 -- reading and every other write stay the same. The self rules (no finalizing or assessing oneself) are unchanged.
 --
 -- Rollout: apply only after 20261120120000 is confirmed applied on the target database, because this definition keeps
--- its APPROVED/PROVISIONED filter; applied earlier, PENDING accounts would lose their role too. Reopening a period also
--- needs 20261124150000 (the d4_period_reopenings table and its HR-only insert policy). Apply only with PO approval and
+-- its APPROVED/PROVISIONED filter; applied earlier, PENDING accounts would lose their role too.
+-- Apply only with PO approval and
 -- after a notice in the WEB DEV group; not applied by the D4 team.
 -- Rollback: save pg_get_functiondef('public.d4_current_role'::regproc) before applying and rerun that saved definition.
 
