@@ -15,7 +15,6 @@ export const competency = {
   "Belum ada pegawai dalam cakupan": { en: "No employees in scope yet" },
   "Daftar ini hanya memuat {rule}. {next}": { en: "This list only holds {rule}. {next}" },
   "Last saved": { id: "Terakhir disimpan" },
-  "Create Development Requirement": { id: "Buat Development Requirement" },
   "Assess Position Change": { id: "Nilai Perubahan Posisi" },
   // Position change modal
   "Position Change Assessment": { id: "Penilaian Perubahan Posisi" },

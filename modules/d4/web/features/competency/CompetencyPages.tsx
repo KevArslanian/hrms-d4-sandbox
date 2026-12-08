@@ -115,7 +115,7 @@ export function CompetencyListPage() {
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.employee.fullName })} actions={[
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: `/competency/${row.employee.id}` },
         { label: t("View History"), testId: "view-history", icon: <History />, href: `/competency/${row.employee.id}/history` },
-        { label: t("Create Development Requirement"), testId: "create-development-requirement", icon: <FilePlus2 />, onSelect: () => setDevFor(row.employee.id),
+        { label: t("Add Development Requirement"), testId: "create-development-requirement", icon: <FilePlus2 />, onSelect: () => setDevFor(row.employee.id),
           hidden: !canAssess(snapshot, row.employee.id) || row.status === "Not Evaluated" || row.findings.filter((item) => item.status === "Gap").every((item) => openNeedFor(allNeeds, row.employee.id, "competency_gap", item.requirementId)) },
         { label: t("Assess Position Change"), testId: "assess-position-change", icon: <ArrowRightLeft />, onSelect: () => setChanging(row.employee), hidden: !canAssess(snapshot, row.employee.id) },
       ]} />} />
@@ -196,7 +196,7 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
     <Notice>{!assessed && <><Bold text={t("Status keseluruhan tetap {status} sampai penilaian untuk posisi aktif disimpan; Development Requirement dari gap baru bisa dibuat setelah itu.")} words={{ status: t("Not Evaluated") }} /> </>}<Bold text={t("Bukti yang belum ada pada perbandingan persyaratan ditandai {status}, bukan otomatis Gap. Gap tidak pernah otomatis menetapkan training, promosi, atau sertifikasi.")} words={{ status: t("Insufficient Data") }} /></Notice>
     {focus && <div data-testid="alert-focus"><Notice tone="warning">{focus.key === "completed-gap-open"
       ? t("Baris bertanda berasal dari alert \"{alert}\": requirement atau training-nya sudah selesai, tetapi gap baru tertutup setelah penilaian baru disimpan. Klik {button} di bawah tabel; gap tertutup bila level pada penilaian itu sudah memenuhi.", { alert: alertTitle(focus.key, t), button: t("Save Assessment") })
-      : t("Baris bertanda berasal dari alert \"{alert}\": gap itu belum punya development requirement. Buat dengan tombol {button} di baris tersebut.", { alert: alertTitle(focus.key, t), button: t("Create Development Requirement") })}</Notice></div>}
+      : t("Baris bertanda berasal dari alert \"{alert}\": gap itu belum punya development requirement. Buat dengan tombol {button} di baris tersebut.", { alert: alertTitle(focus.key, t), button: t("Add Development Requirement") })}</Notice></div>}
     <Card title={t("Requirement vs capability")} testId="requirement-vs-capability" padded={false}>
       {/* Q15: the rule behind each row, so the table shows the logic and not only the data. */}
       <p data-testid="gap-logic" className="px-6 pb-4 text-xs leading-5 text-ink-3"><Bold text={t("Difference = level dimiliki − level dibutuhkan. Negatif dengan bukti berarti {gap}; level atau bukti yang belum ada berarti {insufficient}. Gap tertutup hanya bila penilaian baru menunjukkan level sudah memenuhi; requirement atau training yang Completed tidak menutupnya sendiri.")} words={{ gap: "Gap", insufficient: t("Insufficient Data") }} /></p>
@@ -221,7 +221,7 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
                 <div className="flex flex-col items-start gap-2">
                   {linked && <ClosingRequirement snapshot={snapshot} need={linked} />}
                   {!open && finding.status === "Gap" && (writer
-                    ? assessed ? <Button variant="ghost" className="h-9" icon={<FilePlus2 className="size-4" />} onClick={() => setDevRef(finding.requirementId)} data-testid="btn-create-development-requirement">{t("Create Development Requirement")}</Button>
+                    ? assessed ? <Button variant="ghost" className="h-9" icon={<FilePlus2 className="size-4" />} onClick={() => setDevRef(finding.requirementId)} data-testid="btn-create-development-requirement">{t("Add Development Requirement")}</Button>
                       : <span className="text-xs text-ink-3">{t("Simpan penilaian di bawah tabel dulu")}</span>
                     : !linked && <span className="text-xs text-ink-3">{t("Belum ada requirement")}</span>)}
                   {!linked && (finding.status === "Terpenuhi" || (finding.status !== "Gap" && writer)) && <span className="text-xs text-ink-3">{finding.status === "Terpenuhi" ? t("Tidak perlu") : t("Lengkapi level dan bukti dulu")}</span>}

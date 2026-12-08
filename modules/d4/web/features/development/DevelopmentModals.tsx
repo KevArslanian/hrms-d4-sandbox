@@ -3,13 +3,16 @@
 import { useMemo, useState, type FormEvent } from "react";
 import type { DevelopmentNeedVersion, DevelopmentPriority, DevelopmentSourceType } from "../../../development/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { closeGapBlockedReason, closeGapNotes, openNeedFor, openTrainingCount } from "../../../shared/rules";
+import { closeGapBlockedReason, closeGapNotes, openNeedFor, openNeedSameObjective, openTrainingCount } from "../../../shared/rules";
 import { msg, plainText, type Translate } from "../../../shared/text";
 import { assessableEmployees, currentGap, DEFAULT_SOURCE_TYPE, developmentById, developmentNeeds, employeeById, formatDate, formatPeriod, latestCurrentPositionAssessment, objectiveFromFinding, objectiveWithMethod, positionOf, scorecardsOf, sourceFinding, sourceTypeLabel, today, trainings, type Snapshot } from "../../data/selectors";
 import { FormError, FormModal, ModalActions, ReadOnlyField, SearchSelectField, SelectField, SuggestField, TextAreaField, TextField } from "../../ui/forms";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { ButtonLink, Notice, statusLabel } from "../../ui/primitives";
 import { picOptions } from "./rows";
+
+const DUPLICATE_NOTICE = msg("Requirement dengan sumber dan tujuan yang sama masih terbuka. Menyimpan tidak membuat salinan baru, dan Prioritas, Metode, PIC, serta Catatan di form ini tidak ikut tersimpan; ubah lewat requirement tersebut.");
+const DUPLICATE_SAVED = msg("Requirement dengan sumber dan tujuan yang sama masih terbuka, jadi tidak dibuat ulang.");
 
 /** `objective`: suggested text for a gap source (competency and target level), still editable. */
 type SourceOption = { ref: string; label: string; covered?: boolean; objective?: string };
@@ -79,6 +82,7 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
   const selectedEmployee = employeeById(snapshot, employee);
   const needsAssessment = type === "competency_gap" && selectedEmployee && !latestCurrentPositionAssessment(snapshot, selectedEmployee);
   const suggestion = objectiveWithMethod(suggested, method);
+  const duplicate = employee && reference && objective.trim() ? openNeedSameObjective(developmentNeeds(snapshot), { employeeId: employee, sourceType: type, sourceRef: reference, objective }) : undefined;
   function pickReference(ref: string) {
     setReference(ref);
     const next = options.find((item) => item.ref === ref)?.objective ?? "";
@@ -105,11 +109,14 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
     // The gap changes as competencies are updated; keep the level seen when the need was raised.
     // Stored in the notes, so it keeps the source language whatever language the screen shows.
     const snapshotNote = type === "competency_gap" ? `Gap saat dibuat (${formatDate(today())}): ${sourceOptions(snapshot, employee, type).find((item) => item.ref === chosen.ref)?.label}` : "";
-    const result = await run((source) => source.createDevelopment({ employeeId: employee, sourceType: type, sourceRef: reference, objective, priority, method, pic, notes: [notes.trim(), snapshotNote].filter(Boolean).join("\n") }), t("Development requirement tersimpan beserta referensi sumbernya."));
-    if (result.ok) { onSaved?.(result.value); onClose(); } else setError(result.error);
+    // The server answers a repeated source and objective with the open need it already has; say so instead of "saved".
+    const result = await run((source) => source.createDevelopment({ employeeId: employee, sourceType: type, sourceRef: reference, objective, priority, method, pic, notes: [notes.trim(), snapshotNote].filter(Boolean).join("\n") }),
+      (saved) => saved.existing ? t(DUPLICATE_SAVED) : t("Development requirement tersimpan beserta referensi sumbernya."));
+    // onSaved marks a row as just saved, so it is skipped when nothing new was stored.
+    if (result.ok) { if (!result.value.existing) onSaved?.(result.value.id); onClose(); } else setError(result.error);
   }
 
-  return <FormModal title={t("Add Development Requirement")} description={t("Setiap kebutuhan harus memiliki sumber yang dapat ditelusuri.")} onClose={onClose}
+  return <FormModal title={t("Add Development Requirement")} description={t("Setiap Development Requirement harus memiliki sumber yang dapat ditelusuri.")} onClose={onClose}
     footer={<ModalActions onCancel={onClose} busy={busy} submitLabel={t("Save Requirement")} />}>
     <form id="d4-modal-form" onSubmit={submit} noValidate className="space-y-5">
       <FormError message={error} />
@@ -135,6 +142,8 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
         <TextField label={t("Development objective")} testId="development-objective" required maxLength={500} value={objective} onChange={(event) => setObjective(event.target.value)} placeholder={t(OBJECTIVE_EXAMPLE)}
           error={touched && !objective.trim() ? t("Development objective wajib diisi.") : undefined} className="sm:col-span-2"
           helper={`${suggested && objective === suggestion ? `${method.trim() ? t("Diisi dari gap kompetensi dan Method; boleh diubah.") : t("Diisi dari gap kompetensi; boleh diubah.")} ${t(OBJECTIVE_HINT)}` : `${t(OBJECTIVE_HINT)} ${t(OBJECTIVE_EXAMPLE)}.`}`} />
+        {duplicate && <div className="sm:col-span-2" data-testid="development-duplicate"><Notice tone="warning"
+          action={<ButtonLink href={`/development/${duplicate.needId}`} size="sm" testId="development-duplicate">{t("View Detail")}</ButtonLink>}>{t(DUPLICATE_NOTICE)}</Notice></div>}
         <PrioritySelect value={priority} onChange={setPriority} />
         <ReadOnlyField label={t("Created date")} testId="created-date" value={formatDate(today(), language)} />
         <MethodField value={method} onChange={chooseMethod} helper={t("Opsional, tetapi bila sudah diketahui akan ikut masuk ke objective sebagai cara menutup gap.")} />

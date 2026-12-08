@@ -55,7 +55,7 @@ export function KpiDetailPage({ id }: { id: string }) {
   const records = snapshot.kpiAssessments ?? [];
   const compiled = compileDaily(snapshot.kpiDaily ?? [], employee.id, scorecard.period);
   const revisable = canFinalize(snapshot, employee.id) && Boolean(compiled) && latestForPeriod(records, employee.id, scorecard.period)?.id === scorecard.id
-    && revisionsLeft(records, employee.id, scorecard.period) > 0 && periodState(scorecard.period, snapshot.periodReopenings ?? []) === "open";
+    && revisionsLeft(records, employee.id, scorecard.period) > 0 && periodState(scorecard.period) === "open";
   return <>
     <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Performance Review"), href: "/performance" }, { label: t("Detail") }]} backHref={`/performance/history/${employee.id}`}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), t("Period {period}", { period: formatPeriod(scorecard.period, language) })]} status={scorecardStatus(scorecard)}

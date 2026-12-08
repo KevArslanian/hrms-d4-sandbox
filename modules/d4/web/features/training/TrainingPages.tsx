@@ -109,7 +109,8 @@ export function TrainingListPage() {
     : `${employeeById(snapshot, item.employeeId)?.fullName ?? "—"} · ${isNeedRow(item) ? item.objective : item.activity}`;
   const progressItem = (item: TrainingVersion) => ({ key: item.trainingId, label: rowLabel(item), detail: `${formatDate(item.date, language)} · ${t(statusLabel(item.status))}`, status: item.status });
   // Inside a session the date is shared; the requirement tells one employee's two trainings apart (review 6 Dec 2026).
-  const sessionProgressItem = (item: TrainingVersion) => ({ ...progressItem(item), detail: `${developmentNeeds(snapshot).find((need) => need.needId === item.developmentNeedId)?.objective ?? ""} · ${t(statusLabel(item.status))}` });
+  // Status first: the detail is clamped to two lines, and a long objective would cut the status off (review 7 Dec 2026).
+  const sessionProgressItem = (item: TrainingVersion) => ({ ...progressItem(item), detail: [t(statusLabel(item.status)), developmentNeeds(snapshot).find((need) => need.needId === item.developmentNeedId)?.objective].filter(Boolean).join(" · ") });
   const sessionRunning = (members: readonly TrainingVersion[]) => members.filter((item) => running(item) && canAssess(snapshot, item.employeeId));
   // A session's modals read its trainings now, with the row's filters, not the row as it was when its menu opened: a
   // stale status let a partly failed Update Progress send the saved trainings again (review 6 Dec 2026).

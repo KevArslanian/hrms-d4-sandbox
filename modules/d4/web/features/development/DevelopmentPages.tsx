@@ -163,7 +163,7 @@ export function DevelopmentListPage() {
 
   return <>
     <PageHeader title={t("Development Requirement")} subtitle={t("Kebutuhan development dan training dengan alasan dan sumber yang dapat ditelusuri.")}
-      actions={writer && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="btn-add-requirement">{t("Add Requirement")}</Button>} />
+      actions={writer && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="btn-add-requirement">{t("Add Development Requirement")}</Button>} />
     <FilterBar canReset={filtered || Boolean(sort)} onReset={() => { setSearch(""); setDepartment(""); setPosition(""); setSourceType(""); setStatus(""); setPeriod(""); setCompetency(""); setPriority(""); setSort(""); }}
       search={<SearchInput value={search} onChange={setSearch} placeholder={t("Search name or position")} />}
       period={<PeriodFilter testId="all-periods" value={period} onChange={setPeriod} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />}>
@@ -184,7 +184,7 @@ export function DevelopmentListPage() {
       : savedNeed && <SavedNotice text={t("Development requirement {name} tersimpan ({status}).", { name: savedName ?? "", status: t(statusLabel(savedNeed.status)) })} href={`/development/${savedNeed.needId}`} />}
     <DataTable<DevelopmentNeedVersion> rows={rows} noun="requirements" rowKey={(row) => row.needId} justSaved={savedNeed || undefined}
       emptyTitle={filtered ? t("Tidak ada requirement yang cocok") : archived ? t("Semua requirement sudah Completed") : t("Belum ada development requirement")}
-      emptyText={filtered ? t("Ubah kata kunci atau reset filter.") : archived ? t("Pilih Status Completed di Filter untuk melihatnya.") : writer ? t("Buat dari gap kompetensi, perubahan posisi, atau evaluasi performance dengan Add Requirement.") : t("Belum ada development requirement yang tercatat.")}
+      emptyText={filtered ? t("Ubah kata kunci atau reset filter.") : archived ? t("Pilih Status Completed di Filter untuk melihatnya.") : writer ? t("Buat dari gap kompetensi, perubahan posisi, atau evaluasi performance dengan Add Development Requirement.") : t("Belum ada development requirement yang tercatat.")}
       selection={writer ? { selected, onChange: setSelected, selectable, rowLabel,
         // Christa, 4 Dec 2026: one checked row opens the single training form (also used by the row menu), which takes a
         // Completed training with its result; the bulk form is for two or more, counted in the label as on Training Tracking.
