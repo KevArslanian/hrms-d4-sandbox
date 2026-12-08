@@ -177,6 +177,9 @@ export const performance = {
   "dibuka kembali": { en: "reopened" },
   "Periode ini sudah ditutup dan pegawai ini sudah difinalisasi. Revisi hanya bisa disimpan untuk bulan ini dan bulan lalu.": { en: "This period is closed and this employee is already finalized. A revision can only be saved for this month and last month." },
   "Periode ini sudah ditutup. Evaluasi manual hanya bisa disimpan untuk bulan ini dan bulan lalu.": { en: "This period is closed. A manual evaluation can only be saved for this month and last month." },
+  "{period} sudah ditutup. Hasil finalisasi ini tidak bisa direvisi lagi, jadi periksa Realisasi, Evaluasi & Rekomendasi, dan Referensi sebelum menyimpan.": {
+    en: "{period} is closed. This finalization cannot be revised later, so check Realisation, Evaluation & Recommendation and Reference before saving.",
+  },
   "Penilaian D4 dimulai dari periode September 2026.": { en: "D4 reviews start from the September 2026 period." },
   "Otomatis tanggal hari ini saat disimpan, jadi penilaian tidak bisa dicatat mundur.": { en: "Set to today when saved, so a review cannot be back-dated." },
   "Pegawai yang sudah dinilai di periode ini tidak ditampilkan. Revisi dibuka dari baris pegawai tersebut.": { en: "Employees already reviewed in this period are not listed. A revision opens from that employee's row." },

@@ -116,7 +116,7 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
     if (result.ok) { if (!result.value.existing) onSaved?.(result.value.id); onClose(); } else setError(result.error);
   }
 
-  return <FormModal title={t("Add Development Requirement")} description={t("Setiap kebutuhan harus memiliki sumber yang dapat ditelusuri.")} onClose={onClose}
+  return <FormModal title={t("Add Development Requirement")} description={t("Setiap Development Requirement harus memiliki sumber yang dapat ditelusuri.")} onClose={onClose}
     footer={<ModalActions onCancel={onClose} busy={busy} submitLabel={t("Save Requirement")} />}>
     <form id="d4-modal-form" onSubmit={submit} noValidate className="space-y-5">
       <FormError message={error} />
