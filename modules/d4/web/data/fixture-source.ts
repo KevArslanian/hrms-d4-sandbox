@@ -6,7 +6,7 @@ import { scaleMaxOf } from "../../kpi/scale";
 import { performanceFixtureRecords } from "../../performance/fixtures";
 import { validatePerformanceInput } from "../../performance/validation";
 import { d4ReferenceFixture } from "../../shared/fixtures";
-import { assertDailyDate, assertDailyNotFilled, assertEffectiveDate, assertGapAssessed, assertNeedOpen, assertNoDuplicateTraining, assertNoOpenNeed, assertFinalizablePeriod, assertNotSelf, assertPeriodOpen, assertPeriodRevision, assertPicFilled, assertPicNotEmployee, assertTrainingChange, assertTrainingDate, assertTrainingHeld, assertTrainingResult, canFillDaily, closeGapBlockedReason, closeGapNotes, localMonth, localToday, nextDevelopmentRevision, openTrainingCount, planTrainingCompletion, retrainingNotes, trainingSyncRevision } from "../../shared/rules";
+import { assertDailyDate, assertDailyNotFilled, assertEffectiveDate, assertGapAssessed, assertNeedOpen, assertNoDuplicateTraining, assertNoOpenNeed, assertFinalizablePeriod, assertNotSelf, assertPeriodOpen, assertPeriodRevision, assertPicFilled, assertPicNotEmployee, assertTrainingChange, assertTrainingDate, assertTrainingHeld, assertTrainingResult, canFillDaily, closeGapBlockedReason, closeGapNotes, localMonth, localToday, nextDevelopmentRevision, openNeedSameObjective, openTrainingCount, planTrainingCompletion, retrainingNotes, trainingSyncRevision } from "../../shared/rules";
 import type { D4LiveSnapshot, KpiAssessment, KpiAssessmentLine, KpiDailyEntry } from "../../supabase/types";
 import { latestDevelopment, latestTraining } from "../../supabase/types";
 import { trainingFixtureVersions } from "../../training/fixtures";
@@ -304,9 +304,11 @@ export function createFixtureSource(): D4DataSource {
       assertPicNotEmployee(input.pic, state.reference.employees.find((item) => item.id === input.employeeId)?.fullName);
       assertNoOpenNeed(latestDevelopment(state), input.employeeId, input.sourceType, input.sourceRef);
       assertGapAssessed(state.competency, state.reference.employees.find((item) => item.id === input.employeeId), input.sourceType);
+      const existing = openNeedSameObjective(latestDevelopment(state), input);
+      if (existing) return { id: existing.needId, existing: true };
       const needId = newId("FIX-D4-DEV");
       update({ developmentVersions: [{ ...input, id: newId("FIX-D4-DEV-V"), needId, revision: 1, source: "local-demo", status: "Identified", createdAt: now(), actor: actorName() }, ...state.developmentVersions] });
-      return needId;
+      return { id: needId };
     },
     async updateDevelopment(needId, status, notes, edit) {
       assertWriter();
