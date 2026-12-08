@@ -68,15 +68,15 @@ export function latestForPeriod<T extends PeriodRecord>(records: readonly T[], e
 
 /**
  * Assessment periods are opened and closed by D4, not picked freely (lecturer review, 24 Nov 2026). The running month and
- * the month before it are open, so last month can still be reviewed during this one. An older period is open only while
- * HR has reopened it (d4_period_reopenings, migration 20261124150000); the newest row for a period decides, so a row with
- * an earlier end closes it again. Nothing before FIRST_PERIOD, the month D4 records start, can be assessed.
+ * the month before it are open. Since Performance Review became HR's finalization of stored Daily KPI (Mas Bram, 1 Dec
+ * 2026), a closed period only stops changes: its first finalization is still allowed, its revision is not (decision
+ * 8 Dec 2026, replacing HR reopening a period). Nothing before FIRST_PERIOD, the month D4 records start, can be assessed.
  */
 export const FIRST_PERIOD = "2026-09";
-export interface PeriodReopening { readonly period: string; readonly openUntil: string; readonly reason: string; readonly createdAt: string }
 export type PeriodState = "open" | "closed" | "not-started" | "before-start";
 export const PERIOD_NOT_STARTED = "Period belum dimulai. Performance Review hanya untuk periode yang sudah berjalan.";
-export const PERIOD_CLOSED = "Periode ini sudah ditutup. Penilaian hanya bisa disimpan di periode yang terbuka; HR dapat membuka kembali periode lama.";
+export const PERIOD_CLOSED = "Periode ini sudah ditutup dan pegawai ini sudah difinalisasi. Revisi hanya bisa disimpan untuk bulan ini dan bulan lalu.";
+export const EVALUATION_PERIOD_CLOSED = "Periode ini sudah ditutup. Evaluasi manual hanya bisa disimpan untuk bulan ini dan bulan lalu.";
 export const PERIOD_BEFORE_START = "Penilaian D4 dimulai dari periode September 2026.";
 
 export function previousMonth(period: string): string {
@@ -84,48 +84,29 @@ export function previousMonth(period: string): string {
   return month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
 }
 
-export function periodState(period: string, reopenings: readonly PeriodReopening[] = [], now = new Date()): PeriodState {
+export function periodState(period: string, now = new Date()): PeriodState {
   const current = localMonth(now);
   if (period > current) return "not-started";
   if (period < FIRST_PERIOD) return "before-start";
-  if (period >= previousMonth(current)) return "open";
-  const latest = reopenings.filter((item) => item.period === period).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  return latest && latest.openUntil >= localToday(now) ? "open" : "closed";
+  return period >= previousMonth(current) ? "open" : "closed";
 }
 
-/** Open periods, newest first: the running month, the month before it, then any reopened older period. */
-export function openPeriods(reopenings: readonly PeriodReopening[] = [], now = new Date()): string[] {
-  const current = localMonth(now);
-  const candidates = new Set([current, previousMonth(current), ...reopenings.map((item) => item.period)]);
-  return [...candidates].filter((period) => periodState(period, reopenings, now) === "open").sort().reverse();
-}
-
-export function assertPeriodOpen(period: string, reopenings: readonly PeriodReopening[] = [], now = new Date()) {
-  const state = periodState(period, reopenings, now);
+/** Saving any record in the period: the legacy manual evaluation endpoint keeps the strict rule. */
+export function assertPeriodOpen(period: string, now = new Date(), closedMessage = EVALUATION_PERIOD_CLOSED) {
+  const state = periodState(period, now);
   if (state === "not-started") throw new ApiError("VALIDATION_FAILED", PERIOD_NOT_STARTED);
   if (state === "before-start") throw new ApiError("VALIDATION_FAILED", PERIOD_BEFORE_START);
-  if (state === "closed") throw new ApiError("VALIDATION_FAILED", PERIOD_CLOSED);
-}
-
-export type PeriodReopeningDraft = { period: string; openUntil: string; reason: string };
-
-/** Periods HR can reopen or close again: from FIRST_PERIOD up to the month before last (later ones are open anyway). */
-export function reopenablePeriods(now = new Date()): string[] {
-  const periods: string[] = [];
-  for (let period = previousMonth(previousMonth(localMonth(now))); period >= FIRST_PERIOD; period = previousMonth(period)) periods.push(period);
-  return periods;
+  if (state === "closed") throw new ApiError("VALIDATION_FAILED", closedMessage);
 }
 
 /**
- * HR reopening an older period, or closing it again with an end date that has passed (the newest row decides).
- * Same checks as the d4_period_reopenings constraints, so the form answers before the database does.
+ * Finalizing Daily KPI into a scorecard: a closed period takes its first scorecard, not a second one. Checked before the
+ * revision rule, so a closed period never answers "save it as a revision" for a revision that would be refused too.
  */
-export function assertReopening(input: PeriodReopeningDraft, now = new Date()) {
-  if (input.period < FIRST_PERIOD) throw new ApiError("VALIDATION_FAILED", PERIOD_BEFORE_START);
-  if (!reopenablePeriods(now).includes(input.period)) throw new ApiError("VALIDATION_FAILED", "Periode ini masih terbuka dengan sendirinya. Yang bisa dibuka kembali hanya periode sebelum bulan lalu.");
-  if (input.openUntil < `${input.period}-01`) throw new ApiError("VALIDATION_FAILED", "Tanggal Dibuka sampai tidak boleh sebelum awal periode.");
-  const reason = input.reason.trim().length;
-  if (reason < 5 || reason > 500) throw new ApiError("VALIDATION_FAILED", "Alasan wajib diisi, 5 sampai 500 karakter.");
+export function assertFinalizablePeriod(records: readonly PeriodRecord[], employeeId: string, period: string, now = new Date()) {
+  const state = periodState(period, now);
+  if (state === "closed" && !latestForPeriod(records, employeeId, period)) return;
+  assertPeriodOpen(period, now, PERIOD_CLOSED);
 }
 
 /** Interview 13 Nov 2026 (0:52:35): a period's assessment is revised at most once, so an employee has at most two records per period. */

@@ -42,7 +42,8 @@ export function FinalizeDailyModal({ employeeId, period, compiled, revision, onC
   const band = performanceBand(compiled.total, compiled.definitionVersion);
   // The server stores the day of the save, also for a past period (lecturer review, 24 Nov 2026).
   const date = today();
-  const closed = periodState(period, snapshot.periodReopenings ?? []) !== "open";
+  // A closed period still takes its first finalization; only its revision is refused (decision 8 Dec 2026).
+  const closed = Boolean(revision) && periodState(period) === "closed";
   // W2: entries saved after finalizing no longer count, so finalizing a month that is still running is confirmed first.
   const running = period === thisMonth();
 

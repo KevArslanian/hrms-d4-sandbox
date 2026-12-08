@@ -180,7 +180,7 @@ Kami mengecek database Supabase pada 30 Nov 2026. Semua migrasi sampai `20261109
 | `20261115120000_d4_period_revision_limit.sql` | Penilaian satu periode hanya boleh direvisi satu kali |
 | `20261116120000_d4_mid_hrms_summary.sql` | Ringkasan People Dashboard untuk squad MID |
 | `20261120120000_d4_rls_approved_and_not_self.sql` | Hanya akun yang registrasinya sudah disetujui yang bisa memakai D4, dan tidak ada yang bisa mengisi data penilaian dirinya sendiri (kecuali Daily KPI) |
-| `20261124150000_d4_period_reopenings.sql` | Periode penilaian bisa ditutup dan dibuka kembali |
+| `20261208120000_d4_period_first_finalization.sql` | Periode lama hanya menerima finalisasi pertama, bukan revisi (menggantikan `20261124150000`, yang tidak perlu dijalankan) |
 | `20261129120000_d4_kpi_daily_no_correction.sql` | Daily KPI hanya bisa diisi sekali per hari |
 
 ### Neon

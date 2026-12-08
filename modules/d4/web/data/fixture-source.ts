@@ -6,7 +6,7 @@ import { scaleMaxOf } from "../../kpi/scale";
 import { performanceFixtureRecords } from "../../performance/fixtures";
 import { validatePerformanceInput } from "../../performance/validation";
 import { d4ReferenceFixture } from "../../shared/fixtures";
-import { assertDailyDate, assertDailyNotFilled, assertEffectiveDate, assertGapAssessed, assertNeedOpen, assertNoDuplicateTraining, assertNoOpenNeed, assertNotSelf, assertPeriodOpen, assertPeriodRevision, assertPicFilled, assertPicNotEmployee, assertReopening, assertTrainingChange, assertTrainingDate, assertTrainingHeld, assertTrainingResult, canFillDaily, closeGapBlockedReason, closeGapNotes, localMonth, localToday, nextDevelopmentRevision, openNeedSameObjective, openTrainingCount, planTrainingCompletion, retrainingNotes, trainingSyncRevision } from "../../shared/rules";
+import { assertDailyDate, assertDailyNotFilled, assertEffectiveDate, assertGapAssessed, assertNeedOpen, assertNoDuplicateTraining, assertNoOpenNeed, assertFinalizablePeriod, assertNotSelf, assertPeriodOpen, assertPeriodRevision, assertPicFilled, assertPicNotEmployee, assertTrainingChange, assertTrainingDate, assertTrainingHeld, assertTrainingResult, canFillDaily, closeGapBlockedReason, closeGapNotes, localMonth, localToday, nextDevelopmentRevision, openNeedSameObjective, openTrainingCount, planTrainingCompletion, retrainingNotes, trainingSyncRevision } from "../../shared/rules";
 import type { D4LiveSnapshot, KpiAssessment, KpiAssessmentLine, KpiDailyEntry } from "../../supabase/types";
 import { latestDevelopment, latestTraining } from "../../supabase/types";
 import { trainingFixtureVersions } from "../../training/fixtures";
@@ -172,7 +172,6 @@ function initialSnapshot(): D4LiveSnapshot {
       assessment("FIX-D4-KPI-002", alfa, 10, "2026-06", [3, 4, 4, 3, 3], "completed"),
     ],
     kpiDaily: dailyFixture(),
-    periodReopenings: [],
     performance: performanceFixtureRecords,
     competency: [{
       id: "FIX-D4-COMP-ASSESS-001", source: "local-demo", employeeId: alfa, positionId: finance, effectiveDate: "2026-09-21",
@@ -232,7 +231,7 @@ export function createFixtureSource(): D4DataSource {
       const input = { ...draft, evaluationDate: localToday(), evaluator: actorName() };
       validatePerformanceInput(input);
       assertNotSelf(state.actorEmployeeId, input.employeeId);
-      assertPeriodOpen(input.period, state.periodReopenings ?? []);
+      assertPeriodOpen(input.period);
       assertPeriodRevision(state.performance, input.employeeId, input.period, revisionOf, "Evaluation");
       const id = newId("FIX-D4-PERF");
       update({ performance: [{ ...input, id, source: "local-demo", createdAt: now(), actor: actorName() }, ...state.performance] });
@@ -244,7 +243,7 @@ export function createFixtureSource(): D4DataSource {
       if (state.role !== "HR") throw new Error(FINALIZE_HR_ONLY);
       const input = { ...draft, evaluationDate: localToday(), evidenceReference: draft.evidenceReference?.trim() || null, evaluatorName: actorName() };
       assertNotSelf(state.actorEmployeeId, input.employeeId);
-      assertPeriodOpen(input.period, state.periodReopenings ?? []);
+      assertFinalizablePeriod(state.kpiAssessments ?? [], input.employeeId, input.period);
       assertPeriodRevision(state.kpiAssessments ?? [], input.employeeId, input.period, revisionOf, "Scorecard");
       if (!input.generalNotes.trim()) throw new Error("Notes wajib diisi.");
       if (!input.evidenceReference) throw new Error("Reference wajib diisi.");
@@ -283,12 +282,6 @@ export function createFixtureSource(): D4DataSource {
       const id = newId("FIX-D4-DAILY");
       update({ kpiDaily: [{ id, definitionVersion: periodCatalog.version, employeeId: state.actorEmployeeId, entryDate: draft.entryDate, period, roleOrder, roleName: indicators[0].role_name, lines, overallScore: total(lines), createdAt: now() }, ...(state.kpiDaily ?? [])] });
       return id;
-    },
-    async reopenPeriod(input) {
-      if (state.role !== "HR") throw new Error("Hanya HR yang dapat membuka atau menutup kembali periode.");
-      assertReopening(input);
-      update({ periodReopenings: [{ period: input.period, openUntil: input.openUntil, reason: input.reason.trim(), createdAt: now() }, ...(state.periodReopenings ?? [])] });
-      return newId("FIX-D4-REOPEN");
     },
     async saveCompetency(input) {
       assertWriter();

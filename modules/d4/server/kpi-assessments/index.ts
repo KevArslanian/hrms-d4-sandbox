@@ -1,7 +1,7 @@
 import { catalogFor, indicatorsFor, roleForPosition, scorableSet } from "../../kpi/catalog";
 import { FINALIZE_HR_ONLY, finalizedLines } from "../../kpi/daily";
 import type { KpiAssessmentLine } from "../../supabase/types";
-import { assertNotSelf, assertPeriodOpen, assertPeriodRevision, localToday, PERIOD_NOT_STARTED } from "../../shared/rules";
+import { assertFinalizablePeriod, assertNotSelf, assertPeriodRevision, localToday, PERIOD_NOT_STARTED } from "../../shared/rules";
 import { ApiError, employeeFilter, enforce, field, optionalUuid, readJson } from "../_lib/http";
 import { loadCatalogSet } from "../kpi-catalog";
 import { d4Session, requireWriter } from "../_lib/session";
@@ -50,7 +50,7 @@ export async function createAssessment(request: Request) {
   if (!evaluatorName) throw new ApiError("FORBIDDEN", "Akun ini belum terhubung ke data pegawai.");
   enforce(() => assertNotSelf(access.employeeId, employeeId));
   // Before the revision rule: "already saved, save as a revision" would send HR to a revision that is refused too.
-  enforce(() => assertPeriodOpen(period, snapshot.periodReopenings ?? []));
+  enforce(() => assertFinalizablePeriod(snapshot.kpiAssessments ?? [], employeeId, period));
   enforce(() => assertPeriodRevision(snapshot.kpiAssessments ?? [], employeeId, period, optionalUuid(body, "revisionOf"), "Scorecard"));
   if (roleForPosition(catalog, employee.positionId) !== roleOrder) throw new ApiError("VALIDATION_FAILED", "Set KPI yang dipilih bukan milik posisi pegawai ini.");
   if (!scorableSet(indicators)) throw new ApiError("VALIDATION_FAILED", "Role KPI tidak ditemukan di katalog, atau total bobotnya tidak 100%.");

@@ -1,3 +1,6 @@
+-- SUPERSEDED, DO NOT APPLY. Replaced by 20261208120000_d4_period_first_finalization.sql (8 Dec 2026): reopening was
+-- removed and a closed period now takes its first scorecard. This file's strict trigger would refuse that first
+-- finalization. Kept only so the history in MIGRATION-RUNBOOK-D4 stays readable.
 -- Open and closed assessment periods (lecturer review, 24 Nov 2026): a Performance Review is saved only in an open period,
 -- and its evaluation date is the day it is saved. Mirrors periodState / assertPeriodOpen in modules/d4/shared/rules.ts and
 -- holds both rules for writes that bypass the app (direct PostgREST inserts).
