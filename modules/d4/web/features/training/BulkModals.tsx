@@ -10,6 +10,7 @@ import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { includesText, today } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DateField, FormError, FormModal, ModalActions, RadioField, SelectField, TextAreaField, TextField } from "../../ui/forms";
+import { CellText } from "../../ui/DataTable";
 import { cx, Notice, statusLabel } from "../../ui/primitives";
 import { DUPLICATE_TRAINING, SessionHint, useSessionNeeds } from "./SessionParts";
 import { BACKGROUND, PASSED_HELPER } from "./TrainingModals";
@@ -32,11 +33,22 @@ function TargetList({ items, noun, picked, onChange, issues }: { items: readonly
     <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line">
       {items.map((item) => <li key={item.key}><label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-sm hover:bg-muted">
         <input type="checkbox" checked={picked.has(item.key)} onChange={() => toggle(item.key)} data-testid={`bulk-target-${item.key}`} className="mt-0.5 size-4 shrink-0 accent-primary-600" />
-        <span className="min-w-0 break-words text-ink">{item.label}{item.detail && <span className="block text-xs text-ink-3">{item.detail}</span>}
+        <span className="min-w-0 break-words text-ink"><PickLabel label={item.label} />{item.detail && <CellText className="text-xs text-ink-3">{item.detail}</CellText>}
           {picked.has(item.key) && <IssueNote id={item.key} reason={issues?.get(item.key)} />}</span>
       </label></li>)}
     </ul>
   </fieldset>;
+}
+
+/**
+ * A row label "Name · free text" in TargetList and NeedPicker: the name on its own line and the free text under it at two
+ * lines at most, the full text on hover. Kei, 7 Dec 2026: one 500-character objective filled the whole list. The hidden
+ * separator keeps the row's text "Name · free text", which Katalon's recorded objects compare against.
+ */
+function PickLabel({ label }: { label: string }) {
+  const at = label.indexOf(" · ");
+  if (at < 0) return <span className="block">{label}</span>;
+  return <><span className="block font-semibold">{label.slice(0, at)}</span><span className="sr-only"> · </span><CellText className="text-ink-2">{label.slice(at + 3)}</CellText></>;
 }
 
 /** Why a ticked row will not be saved, under its label in TargetList and NeedPicker. */
@@ -51,32 +63,32 @@ function FailureList({ failures }: { failures: readonly BulkFailure[] }) {
   if (!failures.length) return null;
   return <div role="alert" data-testid="bulk-failures" className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger">
     <p className="font-semibold">{t("{count} tidak tersimpan dan masih dipilih. Perbaiki lalu simpan lagi, atau pilih keputusan lain:", { count: failures.length })}</p>
-    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs">{failures.map((item) => <li key={item.key} className="break-words"><strong>{item.label}</strong>: {item.message}</li>)}</ul>
+    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs">{failures.map((item) => <li key={item.key} className="break-words"><CellText className="font-semibold">{`${item.label}:`}</CellText> {item.message}</li>)}</ul>
   </div>;
 }
 
 /**
  * Open requirements to put on one training, picked in the form itself: Add Training on Training Tracking and Add
  * Participants on a training (PST 2, "kalau temennya mau ikut"). A training always belongs to a requirement, so a
- * colleague without an open one is not listed and needs Add Requirement first.
+ * colleague without an open one is not listed and needs Add Development Requirement first.
  */
 function NeedPicker({ choices, picked, onChange, error, issues }: { choices: readonly BulkNeed[]; picked: ReadonlySet<string>; onChange: (picked: Set<string>) => void; error?: string; issues?: ReadonlyMap<string, string> }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const shown = choices.filter((item) => includesText(item.label, query));
   const toggle = (key: string) => onChange(new Set(picked.has(key) ? [...picked].filter((item) => item !== key) : [...picked, key]));
-  if (!choices.length) return <Notice tone="warning">{t("Belum ada development requirement terbuka yang bisa diberi training. Pegawai yang mau ikut perlu requirement dulu: buat lewat Add Requirement di Development Requirement.")}</Notice>;
+  if (!choices.length) return <Notice tone="warning">{t("Belum ada development requirement terbuka yang bisa diberi training. Pegawai yang mau ikut perlu requirement dulu: buat lewat Add Development Requirement di Development Requirement.")}</Notice>;
   return <fieldset data-testid="need-picker" className="min-w-0">
     <legend className="mb-1.5 block text-sm font-semibold text-ink-2">{t("Requirements")}<span className="text-danger"> *</span></legend>
     <TextField label={t("Search requirement")} testId="need-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Name or requirement")} />
     <ul className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line">
       {shown.map((item) => <li key={item.key}><label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-sm hover:bg-muted">
         <input type="checkbox" checked={picked.has(item.key)} onChange={() => toggle(item.key)} data-testid={`pick-need-${item.key}`} className="mt-0.5 size-4 shrink-0 accent-primary-600" />
-        <span className="min-w-0 break-words text-ink">{item.label}{picked.has(item.key) && <IssueNote id={item.key} reason={issues?.get(item.key)} />}</span>
+        <span className="min-w-0 break-words text-ink"><PickLabel label={item.label} />{picked.has(item.key) && <IssueNote id={item.key} reason={issues?.get(item.key)} />}</span>
       </label></li>)}
       {!shown.length && <li className="px-3 py-2.5 text-sm text-ink-3">{t("Tidak ada requirement yang cocok.")}</li>}
     </ul>
-    <p className={cx("mt-1.5 text-xs", error ? "text-danger" : "text-ink-3")}>{error ?? t("{count} dipilih. Pegawai tanpa requirement terbuka tidak ada di daftar; buat dulu lewat Add Requirement.", { count: picked.size })}</p>
+    <p className={cx("mt-1.5 text-xs", error ? "text-danger" : "text-ink-3")}>{error ?? t("{count} dipilih. Pegawai tanpa requirement terbuka tidak ada di daftar; buat dulu lewat Add Development Requirement.", { count: picked.size })}</p>
   </fieldset>;
 }
 

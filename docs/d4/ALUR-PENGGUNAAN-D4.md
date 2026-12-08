@@ -60,7 +60,7 @@ People Dashboard: ringkasan semua langkah di atas, tanpa data sendiri.
 ### 2.4 Development Requirement: mencatat apa yang perlu dikembangkan
 
 - **Siapa:** HR atau Manager.
-- **Di mana:** menu **Development Requirement** → **Add Requirement**, atau dari baris Gap di Competency Gap.
+- **Di mana:** menu **Development Requirement** → **Add Development Requirement**, atau dari baris Gap di Competency Gap.
 - **Isinya:** pegawai, sumber (Competency Gap, perubahan posisi, atau Performance Review), tujuan, prioritas, cara pengembangan, dan **PIC (wajib)**.
 - **Yang bisa diubah di sini:** Priority, Method, dan PIC lewat **Edit Requirement**.
 - **Yang tidak bisa diubah di sini:** status. Status mengikuti training (lihat 2.5). Tombol "Update Status" sudah dihapus pada 13 Nov 2026.

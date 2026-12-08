@@ -6,7 +6,6 @@ export const development = {
   "Ubah kata kunci atau reset filter.": { en: "Change the keyword or reset the filters." },
   // List page
   "Kebutuhan development dan training dengan alasan dan sumber yang dapat ditelusuri.": { en: "Development and training needs with traceable reasons and sources." },
-  "Add Requirement": { id: "Tambah Requirement" },
   "Sources": { id: "Sumber" },
   // Above "Priorities": the first key with a shown text is the one a derived testid uses (sourceText).
   "Priority": { id: "Prioritas" },
@@ -18,7 +17,7 @@ export const development = {
   "Semua requirement sudah Completed": { en: "All requirements are Completed", id: "Semua requirement sudah berstatus Selesai" },
   "Belum ada development requirement": { en: "No development requirements yet" },
   "Pilih Status Completed di Filter untuk melihatnya.": { en: "Choose Status Completed in Filter to see them.", id: "Pilih Status Selesai di Filter untuk melihatnya." },
-  "Buat dari gap kompetensi, perubahan posisi, atau evaluasi performance dengan Add Requirement.": { en: "Create one from a competency gap, a position change or a performance review with Add Requirement.", id: "Buat dari gap kompetensi, perubahan posisi, atau evaluasi performance dengan Tambah Requirement." },
+  "Buat dari gap kompetensi, perubahan posisi, atau evaluasi performance dengan Add Development Requirement.": { en: "Create one from a competency gap, a position change or a performance review with Add Development Requirement.", id: "Buat dari gap kompetensi, perubahan posisi, atau evaluasi performance dengan Tambah Development Requirement." },
   "Belum ada development requirement yang tercatat.": { en: "No development requirement recorded yet." },
   "Objective / Source": { id: "Tujuan / Sumber" },
   "Method / PIC": { id: "Metode / PIC" },
@@ -74,8 +73,8 @@ export const development = {
   "development objective": { id: "tujuan development" },
   "Lengkapi {fields} sebelum menyimpan.": { en: "Fill in {fields} before saving." },
   "Development requirement tersimpan beserta referensi sumbernya.": { en: "Development requirement saved with its source reference." },
-  "Add Development Requirement": { id: "Tambah Development Requirement" },
   "Setiap kebutuhan harus memiliki sumber yang dapat ditelusuri.": { en: "Every need must have a source that can be traced." },
+  "Add Development Requirement": { id: "Tambah Development Requirement" },
   "Save Requirement": { id: "Simpan Requirement" },
   "Source type": { id: "Jenis sumber" },
   "Source reference": { id: "Referensi sumber" },
