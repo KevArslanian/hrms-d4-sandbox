@@ -5,7 +5,7 @@ import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, typ
 import { createPortal } from "react-dom";
 import { pinJustSaved } from "../data/selectors";
 import { useLanguage } from "../i18n/LanguageProvider";
-import { cx } from "./primitives";
+import { Button, cx } from "./primitives";
 
 export type Column<T> = {
   key: string;
@@ -160,8 +160,7 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
     {selection && chosen.length > 0 && <div data-testid="selection-bar" className={cx("flex flex-wrap items-center gap-3 border-b border-line bg-primary-50 py-3", cellX)}>
       <span data-testid="selection-count" className="text-sm font-semibold text-ink">{t("{count} {noun} selected", { count: chosen.length, noun: t(chosenNoun, { count: chosen.length }) })}</span>
       {selection.actions}
-      <button type="button" data-testid="btn-clear-selection" onClick={() => selection.onChange(new Set())}
-        className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500">{t("Clear selection")}</button>
+      <Button variant="secondary" size="sm" data-testid="btn-clear-selection" onClick={() => selection.onChange(new Set())} className="ml-auto">{t("Clear selection")}</Button>
     </div>}
     {cards && <PhoneRows rows={visible} columns={columns} rowKey={rowKey} actions={actions} pinned={pinned} things={chosenThings} label={tableLabel}
       selection={selection && { ...selection, toggle, toggleAll, allChosen, some, none: !selectableKeys.length }} />}

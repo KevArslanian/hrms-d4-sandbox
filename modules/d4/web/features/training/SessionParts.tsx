@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo } from "react";
 import { trainingSessionKey } from "../../../shared/rules";
 import type { TrainingVersion } from "../../../training/types";
@@ -9,7 +8,7 @@ import { developmentNeeds, employeeById, formatDate, trainings, visibleEmployees
 import { msg } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { sessionPeople } from "./rows";
-import { Button, Notice, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, Notice, StatusBadge } from "../../ui/primitives";
 import { FormModal } from "../../ui/forms";
 
 const STATUS_ORDER = ["Planned", "In Progress", "Completed", "Cancelled"];
@@ -53,7 +52,7 @@ export function SessionMembersList({ members, current }: { members: readonly Tra
         <span className="flex items-center gap-3">
           <StatusBadge status={item.status} />
           {item.trainingId === current ? <span className="text-xs text-ink-3">{t("This training")}</span>
-            : <Link href={`/training/${item.trainingId}`} data-testid="link-session-member" className="text-sm font-semibold text-primary-600 hover:underline">{t("View Detail")}</Link>}
+            : <ButtonLink href={`/training/${item.trainingId}`} size="sm" testId="session-member">{t("View Detail")}</ButtonLink>}
         </span>
       </li>;
     })}
@@ -123,10 +122,10 @@ export function SessionHint({ listId, activity, date, min, max, blocked, onPickD
   return <>
     <datalist id={listId}>{names.map((name) => <option key={name} value={name} />)}</datalist>
     {joins ? <div className="sm:col-span-2"><Notice><span data-testid="session-join-hint">{t("Masuk ke sesi yang sudah ada: {activity}, {date}, {count} peserta.", { activity: joins.activity, date: formatDate(joins.date, language), count: joins.count })}</span></Notice></div>
-      : !blocked && sameName.some((item) => item.date !== date) && <div className="sm:col-span-2"><Notice>
-        <span data-testid="session-date-hint">{t("Sesi dengan nama ini ada pada tanggal lain. Pilih tanggalnya agar peserta tergabung:")}</span>{" "}
-        {sameName.filter((item) => item.date !== date).slice(0, 3).map((item) => <button key={item.key} type="button" data-testid="btn-session-date" onClick={() => onPickDate(item.date)}
-          className="mr-2 font-semibold underline underline-offset-2 hover:no-underline">{formatDate(item.date, language)} ({t("{count} participants", { count: item.count })})</button>)}
+      : !blocked && sameName.some((item) => item.date !== date) && <div className="sm:col-span-2"><Notice
+        action={sameName.filter((item) => item.date !== date).slice(0, 3).map((item) => <Button key={item.key} variant="secondary" size="sm" data-testid="btn-session-date" onClick={() => onPickDate(item.date)}>
+          {formatDate(item.date, language)} ({t("{count} participants", { count: item.count })})</Button>)}>
+        <span data-testid="session-date-hint">{t("Sesi dengan nama ini ada pada tanggal lain. Pilih tanggalnya agar peserta tergabung:")}</span>
       </Notice></div>}
   </>;
 }

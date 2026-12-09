@@ -12,7 +12,7 @@ import { DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, FormModal, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
-import { Button, Card, ClampedText, Notice, SavedNotice, slug, statusLabel, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, Card, ClampedText, Notice, SavedNotice, slug, statusLabel, StatusBadge } from "../../ui/primitives";
 import { LineComment, targetLabel, weighted } from "../kpi/KpiFormModal";
 import { dailyEntriesOf, type DailyCompilation } from "../../../kpi/daily";
 import { HIGH_ABOVE, performanceBand, scaleMaxOf, scoreText, UNDER_BELOW } from "../../../kpi/scale";
@@ -231,7 +231,8 @@ function PerformanceCard({ rows, catalog, noKpi, daily }: { rows: readonly Row[]
         <span className="text-sm text-ink-2">{t("/ {scale} rata-rata Total KPI · {count} scorecard", { scale: item.scaleMax, count: item.count })}</span>
       </p>)}
       <p className="mt-2 text-sm text-ink-2">{t("{missing} dari {total} pegawai belum punya Performance Review pada periode ini.", { missing, total })}{unscored ? ` ${t("{count} scorecard tidak dihitung dalam rata-rata karena datanya tidak valid.", { count: unscored })}` : ""}</p>
-    </div> : <p className="text-sm text-ink-3">{t("Belum ada Performance Review pada periode ini.")} <Link href="/performance" className="font-semibold text-primary-600 hover:underline">{t("Buka Performance Review")}</Link></p>}
+    </div> : <p className="text-sm text-ink-3">{t("Belum ada Performance Review pada periode ini.")}</p>}
+    {missing >= total && <ButtonLink href="/performance" size="sm" testId="kpi-open-performance" className="mt-3">{t("Buka Performance Review")}</ButtonLink>}
     {compiledNote}
     {noKpiNote}
     <p className="mt-4 text-xs leading-5 text-ink-3">{t("Kategori Under / Average / High berlaku mulai scorecard skala 1–100 (V6, Nov 2026).")}</p>
@@ -270,13 +271,10 @@ function GapRankingCard({ snapshot, rows }: { snapshot: D4LiveSnapshot; rows: re
 type AlertForm = { kind: "assign" | "finalize"; target: AlertTarget };
 
 const ALERT_PAGES: Record<string, string> = { performance: "Performance Review", "daily-kpi": "Daily KPI", competency: "Competency Gap", training: "Training Tracking" };
-// Text links as on the group site: a 40 px button made the names row twice as tall and pushed the names away from the
-// count above them (user request, 30 Nov 2026).
-const ALERT_LINK = "rounded text-sm font-semibold text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500";
 
 /**
  * Alerts that ask HR or a manager to act (29 Nov 2026), laid out as on the group site andima-hrms-pi (user request,
- * 30 Nov 2026): the title, one sentence with the count, the first names right under it, and text links. HR and managers
+ * 30 Nov 2026): the title, one sentence with the count, the first names right under it, and small buttons (text links until 7 Dec 2026). HR and managers
  * get Assign training or Finalize, which opens its form here for one person, or for several a list of the people with
  * the button for each. Everyone gets Open at the top right: the page of the one person, or the list showing only the
  * alert's rows. A row about the user themself only links, and says why.
@@ -312,7 +310,7 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
                 the follow-up below in the tab order. */}
             <div className="flex items-start justify-between gap-3">
               <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-ink">{alert.title}{alert.label && <span data-testid={`alert-label-${alert.key}`} className="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">{alert.label}</span>}</p>
-              <AlertLink href={alert.href} testId={one ? `link-alert-${alert.key}-${one.employeeId}` : `link-alert-${alert.key}`} />
+              <AlertLink href={alert.href} testId={one ? `alert-${alert.key}-${one.employeeId}` : `alert-${alert.key}`} />
             </div>
             <p className="mt-0.5 text-sm text-ink-2"><span className="font-semibold tabular-nums">{alert.count}</span> {alert.detail}</p>
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
@@ -321,8 +319,8 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
                 {one && ownNote(alert, one)}
                 {/* Christa, 4 Dec 2026: a manager found only Open here and asked where Finalize went; it is HR's alone. */}
                 {alert.kind === "finalize" && snapshot.role !== "HR" && <p data-testid={`alert-note-${alert.key}`} className="mt-0.5 text-xs text-ink-3">{alert.action}</p>}</div>
-              {alert.button && (one ? canAct(alert)(one) : alert.targets.some(canAct(alert))) && <button type="button" data-testid={one ? `btn-alert-${alert.key}-${one.employeeId}` : `btn-alert-people-${alert.key}`}
-                onClick={() => one ? start(alert, one) : setPeopleFor(alert)} className={`${ALERT_LINK} ml-auto`}>{alert.button}</button>}
+              {alert.button && (one ? canAct(alert)(one) : alert.targets.some(canAct(alert))) && <Button variant="secondary" size="sm" data-testid={one ? `btn-alert-${alert.key}-${one.employeeId}` : `btn-alert-people-${alert.key}`}
+                onClick={() => one ? start(alert, one) : setPeopleFor(alert)} className="ml-auto">{alert.button}</Button>}
             </div>
           </div>
         </li>;
@@ -345,18 +343,19 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
 /** One person's follow-up, for HR and managers when it is done on the dashboard, and the Open link to their page. */
 function AlertActions({ alert, target, canAct, onStart }: { alert: DashboardAlert; target: AlertTarget; canAct: boolean; onStart: (alert: DashboardAlert, target: AlertTarget) => void }) {
   const id = `${alert.key}-${target.employeeId}`;
-  return <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-    {canAct && alert.button && <button type="button" data-testid={`btn-alert-${id}`} onClick={() => onStart(alert, target)} className={ALERT_LINK}>{alert.button}</button>}
-    <AlertLink href={target.href} testId={`link-alert-${id}`} />
+  return <span className="flex flex-wrap items-center justify-end gap-2">
+    {canAct && alert.button && <Button variant="secondary" size="sm" data-testid={`btn-alert-${id}`} onClick={() => onStart(alert, target)}>{alert.button}</Button>}
+    <AlertLink href={target.href} testId={`alert-${id}`} />
   </span>;
 }
 
 /** A bare "Open", as in the user's photo (30 Nov 2026): at 320 px "Open Performance Review" took 200 of the title row's
- *  210 px. The page name stays in the accessible name, so a screen reader's list of links does not repeat "Open". */
+ *  210 px. The page name stays in the accessible name, so a screen reader's list of links does not repeat "Open". A small
+ *  button since 7 Dec 2026, like every action (no text links); its testid gets the "link-" prefix from ButtonLink. */
 function AlertLink({ href, testId }: { href: string; testId: string }) {
   const { t } = useLanguage();
-  return <Link href={href} data-testid={testId} aria-label={t("Buka {page}", { page: ALERT_PAGES[href.split(/[/?]/)[1]] ?? "" })}
-    className={`${ALERT_LINK} inline-flex shrink-0 items-center gap-1 whitespace-nowrap`}>{t("Buka")}<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" /></Link>;
+  return <ButtonLink href={href} size="sm" testId={testId} label={t("Buka {page}", { page: ALERT_PAGES[href.split(/[/?]/)[1]] ?? "" })}
+    icon={<ArrowUpRight aria-hidden="true" className="order-last size-4 shrink-0" />}>{t("Buka")}</ButtonLink>;
 }
 
 function ScoreCell({ scorecard, compiled, listScale }: { scorecard?: KpiAssessment; compiled?: DailyCompilation | null; listScale: number }) {
@@ -370,7 +369,7 @@ function ScoreCell({ scorecard, compiled, listScale }: { scorecard?: KpiAssessme
 
 function SourceLink({ href, children }: { href: string; children?: ReactNode }) {
   const { t } = useLanguage();
-  return <Link href={href} data-testid="link-view-source" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:underline">{children ?? t("View source")}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>;
+  return <ButtonLink href={href} size="sm" testId="view-source" icon={<ArrowUpRight aria-hidden="true" className="order-last size-4" />}>{children ?? t("View source")}</ButtonLink>;
 }
 
 export function EmployeeProfilePage({ employeeId, initialPeriod = "", own = false }: { employeeId: string; initialPeriod?: string; own?: boolean }) {
