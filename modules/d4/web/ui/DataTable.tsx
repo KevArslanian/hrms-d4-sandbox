@@ -59,13 +59,21 @@ const stickyFirst = "sticky left-0 z-[1] transition-shadow group-data-[scrolled=
 // Below 1400 px the sidebar leaves 700-1080 px for the table; 16 px cell padding keeps Development (1024 px) and
 // Competency Gap (1280 px) from scrolling sideways. 20 px from 1400 px, as in the Figma frames (1440 px).
 const cellX = "px-4 min-[1400px]:px-5";
+// 36 px click area (UI-D4-001 §2) around a 28 px circle, as in the design system; the focus ring sits on the outer 36 px so it
+// stays visible around the filled current page.
+const pageItem = "group inline-flex h-9 min-w-9 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500";
+const pageDot = "inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1";
 
 /**
- * Page buttons to show: first, last, and the current page ±1, with gaps (load test: 1000 rows = 100 pages).
+ * Page numbers to show: the pages within `radius` of the current one (five pages by default, as in Christa's reference of
+ * 4 Dec 2026: 1 2 3 4 5 … 24), plus first and last, with gaps. Load test: 1000 rows = 100 pages.
  * A gap stands for two or more pages; a single missing page is shown as its number instead.
  */
-export function pageWindow(current: number, count: number): (number | "gap")[] {
-  const pages = [...new Set([1, current - 1, current, current + 1, count])].filter((page) => page >= 1 && page <= count).sort((a, b) => a - b);
+export function pageWindow(current: number, count: number, radius = 2): (number | "gap")[] {
+  const size = radius * 2 + 1;
+  const start = Math.max(1, Math.min(current - radius, count - size + 1));
+  const block = Array.from({ length: Math.min(size, count) }, (_, index) => start + index);
+  const pages = [...new Set([1, ...block, count])].sort((a, b) => a - b);
   return pages.flatMap((page, index) => {
     const step = index ? page - pages[index - 1] : 1;
     return step === 2 ? [page - 1, page] : step > 2 ? ["gap" as const, page] : [page];
@@ -199,15 +207,17 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
     {rows.length > 0 && <footer className={cx("flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 text-xs text-ink-2", cellX)}>
       <div className="flex flex-wrap items-center gap-3">
         <span data-testid="table-count">{t("Showing {first}–{last} of {total} {noun}", { first, last: Math.min(current * pageSize, rows.length), total: rows.length, noun: t(noun, { count: rows.length }) })}</span>
-        {/* Picker first, then its unit ("10 per page"), as in the reference of 24 Nov 2026. */}
-        <span className="flex items-center gap-2.5 text-sm"><PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); if (selection?.selected.size) selection.onChange(new Set()); }} />{t("per page")}</span>
+        {/* Label before the picker ("Per halaman [10 ▾]"), as in the class design system and Christa's reference of 4 Dec 2026. */}
+        <span className="flex items-center gap-2.5">{t("Per page")}<PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); if (selection?.selected.size) selection.onChange(new Set()); }} /></span>
       </div>
-      <nav aria-label={t("Pagination")} className="flex items-center gap-1">
-        <button type="button" data-testid="btn-page-prev" aria-label={t("Previous page")} disabled={current === 1} onClick={() => goTo(current - 1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface disabled:opacity-40"><ChevronLeft className="size-4" /></button>
-        {pageWindow(current, pageCount).map((number, index) => number === "gap" ? <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-ink-3">…</span> :
-          <button key={number} type="button" data-testid={`btn-page-${number}`} aria-current={number === current ? "page" : undefined} onClick={() => goTo(number)}
-            className={cx("inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 font-semibold", number === current ? "bg-primary-500 text-white" : "border border-line bg-surface text-ink")}>{number}</button>)}
-        <button type="button" data-testid="btn-page-next" aria-label={t("Next page")} disabled={current === pageCount} onClick={() => goTo(current + 1)} className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-surface disabled:opacity-40"><ChevronRight className="size-4" /></button>
+      {/* Plain numbers with the current page in a filled circle and bare arrows, as in the class design system. A phone shows the
+          current page ±1 so 36 px items and both arrows fit 375 px; the rare wider case (7 pages) wraps instead of being clipped. */}
+      <nav aria-label={t("Pagination")} className="flex flex-wrap items-center justify-end">
+        <button type="button" data-testid="btn-page-prev" aria-label={t("Previous page")} disabled={current === 1} onClick={() => goTo(current - 1)} className={cx(pageItem, "text-ink disabled:opacity-40")}><span className={cx(pageDot, "group-enabled:group-hover:bg-primary-50")}><ChevronLeft aria-hidden="true" className="size-4" /></span></button>
+        {pageWindow(current, pageCount, phone ? 1 : 2).map((number, index) => number === "gap" ? <span key={`gap-${index}`} aria-hidden="true" className="px-0.5 text-ink-3">…</span> :
+          <button key={number} type="button" data-testid={`btn-page-${number}`} aria-current={number === current ? "page" : undefined} onClick={() => goTo(number)} className={cx(pageItem, "font-semibold")}>
+            <span className={cx(pageDot, number === current ? "bg-primary-500 text-white" : "text-ink-2 group-hover:bg-primary-50 group-hover:text-ink")}>{number}</span></button>)}
+        <button type="button" data-testid="btn-page-next" aria-label={t("Next page")} disabled={current === pageCount} onClick={() => goTo(current + 1)} className={cx(pageItem, "text-ink disabled:opacity-40")}><span className={cx(pageDot, "group-enabled:group-hover:bg-primary-50")}><ChevronRight aria-hidden="true" className="size-4" /></span></button>
       </nav>
     </footer>}
   </section>;
