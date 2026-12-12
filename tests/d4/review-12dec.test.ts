@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formatDateTime } from "@/modules/d4/web/data/selectors";
+import { employeeCrumbs } from "@/modules/d4/web/ui/layout";
 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
@@ -31,5 +32,12 @@ describe("lecturer review 12 Dec 2026", () => {
 
   it("shows a save time to the second", () => {
     expect(formatDateTime("2026-12-12T09:05:07.000Z")).toMatch(/, \d{2}:\d{2}:07$/);
+  });
+
+  it("keeps an employee's own Detail level a link while team lists become My Performance once", () => {
+    const crumbs = employeeCrumbs([{ label: "HRMS" }, { label: "Development", href: "/development" }, { label: "Detail", href: "/development/N1" }, { label: "History" }], "My Performance");
+    expect(crumbs).toEqual([{ label: "HRMS" }, { label: "My Performance", href: "/dashboard" }, { label: "Detail", href: "/development/N1" }, { label: "History" }]);
+    expect(employeeCrumbs([{ label: "HRMS" }, { label: "People Dashboard", href: "/dashboard" }, { label: "Performance Review", href: "/performance" }, { label: "History" }], "My Performance").map((c) => c.label)).toEqual(["HRMS", "My Performance", "History"]);
+    expect(employeeCrumbs([{ label: "HRMS" }, { label: "Daily KPI", href: "/daily-kpi" }, { label: "Entries" }], "My Performance").map((c) => c.href)).toEqual([undefined, "/daily-kpi", undefined]);
   });
 });

@@ -34,6 +34,11 @@ const employeeHref = (href: string) => href === "/daily-kpi" || href.startsWith(
 // Team lists only: a detail page of the employee's own record stays a link, since they can open it.
 const isListRoot = (href: string) => !href.slice(1).includes("/");
 
+/** An employee's breadcrumb: team lists become their own profile, once; their own detail and history pages stay links. */
+export const employeeCrumbs = (crumbs: Crumb[], myPerformance: string): Crumb[] =>
+  crumbs.map((crumb) => crumb.href && isListRoot(crumb.href) && employeeHref(crumb.href) === "/dashboard" ? { label: myPerformance, href: "/dashboard" } : crumb)
+    .filter((crumb, index, all) => !index || crumb.href !== "/dashboard" || all[index - 1].href !== "/dashboard");
+
 // NotFound also renders on the app-wide 404 page, outside D4DataProvider, where useD4 throws.
 function useIsEmployee() {
   try { return useD4().snapshot?.role === "EMPLOYEE"; } catch { return false; }
@@ -98,10 +103,7 @@ export function DetailHeader({ crumbs, name, meta, status, actions }: {
   actions?: ReactNode;
 }) {
   const { t } = useLanguage();
-  if (useIsEmployee()) {
-    crumbs = crumbs.map((crumb) => crumb.href && isListRoot(crumb.href) && employeeHref(crumb.href) === "/dashboard" ? { label: t("My Performance"), href: "/dashboard" } : crumb)
-      .filter((crumb, index, all) => !index || crumb.href !== "/dashboard" || all[index - 1].href !== "/dashboard");
-  }
+  if (useIsEmployee()) crumbs = employeeCrumbs(crumbs, t("My Performance"));
   return <div className="space-y-4">
     <Breadcrumb items={crumbs} />
     <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
