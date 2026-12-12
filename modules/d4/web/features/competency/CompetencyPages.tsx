@@ -11,7 +11,7 @@ import { EFFECTIVE_DATE_PAST, openNeedFor } from "../../../shared/rules";
 import type { Translate } from "../../../shared/text";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { useLanguage } from "../../i18n/LanguageProvider";
-import { orgFilters, canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, formatDateTime, inTrainingOrPositionChange, latestCurrentPositionAssessment, POSITION_CHANGE_SCOPE_MONTHS, positionTitle, today, trainingsOf, visibleEmployees, type Snapshot } from "../../data/selectors";
+import { orgFilters, canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, formatDate, formatDateTime, inTrainingOrPositionChange, latestCurrentPositionAssessment, POSITION_CHANGE_SCOPE_MONTHS, positionTitle, today, trainingsOf, visibleEmployees, type Snapshot } from "../../data/selectors";
 import { CellText, DataTable, PersonCell } from "../../ui/DataTable";
 import { DateField, FilterBar, FormError, FormModal, ModalActions, SearchInput, SearchSelectField, SelectFilter, TextField, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
@@ -263,7 +263,7 @@ export function CompetencyHistoryPage({ employeeId }: { employeeId: string }) {
     <Card title={t("Competency Gap history")} testId="assessment-history">
       <Timeline empty={t("Belum ada penilaian kompetensi yang tersimpan untuk pegawai ini.")} entries={saved.map((item) => ({
         id: item.id, date: formatDateTime(item.createdAt, language), status: item.overallStatus, actor: item.actor,
-        title: `${positionTitle(snapshot, item.positionId, item.positionTitle, t)} · ${item.context === "role-change" ? t("position change") : t("current position")}`,
+        title: `${positionTitle(snapshot, item.positionId, item.positionTitle, t)} · ${item.context === "role-change" ? `${t("position change")} · ${t("Efektif {date}", { date: formatDate(item.effectiveDate, language) })}` : t("current position")}`,
         body: [`${item.findings.length} requirement · ${item.findings.filter((finding) => finding.status === "Gap").length} gap · ${item.findings.filter((finding) => finding.status === "Bukti Belum Cukup").length} insufficient data`, assessedWithText(item.assessedWith, t)].filter(Boolean).join(" · "),
       }))} />
     </Card>

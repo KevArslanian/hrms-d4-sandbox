@@ -40,4 +40,9 @@ describe("lecturer review 12 Dec 2026", () => {
     expect(employeeCrumbs([{ label: "HRMS" }, { label: "People Dashboard", href: "/dashboard" }, { label: "Performance Review", href: "/performance" }, { label: "History" }], "My Performance").map((c) => c.label)).toEqual(["HRMS", "My Performance", "History"]);
     expect(employeeCrumbs([{ label: "HRMS" }, { label: "Daily KPI", href: "/daily-kpi" }, { label: "Entries" }], "My Performance").map((c) => c.href)).toEqual([undefined, "/daily-kpi", undefined]);
   });
+
+  it("gives every breadcrumb link the 36 px click area D4 sets for controls, since it is now the only way back", () => {
+    const layout = sources.find(({ path }) => path.endsWith("ui/layout.tsx"))!.source;
+    expect(layout.slice(layout.indexOf("export function Breadcrumb"), layout.indexOf("</nav>"))).toMatch(/<Link[^]*?className="[^"]*\bmin-h-9\b/);
+  });
 });

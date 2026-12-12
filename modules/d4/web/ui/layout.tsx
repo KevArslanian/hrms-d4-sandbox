@@ -46,19 +46,20 @@ function useIsEmployee() {
 
 export function Breadcrumb({ items }: { items: Crumb[] }) {
   const { t } = useLanguage();
+  const router = useRouter();
   return <nav aria-label={t("Breadcrumb")} data-testid="breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-3">
     {items.map((item, index) => <span key={`${item.label}-${index}`} className="inline-flex items-center gap-1">
       {index > 0 && <ChevronRight aria-hidden="true" className="size-3.5" />}
-      {item.href ? <Link href={withListQuery(item.href)} className="inline-block py-1 hover:text-primary-600 hover:underline">{item.label}</Link> : <span aria-current="page" className="font-semibold text-ink-2">{item.label}</span>}
+      {item.href ? <Link href={item.href} onClick={(event) => {
+        // The page just before this one is this level (a list with its filters, or the dashboard with its dialog open):
+        // going back restores it as the user left it, which the Back arrow did until the lecturer review of 12 Dec 2026.
+        if (visited.at(-2) !== item.href || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        router.back();
+      }} className="inline-flex min-h-9 items-center hover:text-primary-600 hover:underline">{item.label}</Link> : <span aria-current="page" className="font-semibold text-ink-2">{item.label}</span>}
     </span>)}
   </nav>;
 }
-
-// The query each list page last had (filters, sort, the open dashboard dialog), so a breadcrumb link reopens the list as
-// the user left it. The Back arrow did this until the lecturer review of 12 Dec 2026 removed it (team feedback, 30 Nov).
-const listQueries = new Map<string, string>();
-export const rememberListQuery = (pathname: string, search: string) => { listQueries.set(pathname, search); };
-const withListQuery = (href: string) => listQueries.get(href) ? `${href}?${listQueries.get(href)}` : href;
 
 // Pages opened in this tab since the app loaded, oldest first. A full reload starts it again.
 const visited: string[] = [];

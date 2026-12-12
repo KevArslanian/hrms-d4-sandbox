@@ -318,7 +318,7 @@ export function employeeHistory(snapshot: Snapshot, employeeId: string, t: Trans
     const position = positionTitle(snapshot, item.positionId, item.positionTitle, t);
     const roleChange = item.context === "role-change";
     entries.push({ id: `competency-${item.id}`, kind: "competency", day: item.effectiveDate, createdAt: item.createdAt, actor: item.actor,
-      date: roleChange ? t("Efektif {date}", { date: formatDate(item.effectiveDate, t.language) }) : formatDate(item.effectiveDate, t.language), status: item.overallStatus, href: `/competency/${employeeId}/history`,
+      date: roleChange ? `${formatDateTime(item.createdAt, t.language)} · ${t("Efektif {date}", { date: formatDate(item.effectiveDate, t.language) })}` : formatDateTime(item.createdAt, t.language), status: item.overallStatus, href: `/competency/${employeeId}/history`,
       title: roleChange ? t("Position change assessment · {position}", { position }) : t("Competency assessment · {position}", { position }),
       body: [t("{requirements} requirement · {gaps} gap", { requirements: item.findings.length, gaps: item.findings.filter((finding) => finding.status === "Gap").length }), item.assessedWith?.trim() && t("Dinilai bersama {name}", { name: item.assessedWith.trim() })].filter(Boolean).join(" · ") });
   }
