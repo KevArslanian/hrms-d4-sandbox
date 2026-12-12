@@ -11,7 +11,7 @@ import { EFFECTIVE_DATE_PAST, openNeedFor } from "../../../shared/rules";
 import type { Translate } from "../../../shared/text";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { useLanguage } from "../../i18n/LanguageProvider";
-import { orgFilters, canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, formatDate, inTrainingOrPositionChange, latestCurrentPositionAssessment, POSITION_CHANGE_SCOPE_MONTHS, positionTitle, today, trainingsOf, visibleEmployees, type Snapshot } from "../../data/selectors";
+import { orgFilters, canAssess, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, formatDateTime, inTrainingOrPositionChange, latestCurrentPositionAssessment, POSITION_CHANGE_SCOPE_MONTHS, positionTitle, today, trainingsOf, visibleEmployees, type Snapshot } from "../../data/selectors";
 import { CellText, DataTable, PersonCell } from "../../ui/DataTable";
 import { DateField, FilterBar, FormError, FormModal, ModalActions, SearchInput, SearchSelectField, SelectFilter, TextField, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
@@ -110,7 +110,7 @@ export function CompetencyListPage() {
         // Before the assessment is saved there is no gap to count yet (K19).
         { key: "gaps", header: "Gap", className: "tabular-nums", cell: (row) => row.status === "Not Evaluated" ? "—" : row.findings.filter((item) => item.status === "Gap").length || "—" },
         { key: "status", header: t("Status"), cell: (row) => <StatusBadge status={row.status} /> },
-        { key: "assessed", header: t("Last saved"), optional: true, cell: (row) => formatDate(row.lastAssessed, language) },
+        { key: "assessed", header: t("Last saved"), optional: true, cell: (row) => formatDateTime(row.lastAssessed, language) },
       ]}
       actions={(row) => <RowActionMenu label={t("Actions for {name}", { name: row.employee.fullName })} actions={[
         { label: t("View Detail"), testId: "view-detail", icon: <Eye />, href: `/competency/${row.employee.id}` },
@@ -186,7 +186,7 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
   const saveSnapshot = () => employee.positionId && void run((source) => source.saveCompetency({ employeeId: employee.id, positionId: employee.positionId!, effectiveDate: today(), assessedWith }), t("Penilaian kompetensi tersimpan ke riwayat."));
 
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Competency Gap"), href: "/competency" }, { label: t("Detail") }]} backHref="/competency"
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Competency Gap"), href: "/competency" }, { label: t("Detail") }]}
       name={employee.fullName} meta={employeeMeta(snapshot, employee, t)}
       status={currentCompetencyStatus(snapshot, employee)}
       actions={<>
@@ -236,7 +236,7 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
     {/* Below the comparison, so the user reads what will be saved before saving it (lecturer 10 Nov, R3: one top-to-bottom flow). */}
     {(saved || canSave) && <Card title={t("Assessment")} testId="assessment-saved">
       <InfoGrid columns={3} items={[
-        { label: t("Last saved"), testId: "last-saved", value: saved ? formatDate(saved.effectiveDate, language) : t("Not saved yet") },
+        { label: t("Last saved"), testId: "last-saved", value: saved ? formatDateTime(saved.createdAt, language) : t("Not saved yet") },
         { label: t("Recorded by"), testId: "recorded-by", value: saved?.actor ?? "—" },
         { label: t("Last assessed with"), testId: "assessed-with-saved", value: saved?.assessedWith || "—" },
       ]} />
@@ -258,11 +258,11 @@ export function CompetencyHistoryPage({ employeeId }: { employeeId: string }) {
   if (!employee || !visibleEmployees(snapshot).some((item) => item.id === employeeId)) return <NotFound what={t("Employee")} backHref="/competency" backLabel={t("Back to Competency Gap")} />;
   const saved = snapshot.competency.filter((item) => item.employeeId === employee.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Competency Gap"), href: "/competency" }, { label: t("History") }]} backHref={`/competency/${employee.id}`}
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Competency Gap"), href: "/competency" }, { label: t("Detail"), href: `/competency/${employee.id}` }, { label: t("History") }]}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), saved.length === 1 ? t("{count} saved assessment", { count: saved.length }) : t("{count} saved assessments", { count: saved.length })]} />
     <Card title={t("Competency Gap history")} testId="assessment-history">
       <Timeline empty={t("Belum ada penilaian kompetensi yang tersimpan untuk pegawai ini.")} entries={saved.map((item) => ({
-        id: item.id, date: formatDate(item.effectiveDate, language), status: item.overallStatus, actor: item.actor,
+        id: item.id, date: formatDateTime(item.createdAt, language), status: item.overallStatus, actor: item.actor,
         title: `${positionTitle(snapshot, item.positionId, item.positionTitle, t)} · ${item.context === "role-change" ? t("position change") : t("current position")}`,
         body: [`${item.findings.length} requirement · ${item.findings.filter((finding) => finding.status === "Gap").length} gap · ${item.findings.filter((finding) => finding.status === "Bukti Belum Cukup").length} insufficient data`, assessedWithText(item.assessedWith, t)].filter(Boolean).join(" · "),
       }))} />

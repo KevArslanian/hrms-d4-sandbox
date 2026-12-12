@@ -395,7 +395,7 @@ export function EmployeeProfilePage({ employeeId, initialPeriod = "", own = fals
   const target = (definitionVersion?: string | null) => scaleMaxOf(definitionVersion) === 100 ? `${t("Target")} ${KPI_TARGET} · ` : "";
 
   return <>
-    <DetailHeader crumbs={self ? [{ label: "HRMS" }, { label: t("My Performance") }] : [{ label: "HRMS" }, { label: t("People Dashboard"), href: "/dashboard" }, { label: t("Employee") }]} backHref={self ? undefined : "/dashboard"}
+    <DetailHeader crumbs={self ? [{ label: "HRMS" }, { label: t("My Performance") }] : [{ label: "HRMS" }, { label: t("People Dashboard"), href: "/dashboard" }, { label: t("Employee") }]}
       name={employee.fullName} meta={employeeMeta(snapshot, employee, t)} />
     <FilterBar>
       <PeriodFilter testId="latest-period" emptyOption={false} value={shown ?? ""} onChange={setPeriod} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} />

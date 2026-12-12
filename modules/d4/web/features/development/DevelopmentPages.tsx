@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import type { DevelopmentNeedVersion, DevelopmentSourceType } from "../../../development/types";
 import { useSnapshot } from "../../data/D4DataProvider";
 import { useLanguage } from "../../i18n/LanguageProvider";
-import { orgFilters, periodOptions, canAssess, canWrite, describeSource, developmentById, developmentHistory, developmentNeeds, employeeById, employeeMeta, formatDate, formatDateTime, formatPeriod, nextStep, recentLabel, REASSESSMENT_PENDING, reassessmentFor, revisionChanges, sourceFinding, sourceTypeLabel, trainings, visibleEmployees, type NeedStep, type Snapshot } from "../../data/selectors";
+import { orgFilters, periodOptions, canAssess, canWrite, describeSource, developmentById, developmentHistory, developmentNeeds, employeeById, employeeMeta, formatDateTime, formatPeriod, nextStep, recentLabel, REASSESSMENT_PENDING, reassessmentFor, revisionChanges, sourceFinding, sourceTypeLabel, trainings, visibleEmployees, type NeedStep, type Snapshot } from "../../data/selectors";
 import { CellText, DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
@@ -258,7 +258,7 @@ export function DevelopmentDetailPage({ needId }: { needId: string }) {
   const open = openTrainingOf(snapshot, need.needId);
   const history = developmentHistory(snapshot, need.needId);
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Development Requirement"), href: "/development" }, { label: t("Detail") }]} backHref="/development"
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Development Requirement"), href: "/development" }, { label: t("Detail") }]}
       name={employee.fullName} meta={employeeMeta(snapshot, employee, t)} status={need.status}
       actions={<>
         <ButtonLink href={`/development/${need.needId}/history`} icon={<History className="size-4" />} testId="view-history">{t("View History")}</ButtonLink>
@@ -279,7 +279,7 @@ export function DevelopmentDetailPage({ needId }: { needId: string }) {
           { label: t("Status"), value: <><StatusBadge status={need.status} /><AwaitingDecision snapshot={snapshot} need={need} /></> },
           { label: t("Reassessment"), testId: "reassessment", value: reassessmentFor(snapshot, need.needId) ? <ReassessmentBadge snapshot={snapshot} needId={need.needId} /> : "—" },
           { label: t("Last updated"), testId: "last-updated", value: `${formatDateTime(need.createdAt, language)} · ${need.actor}` },
-          { label: t("Created"), testId: "created", value: formatDate(history[history.length - 1]?.createdAt, language) },
+          { label: t("Created"), testId: "created", value: formatDateTime(history[history.length - 1]?.createdAt, language) },
         ]} /></div>
         <DetailNotes text={need.notes} />
       </Card>
@@ -311,7 +311,7 @@ export function DevelopmentHistoryPage({ needId }: { needId: string }) {
   const employee = need && employeeById(snapshot, need.employeeId);
   if (!need || !employee || !visibleEmployees(snapshot).some((item) => item.id === employee.id)) return <NotFound what="Development requirement" backHref="/development" backLabel={t("Back to Development Requirement")} />;
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Development Requirement"), href: "/development" }, { label: t("History") }]} backHref={`/development/${need.needId}`}
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Development Requirement"), href: "/development" }, { label: t("Detail"), href: `/development/${need.needId}` }, { label: t("History") }]}
       name={employee.fullName} meta={employeeMeta(snapshot, employee, t)} status={need.status} />
     <Card title={t("Development Requirement history")} testId="revision-history">
       <Timeline empty={t("Belum ada revisi.")} entries={developmentHistory(snapshot, need.needId).map((item, index, all) => ({

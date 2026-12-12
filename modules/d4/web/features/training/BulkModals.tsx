@@ -12,7 +12,7 @@ import { useLanguage } from "../../i18n/LanguageProvider";
 import { DateField, FormError, FormModal, ModalActions, RadioField, SelectField, TextAreaField, TextField } from "../../ui/forms";
 import { CellText } from "../../ui/DataTable";
 import { cx, Notice, statusLabel } from "../../ui/primitives";
-import { DUPLICATE_TRAINING, SessionHint, useSessionNeeds } from "./SessionParts";
+import { DUPLICATE_TRAINING, SessionActivityField, SessionHint, useSessionNeeds } from "./SessionParts";
 import { BACKGROUND, PASSED_HELPER } from "./TrainingModals";
 
 // TextAreaField's default limit, the server limit of notes.
@@ -153,10 +153,10 @@ export function BulkTrainingModal({ needs, choices, initial, title = "Add Traini
       {choices ? <NeedPicker choices={choices} picked={picked} onChange={setPicked} issues={issues} error={touched && !targets.length ? t(allJoined ? ALL_ON_SESSION : "Pilih minimal satu requirement.") : undefined} />
         : <TargetList items={needs ?? []} noun={msg("{count} dari {total} requirement dipilih")} picked={picked} onChange={setPicked} issues={issues} />}
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={t("Training / activity")} testId="bulk-training-activity" list="session-names-bulk" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)}
-          error={touched && !activity.trim() ? t("Nama aktivitas wajib diisi.") : undefined} className="sm:col-span-2" />
+        <SessionActivityField label={t("Training / activity")} testId="bulk-training-activity" value={activity} onChange={setActivity}
+          error={touched && !activity.trim() ? t("Nama aktivitas wajib diisi.") : undefined} />
         <DateField label={t("Date")} testId="bulk-training-date" required min={status === "Planned" ? today() : undefined} value={date} onChange={(event) => setDate(event.target.value)} error={touched && !date ? t("Tanggal wajib diisi.") : undefined} />
-        <SessionHint listId="session-names-bulk" activity={activity} date={date} min={status === "Planned" ? today() : undefined} blocked={allJoined} onPickDate={setDate} />
+        <SessionHint activity={activity} date={date} min={status === "Planned" ? today() : undefined} blocked={allJoined} onPickDate={setDate} />
         <SelectField label={t("Status")} testId="bulk-training-status" required value={status} onChange={(event) => setStatus(event.target.value as TrainingStatus)}
           helper={t("Completed dicatat per training lewat Update Progress, karena hasil dan keputusannya per orang.")}>
           {(["Planned", "In Progress"] as const).map((item) => <option key={item} value={item}>{t(statusLabel(item))}</option>)}
@@ -251,10 +251,10 @@ export function BulkProgressModal({ trainings, onClose, onDone }: { trainings: r
           onChange={(value) => { setDecision(value); setError(""); }} options={(result === "Passed" ? PASSED_OPTIONS : NOT_PASSED_OPTIONS).map((item) => ({ ...item, label: t(item.label), description: t(item.description) }))}
           error={touched && !decision ? (result === "Passed" ? t("Hasil reassessment wajib dipilih.") : t("Pilih tindak lanjut.")) : undefined} />}
         {retraining && <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label={t("Retraining / activity")} testId="bulk-retraining-activity" list="session-names-bulk-retraining" required maxLength={200} value={activity} onChange={(event) => setActivity(event.target.value)} className="sm:col-span-2"
+          <SessionActivityField label={t("Retraining / activity")} testId="bulk-retraining-activity" value={activity} onChange={setActivity}
             error={touched && !activity.trim() ? t("Nama training wajib diisi.") : undefined} />
           <DateField label={t("Date")} testId="bulk-retraining-date" required min={today()} value={date} onChange={(event) => setDate(event.target.value)} error={touched && !date ? t("Tanggal wajib diisi.") : undefined} />
-          <SessionHint listId="session-names-bulk-retraining" activity={activity} date={date} min={today()} onPickDate={setDate} />
+          <SessionHint activity={activity} date={date} min={today()} onPickDate={setDate} />
         </div>}
       </>}
       <TextAreaField label={t("Update notes")} testId="bulk-progress-notes" required={other} maxLength={NOTES_MAX} value={notes} onChange={(event) => setNotes(event.target.value)}

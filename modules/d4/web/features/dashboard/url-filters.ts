@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { rememberListQuery } from "../../ui/layout";
 
 /**
  * List filters kept in the URL query, so Back from a detail page restores them (N4) and an alert link such as
@@ -20,6 +21,7 @@ export function useUrlFilters<K extends string>(keys: readonly K[]) {
     }
     const search = query.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}`);
+    rememberListQuery(window.location.pathname, search);
   }, [values]);
   const set = (key: K) => (value: string) => setValues((current) => ({ ...current, [key]: value }));
   const reset = () => setValues((current) => Object.fromEntries(Object.keys(current).map((key) => [key, ""])) as Record<K, string>);
