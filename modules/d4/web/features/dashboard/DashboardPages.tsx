@@ -436,13 +436,13 @@ export function EmployeeProfilePage({ employeeId, initialPeriod = "", own = fals
           : <p className="text-sm text-ink-3">{t("Belum ada persyaratan untuk posisi ini.")}</p>}
       </Card>
       <Card title={t("Development & Training")} actions={<SourceLink href="/development" />}>
-        {needs.length ? <ul className="space-y-3">{needs.map((need) => {
+        {needs.length ? <PagedList id="profile-needs" items={needs} itemKey={(need) => need.needId} noun="requirements">{(visible) => <ul className="space-y-3">{visible.map((need) => {
           const linked = employeeTraining.filter((item) => item.developmentNeedId === need.needId);
           return <li key={need.needId} className="rounded-xl border border-line p-3">
             <div className="flex flex-wrap items-center justify-between gap-2"><Link href={`/development/${need.needId}`} data-testid={`dev-need-${need.needId}`} className="text-sm font-semibold hover:text-primary-600 hover:underline">{need.objective}</Link><StatusBadge status={need.status} /></div>
             <p className="mt-1.5 text-xs text-ink-3">{linked.length ? linked.map((item) => `${item.activity} (${t(statusLabel(item.status))}, ${formatDate(item.date, language)})`).join(" · ") : t("Belum ada training")}</p>
           </li>;
-        })}</ul> : <p className="text-sm text-ink-3">{t("Belum ada development requirement.")}</p>}
+        })}</ul>}</PagedList> : <p className="text-sm text-ink-3">{t("Belum ada development requirement.")}</p>}
       </Card>
       <D3FeedbackCard snapshot={snapshot} employeeId={employee.id} self={self} />
       <Card title={t("Employee history")} testId="employee-history" className="xl:col-span-2">

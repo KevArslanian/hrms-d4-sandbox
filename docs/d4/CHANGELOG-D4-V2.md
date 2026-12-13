@@ -1216,3 +1216,12 @@ Sumber: cek situs live bersama Delta 13 Des 2026 setelah PR #131. Profil Angela 
 - **Teks kosong:** akun yang di D3 berperan pegawai dan membuka profil orang lain kini membaca bahwa D3 hanya memberi catatan miliknya sendiri, bukan "Belum ada catatan".
 - **Belum diubah:** agar HR di D4 melihat catatan semua pegawai, ada dua jalan: tim D3 mengubah peran akun HR D4 di `d3_user_access`, atau D4 membuat view baca seperti `d4_employee_skills` yang menyaring dengan peran D4. Jalan kedua adalah migrasi dan butuh izin PO.
 
+## Riwayat memakai pagination yang sama · 13 Des 2026
+
+Sumber: Delta 13 Des 2026, "sudah paginasi dll kan JANGAN SAMPAI ADA YANG BELUM". Saat semua daftar diperiksa ulang, komponen riwayat (`Timeline`) ternyata belum punya pagination. Di DB live (dibaca saja) riwayat satu profil pegawai mencapai 104 entri, KPI Harian 42 entri per periode, dan riwayat Performance Review 11 versi per periode.
+
+- `Timeline` kini dibungkus `PagedList`, jadi semua riwayat (profil pegawai, KPI Harian, Penilaian Kinerja per periode dan evaluasi lama, Kebutuhan Pengembangan, Pelatihan, Penilaian Kompetensi) memakai footer yang sama dengan tabel: "Menampilkan 1–10 dari N riwayat", Per halaman, dan nomor halaman.
+- Riwayat Penilaian Kinerja dipaging per periode dengan satu footer untuk seluruh kartu (`history-periods`, satuan "periode"), bukan satu footer per periode; riwayat evaluasi lama memakai `legacy-history`. Id bawaan Timeline `history-list` agar tidak bentrok dengan test id entri `timeline-*`.
+- Temuan reviewer D4: dua daftar lain juga belum berpagination dan kini memakai `PagedList` yang sama: peserta sesi pelatihan (kartu di detail pelatihan dan pop-up peserta, `session-members`, satuan "peserta") dan daftar Pengembangan & Pelatihan di profil pegawai (`profile-needs`; DB live sampai 23 kebutuhan per pegawai).
+- Test baru `tests/d4/timeline-paging.test.ts` (104 entri, satu halaman plus satu, Timeline di dalam daftar yang sudah dipaging).
+
