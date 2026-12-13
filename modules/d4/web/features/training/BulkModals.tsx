@@ -128,7 +128,7 @@ export function BulkTrainingModal({ needs, choices, initial, title = "Add Traini
     if (missing.length) { setError(t("Lengkapi {fields} sebelum menyimpan.", { fields: missing.join(", ") })); return; }
     setError("");
     let outcome: BulkOutcome | undefined;
-    const saved = await run(async (source) => requireSome(outcome = await addTrainingToNeeds(source, targets, { activity, date, status, notes })), (value) => bulkSummary(value, "training", t), BACKGROUND);
+    const saved = await run(async (source) => requireSome(outcome = await addTrainingToNeeds(source, targets, { activity, date, status, notes })), (value) => bulkSummary(value, t("trainings"), t), BACKGROUND);
     settle(saved.ok ? saved.value : outcome, saved.ok ? "" : saved.error);
   }
   /** Every refused row is listed with its reason, also when none was saved; a write error without rows is shown as is. */
@@ -218,7 +218,7 @@ export function BulkProgressModal({ trainings, onClose, onDone }: { trainings: r
     if (!change || !targets.length) { setError(t("Tidak ada training yang bisa diproses dengan pilihan ini. Hapus centang yang bermasalah atau ubah pilihannya.")); return; }
     setError("");
     let outcome: BulkOutcome | undefined;
-    const saved = await run(async (source) => requireSome(outcome = await updateTrainings(source, eligible, change)), (value) => bulkSummary(value, "training", t), BACKGROUND);
+    const saved = await run(async (source) => requireSome(outcome = await updateTrainings(source, eligible, change)), (value) => bulkSummary(value, t("trainings"), t), BACKGROUND);
     settle(saved.ok ? saved.value : outcome, saved.ok ? "" : saved.error);
   }
   /** Same as in BulkTrainingModal: refused rows stay listed and selected, a fully saved batch closes the form. */

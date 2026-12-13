@@ -257,12 +257,12 @@ export function TrainingDetailPage({ trainingId }: { trainingId: string }) {
         {notPassed && followUp && <Card title={t("Follow-up")} testId="training-follow-up">
           <p className="text-sm text-ink"><span data-testid="follow-up-value" className="font-semibold">{followUp.followUp && t(followUp.followUp)}</span> · {formatDateTime(followUp.createdAt, language)} · {followUp.actor}</p>
           {followUp.notes && <ClampedText className="mt-2 text-sm text-ink-2">{followUp.notes}</ClampedText>}
-          {retrainings.map((item) => <div key={item.trainingId} data-testid={`retraining-${item.trainingId}`} className="mt-3"><SourceChip label="Retraining" reference={`${item.activity} · ${t(statusLabel(item.status))}`} href={`/training/${item.trainingId}`} /></div>)}
+          {retrainings.map((item) => <div key={item.trainingId} data-testid={`retraining-${item.trainingId}`} className="mt-3"><SourceChip label={t("Retraining")} reference={`${item.activity} · ${t(statusLabel(item.status))}`} href={`/training/${item.trainingId}`} /></div>)}
         </Card>}
         <Card title={t("Source requirement")} testId="source-requirement">
           {need ? <><SourceChip label={t("Development Requirement")} reference={t(statusLabel(need.status))} href={`/development/${need.needId}`} /><p className="mt-3 text-sm text-ink">{need.objective}</p>
             <div className="mt-3"><ReassessmentBadge snapshot={snapshot} needId={need.needId} /></div>
-            {nextRound.map((item) => <div key={item.trainingId} data-testid={`retraining-${item.trainingId}`} className="mt-3"><SourceChip label="Retraining" reference={`${item.activity} · ${t(statusLabel(item.status))}`} href={`/training/${item.trainingId}`} /></div>)}</> : <p className="text-sm text-ink-3">{t("Requirement sumber tidak tersedia.")}</p>}
+            {nextRound.map((item) => <div key={item.trainingId} data-testid={`retraining-${item.trainingId}`} className="mt-3"><SourceChip label={t("Retraining")} reference={`${item.activity} · ${t(statusLabel(item.status))}`} href={`/training/${item.trainingId}`} /></div>)}</> : <p className="text-sm text-ink-3">{t("Requirement sumber tidak tersedia.")}</p>}
         </Card>
         {sessionPeople(session) > 1 && <Card title={t("Participants in this session")} testId="session-participants">
           <p className="mb-2 text-xs text-ink-3">{t("Training dengan nama dan tanggal yang sama. Hasil dan keputusan tetap dicatat per orang.")}</p>

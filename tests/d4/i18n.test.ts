@@ -55,7 +55,7 @@ describe("D4 language dictionary", () => {
     expect(["Reviewed by HR", "Tinggi 3 hari berturut-turut"].map((word) => id(word))).toEqual(["Sudah dinilai HR", "Tinggi 3 hari berturut-turut"]);
     expect(["Reviewed by HR", "Tinggi 3 hari berturut-turut"].map((word) => en(word))).toEqual(["Reviewed by HR", "High 3 days in a row"]);
     // Dashboard alert titles name a status the way its badge shows it, not in English beside "Kinerja Rendah" (29 Nov 2026).
-    expect(["Daily KPI Under Performance 3 hari", "Completed, gap masih terbuka"].map((title) => id(title))).toEqual(["Daily KPI Kinerja Rendah 3 hari", "Selesai, gap masih terbuka"]);
+    expect(["Daily KPI Under Performance 3 hari", "Completed, gap masih terbuka"].map((title) => id(title))).toEqual(["KPI Harian Kinerja Rendah 3 hari", "Selesai, gap masih terbuka"]);
     // Alert destinations: the Training notice and the scorecard legend use the badge words too (29 Nov 2026).
     expect(id("Di bawah {under} Under Performance, {under}–{high} Average Performance, di atas {high} High Performance.", { under: 80, high: 85 })).toBe("Di bawah 80 Kinerja Rendah, 80–85 Kinerja Rata-rata, di atas 85 Kinerja Tinggi.");
     expect(id("Kategori Under / Average / High berlaku mulai scorecard skala 1–100 (V6, Nov 2026).")).toBe("Kategori Rendah / Rata-rata / Tinggi berlaku mulai scorecard skala 1–100 (V6, Nov 2026).");
@@ -71,7 +71,7 @@ describe("D4 language dictionary", () => {
     expect(mixed).toEqual([]);
     const id = translator("id");
     expect(["Gap closed: Meets requirement", "Gap still open: Retraining", "Decide later", "Other follow-up"].map((label) => id(label)))
-      .toEqual(["Gap tertutup: Memenuhi requirement", "Gap masih terbuka: Training ulang", "Putuskan nanti", "Tindak lanjut lain"]);
+      .toEqual(["Gap tertutup: Memenuhi persyaratan", "Gap masih terbuka: Pelatihan ulang", "Putuskan nanti", "Tindak lanjut lain"]);
     expect(translator("en")("Other follow-up")).toBe("Other follow-up");
   });
 
@@ -81,7 +81,17 @@ describe("D4 language dictionary", () => {
     const create = Object.entries(DICTIONARY).filter(([key, entry]) => [key, entry.id, entry.en].some((text) => /^(Create|Buat) (re)?training/i.test(text ?? "")));
     expect(create).toEqual([]);
     const id = translator("id");
-    expect([id("Add Training"), id("Add Retraining")]).toEqual(["Tambah Training", "Tambah Training Ulang"]);
+    expect([id("Add Training"), id("Add Retraining")]).toEqual(["Tambah Pelatihan", "Tambah Pelatihan Ulang"]);
+  });
+
+  // User (13 Dec 2026): with ID chosen, forms still read "Tambah Development Requirement" while the menu said Kebutuhan
+  // Pengembangan. Indonesian texts use the menu names, Pelatihan for training, and kebutuhan or persyaratan for requirement.
+  // Scorecard stays: it is the name of the client's template (KPI_Scorecard V5.1).
+  it("keeps English feature words out of Indonesian texts", () => {
+    const english = /\b(development|requirements?|trainings?|retraining|tracking|performance review|competency gap|daily kpi|people dashboard|compiled score)\b|\bdev\./i;
+    const shown = Object.entries(DICTIONARY).map(([key, entry]) => entry.id ?? (entry.en ? key : undefined)).filter((text): text is string => Boolean(text));
+    expect(shown.map((text) => text.replace(/\{\w+\}/g, "")).filter((text) => english.test(text))).toEqual([]);
+    expect(translator("id")("Add Development Requirement")).toBe("Tambah Kebutuhan Pengembangan");
   });
 
   it("uses the English singular for a count of one", () => {
