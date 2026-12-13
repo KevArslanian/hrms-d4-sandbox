@@ -27,6 +27,7 @@ export function D3FeedbackCard({ snapshot, employeeId, self }: { snapshot: D4Liv
   const empty = snapshot.d3Feedback === undefined ? t("Catatan dari D3 belum bisa dimuat. Bagian lain halaman ini tetap memakai data terbaru.")
     : d3Role === null ? t("Akun Anda belum terdaftar di D3, jadi catatan dari D3 tidak bisa dibaca.")
     : d3Role === "MANAGER" ? (self ? t("D3 tidak menampilkan catatan tentang akun Manager sendiri; catatan hanya terlihat untuk bawahan langsung Anda.") : t("Belum ada catatan yang bisa Anda lihat. D3 hanya menampilkan catatan untuk bawahan langsung Anda."))
+    : (d3Role === "EMPLOYEE" || d3Role === "STAFF") && !self ? t("Di D3 akun Anda tercatat sebagai pegawai, jadi D3 hanya memberikan catatan untuk Anda sendiri. Catatan pegawai lain baru tampil bila peran akun Anda di D3 adalah HR.")
     : d3Role && !["HR", "EMPLOYEE", "STAFF"].includes(d3Role) ? t("Peran akun Anda di D3 tidak punya akses baca ke catatan ini.")
     : self ? t("Belum ada catatan dari HR atau atasan untuk Anda.") : t("Belum ada catatan dari HR atau atasan untuk pegawai ini.");
 

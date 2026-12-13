@@ -103,16 +103,18 @@ function toTrainingVersions(trainingRows: readonly RawTraining[], trainingVersio
 interface RawD3Feedback { id: number | string; employee_id: string; given_by: string | null; date: string; title: string | null; feedback_type: string; category: string | null; feedback_text: string | null; follow_up_text: string | null; target_date: string | null; follow_up_status: string | null; progress_note: string | null; created_at: string }
 interface RawD3Link { b2_register_id: string; employee_id: string }
 interface RawD3Person { id: string; full_name: string | null }
-interface RawD3FeedbackSet { feedback: RawD3Feedback[]; links: RawD3Link[]; people: RawD3Person[]; role?: string | null }
+interface RawD3FeedbackSet { feedback: RawD3Feedback[]; links: RawD3Link[]; people: RawD3Person[]; role?: string | null; ownD3Id?: string | null }
 
 /** Notes of D3 employees who have a D4 account; the rest have no profile in D4 to show them on. */
-export function toD3Feedback(set: RawD3FeedbackSet | undefined, reference: ReferenceDataSnapshot): D3Feedback[] | undefined {
+export function toD3Feedback(set: RawD3FeedbackSet | undefined, reference: ReferenceDataSnapshot, actorEmployeeId?: string): D3Feedback[] | undefined {
   if (!set) return undefined;
   const account = new Map(set.links.map((link) => [link.employee_id, link.b2_register_id]));
   const d4Name = new Map(reference.employees.map((employee) => [employee.id, employee.fullName]));
   const d3Name = new Map(set.people.map((person) => [person.id, person.full_name]));
   return set.feedback.flatMap((row) => {
-    const employeeId = account.get(row.employee_id);
+    // D3 does not let an employee read their own row in d3_b2_employee_sources, so their own notes are matched
+    // through their own d3_user_access row instead (found live 13 Dec: an employee saw none of their two notes).
+    const employeeId = account.get(row.employee_id) ?? (set.ownD3Id && row.employee_id === set.ownD3Id ? actorEmployeeId : undefined);
     if (!employeeId || !d4Name.has(employeeId)) return [];
     const giver = row.given_by ? d3Name.get(row.given_by) ?? d4Name.get(account.get(row.given_by) ?? "") ?? null : null;
     return [{ id: String(row.id), employeeId, givenBy: giver, date: row.date, type: row.feedback_type, category: row.category, title: row.title || null,
@@ -239,7 +241,7 @@ export class SupabaseD4Repository implements ReferenceDataRepository {
     const trainingVersions = toTrainingVersions(trainingRows, trainingVersionRows, actor);
     const actorPosition = reference.positions.find((position) => position.id === reference.employees.find((employee) => employee.id === access.employee_id)?.positionId);
     return { reference, role: effectiveRole(access.app_role, actorPosition?.code), actorEmployeeId: access.employee_id,
-      kpi, kpiAssessments, kpiDaily, performance, competency, developmentVersions, trainingVersions, d3Feedback: toD3Feedback(feedbackRows, reference), d3Role: feedbackRows?.role };
+      kpi, kpiAssessments, kpiDaily, performance, competency, developmentVersions, trainingVersions, d3Feedback: toD3Feedback(feedbackRows, reference, access.employee_id), d3Role: feedbackRows?.role };
   }
 
   /**
@@ -253,10 +255,10 @@ export class SupabaseD4Repository implements ReferenceDataRepository {
       allRows(() => this.client.from("d3_b2_employee_sources").select("b2_register_id,employee_id").order("b2_register_id")),
       allRows(() => this.client.from("d3_employee").select("id,full_name").order("id")),
       // D3's own role for this account can differ from its D4 role; the card's empty text goes by it.
-      this.client.from("d3_user_access").select("app_role").eq("auth_user_id", userId).maybeSingle(),
+      this.client.from("d3_user_access").select("app_role,employee_id").eq("auth_user_id", userId).maybeSingle(),
     ]);
     if (feedback.error || links.error || people.error || d3Access.error || !feedback.data || !links.data || !people.data) return undefined;
-    return { feedback: feedback.data as RawD3Feedback[], links: links.data as RawD3Link[], people: people.data as RawD3Person[], role: (d3Access.data as { app_role: string } | null)?.app_role ?? null };
+    return { feedback: feedback.data as RawD3Feedback[], links: links.data as RawD3Link[], people: people.data as RawD3Person[], role: (d3Access.data as { app_role: string } | null)?.app_role ?? null, ownD3Id: (d3Access.data as { employee_id: string | null } | null)?.employee_id ?? null };
   }
 
   /**
