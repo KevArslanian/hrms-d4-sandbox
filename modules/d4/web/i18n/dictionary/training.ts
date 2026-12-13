@@ -110,6 +110,8 @@ export const training = {
   "{count} tidak tersimpan dan masih dipilih. Perbaiki lalu simpan lagi, atau pilih keputusan lain:": { en: "{count} not saved and still selected. Fix them and save again, or choose another decision:" },
   "Belum ada development requirement terbuka yang bisa diberi training. Pegawai yang mau ikut perlu requirement dulu: buat lewat Add Development Requirement di Development Requirement.": { en: "There is no open development requirement to add a training to. An employee who wants to join needs a requirement first: create one with Add Development Requirement in Development Requirement.", id: "Belum ada kebutuhan pengembangan terbuka yang bisa diberi pelatihan. Pegawai yang mau ikut perlu kebutuhan dulu: buat lewat Tambah Kebutuhan Pengembangan di Kebutuhan Pengembangan." },
   "Requirements": { id: "Kebutuhan" },
+  // Development detail card. After Requirements, so a label shown as Kebutuhan still maps back to Requirements (sourceText).
+  "Requirement": { id: "Kebutuhan" },
   "Search requirement": { id: "Cari kebutuhan" },
   "Name or requirement": { id: "Nama atau kebutuhan" },
   "Tidak ada requirement yang cocok.": { id: "Tidak ada kebutuhan yang cocok.", en: "No matching requirements." },

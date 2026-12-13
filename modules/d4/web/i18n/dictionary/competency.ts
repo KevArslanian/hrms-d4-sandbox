@@ -54,7 +54,7 @@ export const competency = {
   "Belum ada bukti": { en: "No evidence yet" },
   "{notEvaluated}: belum ada penilaian kompetensi tersimpan untuk posisi aktif. {insufficient}: sudah dinilai, tetapi level atau bukti untuk sebagian persyaratan belum ada, sehingga gap belum bisa disimpulkan.": { en: "{notEvaluated}: no competency assessment saved for the current position yet. {insufficient}: assessed, but the level or evidence for some requirements is missing, so no gap can be concluded yet." },
   "Simpan penilaian di bawah tabel dulu": { en: "Save the assessment below the table first" },
-  "Belum ada requirement": { id: "Belum ada persyaratan", en: "No requirement yet" },
+  "Belum ada requirement": { id: "Belum ada kebutuhan pengembangan", en: "No requirement yet" },
   "Tidak perlu": { en: "Not needed" },
   "Lengkapi level dan bukti dulu": { en: "Fill in the level and evidence first" },
   "Posisi ini belum memiliki persyaratan kompetensi.": { en: "This position has no competency requirements yet." },
@@ -74,4 +74,6 @@ export const competency = {
   // Dashboard alert landing (29 Nov 2026)
   "Baris bertanda berasal dari alert \"{alert}\": requirement atau training-nya sudah selesai, tetapi gap baru tertutup setelah penilaian baru disimpan. Klik {button} di bawah tabel; gap tertutup bila level pada penilaian itu sudah memenuhi.": { id: "Baris bertanda berasal dari alert \"{alert}\": kebutuhan atau pelatihannya sudah selesai, tetapi gap baru tertutup setelah penilaian baru disimpan. Klik {button} di bawah tabel; gap tertutup bila level pada penilaian itu sudah memenuhi.", en: "The marked row comes from the alert \"{alert}\": its requirement or training is finished, but the gap closes only after a new assessment is saved. Click {button} below the table; the gap closes when that assessment shows the level is met." },
   "Baris bertanda berasal dari alert \"{alert}\": gap itu belum punya development requirement. Buat dengan tombol {button} di baris tersebut.": { id: "Baris bertanda berasal dari alert \"{alert}\": gap itu belum punya kebutuhan pengembangan. Buat dengan tombol {button} di baris tersebut.", en: "The marked row comes from the alert \"{alert}\": that gap has no development requirement yet. Create one with the {button} button in that row." },
+  "Requirement count": { id: "Persyaratan", en: "Requirement" },
+  "{requirements} requirement · {gaps} gap · {insufficient} insufficient data": { id: "{requirements} persyaratan · {gaps} gap · {insufficient} data belum cukup" },
 } satisfies Dictionary;

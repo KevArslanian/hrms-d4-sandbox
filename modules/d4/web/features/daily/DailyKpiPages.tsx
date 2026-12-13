@@ -293,7 +293,7 @@ function DailySummary({ compiled }: { compiled: DailyCompilation | null }) {
   const weights = compiled?.days.at(-1)?.lines.map((line) => line.weight_percent) ?? [];
   return <><InfoGrid columns={3} items={[
     { label: t("Days filled"), testId: "days-filled", value: compiled ? compiled.days.length : 0 },
-    { label: "Compiled score", testId: "compiled-score", value: compiled ? <><strong className="font-display text-lg font-semibold tabular-nums">{formatScore(compiled.total, scaleMaxOf(compiled.definitionVersion))}</strong>{band && <span className="mt-1 block"><StatusBadge status={band} /></span>}</> : "—" },
+    { label: t("Compiled score"), testId: "compiled-score", value: compiled ? <><strong className="font-display text-lg font-semibold tabular-nums">{formatScore(compiled.total, scaleMaxOf(compiled.definitionVersion))}</strong>{band && <span className="mt-1 block"><StatusBadge status={band} /></span>}</> : "—" },
     { label: t("Gap vs target {target}", { target: KPI_TARGET }), testId: "compiled-gap", value: compiled ? formatGap(compiled.total, compiled.definitionVersion, t) : "—" },
   ]} />
     {/* K5: the per-KPI scores and weights are on screen, so the compiled number can be recomputed here. */}

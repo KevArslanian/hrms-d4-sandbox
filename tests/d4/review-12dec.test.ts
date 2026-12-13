@@ -55,6 +55,15 @@ describe("lecturer review 12 Dec 2026", () => {
     expect(tiles.match(/members\.(notReviewed|invalid|reviewed)\.map\(/g) ?? []).toEqual([]);
   });
 
+  // Delta, 13 Dec 2026: in ID mode forms still read Development Requirement or Training. A label written straight into
+  // the markup skips the dictionary test, so look for one here. The menu labels are translated where they render.
+  it("writes no English feature name straight into a label, title, header or element text", () => {
+    const raw = /(label|title|header|placeholder|what|kind)(=|: )["`][^"`]*\b(Training|Requirement|Development|Retraining|Performance Review|Daily KPI|Competency Gap)\b|>[^<>{}]*\b(Training|Requirement|Development|Retraining)\b[^<>{}]*</;
+    const found = sources.filter(({ path }) => !path.endsWith("ui/AppShell.tsx"))
+      .flatMap(({ path, source }) => source.split("\n").filter((line) => raw.test(line) && !line.trim().startsWith("//")).map((line) => `${path}: ${line.trim().slice(0, 80)}`));
+    expect(found).toEqual([]);
+  });
+
   it("dates every Performance Review history entry by its save time", () => {
     const performance = sources.find(({ path }) => path.endsWith("performance/PerformancePages.tsx"))!.source;
     expect(performance).not.toMatch(/date: [^\n]*formatDate\(item\.evaluationDate/);

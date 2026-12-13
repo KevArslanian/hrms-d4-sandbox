@@ -40,7 +40,7 @@ export const daily = {
   // Period summary and entries table
   "Days filled": { id: "Hari terisi" },
   "Gap vs target {target}": { id: "Gap dari target {target}" },
-  "Compiled score: skor tiap KPI dirata-rata dari hari yang terisi lalu dibulatkan ke bilangan bulat, kemudian dikali bobotnya dan dijumlahkan. Karena pembulatan per KPI, hasilnya bisa sedikit berbeda dari rata-rata Total harian.": {
+  "Compiled score: skor tiap KPI dirata-rata dari hari yang terisi lalu dibulatkan ke bilangan bulat, kemudian dikali bobotnya dan dijumlahkan. Karena pembulatan per KPI, hasilnya bisa sedikit berbeda dari rata-rata Total harian.": { id: "Skor terkompilasi: skor tiap KPI dirata-rata dari hari yang terisi lalu dibulatkan ke bilangan bulat, kemudian dikali bobotnya dan dijumlahkan. Karena pembulatan per KPI, hasilnya bisa sedikit berbeda dari rata-rata Total harian.",
     en: "Compiled score: each KPI's score is averaged over the filled days and rounded to a whole number, then multiplied by its weight and summed. Because of this rounding per KPI, the result can differ slightly from the average of the daily Total.",
   },
   "Skor bulat per KPI: {scores}.": { en: "Rounded score per KPI: {scores}." },
@@ -69,7 +69,8 @@ export const daily = {
   "Not filled": { id: "Belum diisi" },
   "Dibuka di form": { en: "Open in the form" },
   "Last entry": { id: "Entri terakhir" },
-  "Compiled score / Gap vs {target}": { id: "Compiled score / Gap dari {target}" },
+  "Compiled score / Gap vs {target}": { id: "Skor terkompilasi / Gap dari {target}" },
+  "Compiled score": { id: "Skor terkompilasi" },
   // Employee entries and history pages
   "Back to Daily KPI": { id: "Kembali ke KPI Harian" },
   "Entries": { id: "Entri" },

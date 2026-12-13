@@ -109,7 +109,7 @@ function NextStepCard({ snapshot, need, writer, ...handlers }: { snapshot: Snaps
       ? t("Training \"{activity}\" Not Passed. Pilih Retraining (training ulang dibuat, status Planned) atau Other follow-up dengan catatan.", { activity: step.training.activity })
       : t("Training \"{activity}\" Passed. Pilih Meets requirement bila level kompetensi sudah memenuhi, atau Retraining bila penilaian ulang di Competency Gap sesudah training masih menunjukkan gap.", { activity: step.training.activity })
     : step.kind === "running"
-      ? t("{kind} berjalan: \"{activity}\" ({status}). Perbarui progresnya di Training Tracking; setelah Completed, keputusan berikutnya muncul di sini.", { kind: step.retraining ? t("Retraining") : "Training", activity: step.training.activity, status: t(statusLabel(step.training.status)) })
+      ? t("{kind} berjalan: \"{activity}\" ({status}). Perbarui progresnya di Training Tracking; setelah Completed, keputusan berikutnya muncul di sini.", { kind: t(step.retraining ? "Retraining" : "Training"), activity: step.training.activity, status: t(statusLabel(step.training.status)) })
       : step.kind === "create"
         ? !writer ? (step.retraining ? t("Retraining sudah dipilih, tetapi training ulangnya belum dibuat.") : t("Belum ada training untuk requirement ini."))
           : step.retraining ? t("Retraining sudah dipilih, tetapi training ulangnya belum dibuat. Tekan \"Tambah Training Ulang\" untuk requirement ini.") : t("Belum ada training untuk requirement ini. Tekan \"Tambah Training\"; status requirement ikut berubah otomatis.")
@@ -117,7 +117,7 @@ function NextStepCard({ snapshot, need, writer, ...handlers }: { snapshot: Snaps
   return <Card title={t("Next step")} testId="development-next-step">
     <p data-testid="next-step-text" className="break-words text-sm text-ink-2">{text}</p>
     {finding && <div className="mt-3"><LevelLine finding={finding} /></div>}
-    {step.kind === "running" && <div className="mt-3"><SourceChip label={step.retraining ? "Retraining" : "Training"} reference={t(statusLabel(step.training.status))} href={`/training/${step.training.trainingId}`} /></div>}
+    {step.kind === "running" && <div className="mt-3"><SourceChip label={t(step.retraining ? "Retraining" : "Training")} reference={t(statusLabel(step.training.status))} href={`/training/${step.training.trainingId}`} /></div>}
     {writer && (step.kind === "decide" || step.kind === "create") && <div className="mt-4"><StepButton step={step} {...handlers} /></div>}
   </Card>;
 }
@@ -270,7 +270,7 @@ export function DevelopmentDetailPage({ needId }: { needId: string }) {
         {writer && !closeEvidence(snapshot, need).blocked && <Button icon={<CircleCheck className="size-4" />} onClick={() => setClosing(true)} data-testid="btn-close-as-met">{t("Close as Met")}</Button>}
       </>} />
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-      <Card title="Requirement">
+      <Card title={t("Requirement")} testId="requirement">
         <p className="break-words font-display font-semibold text-lg text-ink">{need.objective}</p>
         <div className="mt-6"><InfoGrid columns={3} items={[
           { label: t("Priority"), testId: "priority", value: t(statusLabel(need.priority)) },

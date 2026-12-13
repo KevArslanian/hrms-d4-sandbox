@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { DailyCompilation } from "../../../kpi/daily";
 import { performanceBand } from "../../../kpi/scale";
 import { alertHref, canAssess, canFinalize, formatDate, formatPeriod, formatScorecard, type Snapshot } from "../../data/selectors";
@@ -58,6 +58,8 @@ export function SummaryTiles({ snapshot, rows, period, noKpi, open: requested, o
   const open = tiles.find((tile) => tile.key === requested && tile.opens)?.key ?? null;
   const show = (key: TileKey) => { setSaved(null); onOpen(key); };
   const [places] = useState(() => new Map<string, { page: number; pageSize: number }>());
+  // The browser Back button closes the dialog through the URL without close(), so forget the pages here too.
+  useEffect(() => { if (!open) places.clear(); }, [open, places]);
   const close = () => { onOpen(""); setSaved(null); places.clear(); };
   const back = () => setAction(null);
   const notice = (text: string, href: string) => setSaved({ text, href });
@@ -91,7 +93,7 @@ export function SummaryTiles({ snapshot, rows, period, noKpi, open: requested, o
     {action?.kind === "progress" && <TrainingProgressModal trainingId={action.trainingId} onClose={back}
       onSaved={() => notice(t("Progress training {name} tersimpan.", { name: action.name }), `/training/${action.trainingId}`)} />}
     {action?.kind === "bulk-training" && <BulkTrainingModal needs={action.needs} onClose={back}
-      onDone={(outcome) => notice(bulkSummary(outcome, "training", t), "/training")} />}
+      onDone={(outcome) => notice(bulkSummary(outcome, t("trainings"), t), "/training")} />}
     {action?.kind === "finalize" && <FinalizeDailyModal employeeId={action.employeeId} period={period} compiled={action.compiled} onClose={back}
       onSaved={(id) => notice(t("Performance Review {name} tersimpan dari Daily KPI.", { name: action.name }), `/performance/scorecard/${id}`)} />}
   </>;

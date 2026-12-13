@@ -88,7 +88,7 @@ describe("D4 language dictionary", () => {
   // Pengembangan. Indonesian texts use the menu names, Pelatihan for training, and kebutuhan or persyaratan for requirement.
   // Scorecard stays: it is the name of the client's template (KPI_Scorecard V5.1).
   it("keeps English feature words out of Indonesian texts", () => {
-    const english = /\b(development|requirements?|trainings?|retraining|tracking|performance review|competency gap|daily kpi|people dashboard)\b/i;
+    const english = /\b(development|requirements?|trainings?|retraining|tracking|performance review|competency gap|daily kpi|people dashboard|compiled score)\b|\bdev\./i;
     const shown = Object.entries(DICTIONARY).map(([key, entry]) => entry.id ?? (entry.en ? key : undefined)).filter((text): text is string => Boolean(text));
     expect(shown.map((text) => text.replace(/\{\w+\}/g, "")).filter((text) => english.test(text))).toEqual([]);
     expect(translator("id")("Add Development Requirement")).toBe("Tambah Kebutuhan Pengembangan");

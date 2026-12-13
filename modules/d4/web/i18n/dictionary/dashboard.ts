@@ -17,7 +17,7 @@ export const dashboard = {
   "Training status": { id: "Status pelatihan" },
   "Ubah kata kunci atau periode, lalu coba lagi.": { en: "Change the keyword or period, then try again." },
   "Ubah kata kunci, filter, atau periode, lalu coba lagi.": { en: "Change the keyword, filters or period, then try again." },
-  "Open dev.": { id: "Dev. terbuka" },
+  "Open dev.": { id: "Kebutuhan terbuka" },
   "Completed, awaiting follow-up": { id: "Selesai, menunggu tindak lanjut" },
   "View Performance Review": { id: "Lihat Penilaian Kinerja" },
   "Invalid data": { id: "Data tidak valid" },
