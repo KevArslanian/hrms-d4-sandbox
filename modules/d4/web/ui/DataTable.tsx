@@ -216,6 +216,9 @@ export function usePaging<T>(rows: readonly T[], rowKey: (row: T) => string) {
   return { current, pageCount, pageSize, setPage, setPageSize, visible: rows.slice((current - 1) * pageSize, current * pageSize) };
 }
 
+const mark = (value: number) => `\u0001${value}\u0002`;
+const boldNumbers = (text: string) => text.split(/\u0001(.*?)\u0002/).map((part, index) => index % 2 ? <b key={index} className="font-semibold text-ink">{part}</b> : part);
+
 /** The table footer: "Showing x–y of z", Per page picker and page numbers, the same for every paged list (WCAG 3.2.4). */
 export function Pagination({ paging, total, noun, phone, className, onChange }: {
   paging: ReturnType<typeof usePaging>; total: number; noun: string; phone: boolean; className?: string; onChange?: () => void;
@@ -226,9 +229,11 @@ export function Pagination({ paging, total, noun, phone, className, onChange }: 
   const first = total ? (current - 1) * pageSize + 1 : 0;
   return <footer className={cx("flex flex-wrap items-center justify-between gap-3 py-3 text-xs text-ink-2", className)}>
       <div className="flex flex-wrap items-center gap-3">
-        <span data-testid="table-count">{t("Showing {first}–{last} of {total} {noun}", { first, last: Math.min(current * pageSize, total), total, noun: t(noun, { count: total }) })}</span>
-        {/* Label before the picker ("Per halaman [10 ▾]"), as in the class design system and Christa's reference of 4 Dec 2026. */}
-        <span className="flex items-center gap-2.5">{t("Per page")}<PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); onChange?.(); }} /></span>
+        {/* Numbers in bold, a divider, then the lower-case label before the picker with its chevron on the right of the number:
+            the class design system Pagination (Figma PISD node 8496:1650), checked 13 Dec 2026. Wording stays Christa's. */}
+        <span data-testid="table-count">{boldNumbers(t("Showing {first}–{last} of {total} {noun}", { first: mark(first), last: mark(Math.min(current * pageSize, total)), total: mark(total), noun: t(noun, { count: total }) }))}</span>
+        <span aria-hidden="true" className="h-4 w-px bg-line" />
+        <span className="flex items-center gap-2.5">{t("per page")}<PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); onChange?.(); }} /></span>
       </div>
       {/* Plain numbers with the current page in a filled circle and bare arrows, as in the class design system. A phone shows the
           current page ±1 so 36 px items and both arrows fit 375 px; the rare wider case (7 pages) wraps instead of being clipped. */}
