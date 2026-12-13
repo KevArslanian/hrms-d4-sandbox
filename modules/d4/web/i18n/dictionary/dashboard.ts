@@ -1,6 +1,7 @@
 import type { Dictionary } from "./types";
 
 export const dashboard = {
+  "Development & Training": { id: "Pengembangan & Pelatihan" },
   "Finalisasi dilakukan oleh HR; akun ini hanya dapat melihatnya.": { en: "HR finalizes these; this account can only view them." },
   "Data Anda sendiri: difinalisasi HR lain.": { en: "Your own data: another HR finalizes it." },
   "View Daily KPI": { id: "Lihat KPI Harian" },

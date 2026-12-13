@@ -132,7 +132,7 @@ function PeopleDashboard() {
         // Position and department share one column so the nine summary columns fit at 1440px.
         { key: "position", header: t("Position / Department"), wrap: true, secondary: true, cell: (row) => <><span className="block">{row.position}</span><span className="block text-xs text-ink-3">{departmentOf(snapshot, row.employee)?.name ?? "—"}</span></> },
         // No Period column: every row shows the period chosen in the filter, which the filter bar already says (24 Nov 2026).
-        { key: "kpi", header: daily ? `Daily KPI (/${listScale})` : `Total KPI (/${listScale})`, className: "tabular-nums", cell: (row) => <ScoreCell scorecard={row.scorecard} compiled={row.compiled} listScale={listScale} /> },
+        { key: "kpi", header: daily ? `${t("Daily KPI")} (/${listScale})` : `Total KPI (/${listScale})`, className: "tabular-nums", cell: (row) => <ScoreCell scorecard={row.scorecard} compiled={row.compiled} listScale={listScale} /> },
         { key: "gap", header: t("Competency"), cell: (row) => <StatusBadge status={row.gap} /> },
         { key: "needs", header: t("Open dev."), className: "tabular-nums", secondary: true, cell: (row) => row.openNeeds || "—" },
         // Wraps so "Completed, awaiting follow-up" takes two lines; on one line the table scrolled sideways at 1024 and 768 px.
@@ -356,7 +356,7 @@ function AlertActions({ alert, target, canAct, onStart }: { alert: DashboardAler
  *  210 px. The page name stays in the accessible name, so a screen reader's list of links does not repeat "Open". */
 function AlertLink({ href, testId }: { href: string; testId: string }) {
   const { t } = useLanguage();
-  return <Link href={href} data-testid={testId} aria-label={t("Buka {page}", { page: ALERT_PAGES[href.split(/[/?]/)[1]] ?? "" })}
+  return <Link href={href} data-testid={testId} aria-label={t("Buka {page}", { page: t(ALERT_PAGES[href.split(/[/?]/)[1]] ?? "") })}
     className={`${ALERT_LINK} inline-flex shrink-0 items-center gap-1 whitespace-nowrap`}>{t("Buka")}<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" /></Link>;
 }
 
@@ -435,7 +435,7 @@ export function EmployeeProfilePage({ employeeId, initialPeriod = "", own = fals
         {gap?.findings.length ? <ul className="space-y-2.5">{gap.findings.map((item) => <li key={item.requirementId} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{item.competencyName} <span className="text-ink-3">· level {item.actualLevel ?? "—"} / min. {item.requiredLevel}</span></span><StatusBadge status={item.status} /></li>)}</ul>
           : <p className="text-sm text-ink-3">{t("Belum ada persyaratan untuk posisi ini.")}</p>}
       </Card>
-      <Card title="Development & Training" actions={<SourceLink href="/development" />}>
+      <Card title={t("Development & Training")} actions={<SourceLink href="/development" />}>
         {needs.length ? <ul className="space-y-3">{needs.map((need) => {
           const linked = employeeTraining.filter((item) => item.developmentNeedId === need.needId);
           return <li key={need.needId} className="rounded-xl border border-line p-3">

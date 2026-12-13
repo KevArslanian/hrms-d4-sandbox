@@ -50,7 +50,7 @@ function ClosingRequirement({ snapshot, need }: { snapshot: Snapshot; need: Deve
   return <div className="flex max-w-[280px] flex-col items-start gap-1.5">
     <Link href={`/development/${need.needId}`} data-testid="link-gap-requirement" className="line-clamp-2 font-semibold text-primary-600 [overflow-wrap:anywhere] hover:underline">{need.objective}</Link>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><StatusBadge status={need.status} /><ReassessmentBadge snapshot={snapshot} needId={need.needId} compact /></div>
-    {training && <CellText testId="gap-training" className="text-xs text-ink-3">{`Training: ${training.activity} · ${t(statusLabel(training.status === "Completed" && training.result ? training.result : training.status))}`}</CellText>}
+    {training && <CellText testId="gap-training" className="text-xs text-ink-3">{`${t("Training")}: ${training.activity} · ${t(statusLabel(training.status === "Completed" && training.result ? training.result : training.status))}`}</CellText>}
   </div>;
 }
 
@@ -217,7 +217,7 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
               <td data-testid="gap-difference" data-label={t("Difference")} className={cx("px-5 py-3 tabular-nums", stacked, logic.difference !== null && logic.difference < 0 && "font-semibold text-danger")}>{formatDifference(logic.difference)}</td>
               <td data-label={t("Evidence")} className={cx("max-w-[240px] px-5 py-3 text-ink-2 max-md:col-span-3 max-md:max-w-none", stacked)}>{finding.evidenceNotes?.trim() || t("Belum ada bukti")}</td>
               <td data-label={t("Status")} className={cx("max-w-[220px] px-5 py-3 max-md:col-span-3 max-md:max-w-none", stacked)}><StatusBadge status={finding.status} /><span data-testid="gap-reason" className="mt-1.5 block text-xs leading-4 text-ink-3">{logic.reason}</span></td>
-              <td data-testid="gap-requirement" data-label="Development requirement" className={cx("px-5 py-3 max-md:col-span-3", stacked)}>
+              <td data-testid="gap-requirement" data-label={t("Development Requirement")} className={cx("px-5 py-3 max-md:col-span-3", stacked)}>
                 <div className="flex flex-col items-start gap-2">
                   {linked && <ClosingRequirement snapshot={snapshot} need={linked} />}
                   {!open && finding.status === "Gap" && (writer
