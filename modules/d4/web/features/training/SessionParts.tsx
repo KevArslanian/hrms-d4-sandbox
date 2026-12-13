@@ -8,6 +8,7 @@ import { developmentNeeds, employeeById, formatDate, trainings, visibleEmployees
 import { msg } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { sessionPeople } from "./rows";
+import { PagedList } from "../../ui/DataTable";
 import { Button, ButtonLink, Notice, StatusBadge } from "../../ui/primitives";
 import { FormModal, SuggestField } from "../../ui/forms";
 
@@ -40,8 +41,8 @@ export function SessionMembersList({ members, current }: { members: readonly Tra
   const { t } = useLanguage();
   const sorted = [...members].sort((a, b) => (employeeById(snapshot, a.employeeId)?.fullName ?? "").localeCompare(employeeById(snapshot, b.employeeId)?.fullName ?? ""));
   const objective = (needId: string) => developmentNeeds(snapshot).find((need) => need.needId === needId)?.objective ?? "";
-  return <ul data-testid="session-members" className="divide-y divide-line">
-    {sorted.map((item) => {
+  return <PagedList id="session-members" items={sorted} itemKey={(item) => item.trainingId} noun="participants">{(visible) => <ul data-testid="session-members" className="divide-y divide-line">
+    {visible.map((item) => {
       const employee = employeeById(snapshot, item.employeeId);
       return <li key={item.trainingId} data-testid="session-member" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
         <span className="min-w-0">
@@ -56,7 +57,7 @@ export function SessionMembersList({ members, current }: { members: readonly Tra
         </span>
       </li>;
     })}
-  </ul>;
+  </ul>}</PagedList>;
 }
 
 export function SessionMembersModal({ activity, date, members, onClose }: { activity: string; date: string; members: readonly TrainingVersion[]; onClose: () => void }) {

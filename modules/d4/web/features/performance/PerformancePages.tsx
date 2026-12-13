@@ -11,7 +11,7 @@ import type { KpiAssessment } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { orgFilters, periodOptions, byProgress, byRecent, canFinalize, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatDateTime, formatGap, formatPeriod, formatScorecard, includesText, lastSavedBy, latestScorecard, listScore, pendingCompilation, positionOf, revisionTag, scorecardsOf, thisMonth, versionText, visibleEmployees } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
-import { CellText, DataTable, PersonCell } from "../../ui/DataTable";
+import { CellText, DataTable, PagedList, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
@@ -200,20 +200,20 @@ export function PerformanceHistoryPage({ employeeId }: { employeeId: string }) {
     <Card title={t("Performance Review history")} testId="scorecard-history">
       {scorecards.length > 0 && <p data-testid="revision-rule" className="mb-5 text-xs leading-5 text-ink-3">{t("Penilaian ulang tidak menimpa penilaian lama: setiap simpan menambah versi baru di periode yang sama, dan nilai yang dipakai adalah versi terbaru. Satu periode hanya bisa direvisi satu kali.")}</p>}
       {!scorecards.length && <Timeline empty={t("Pegawai ini belum memiliki Performance Review.")} entries={[]} />}
-      <div className="space-y-6">{[...new Set(scorecards.map((item) => item.period))].map((period) => {
+      <PagedList id="history-periods" items={[...new Set(scorecards.map((item) => item.period))]} itemKey={(period) => period} noun="periods">{(periods) => <div className="space-y-6">{periods.map((period) => {
         const versions = scorecards.filter((item) => item.period === period);
         return <section key={period} data-testid={`history-period-${period}`}>
           <h3 className="mb-3 font-display text-sm font-semibold text-ink">{formatPeriod(period, language)} <span className="font-normal text-ink-3">· {versions.length > 1 ? t("{count} versi, yang dipakai versi terbaru", { count: versions.length }) : t("1 versi")}</span></h3>
-          <Timeline empty="" entries={versions.map((item) => ({
+          <Timeline paged={false} empty="" entries={versions.map((item) => ({
             id: item.id, date: formatDateTime(item.createdAt, language),
             title: `${item.roleName} · ${formatScorecard(item)}${revisionTag(scorecards, item, t)}`, status: scorecardStatus(item), actor: item.actor, href: `/performance/scorecard/${item.id}`,
             body: `${t("Evaluation date")}: ${formatDate(item.evaluationDate || item.createdAt, language)} · ${t("Catalog {version} · Evaluator {name}", { version: item.definitionVersion, name: item.evaluatorName || "—" })}${item.generalNotes ? ` · ${item.generalNotes}` : ""}`,
           }))} />
         </section>;
-      })}</div>
+      })}</div>}</PagedList>
     </Card>
     {evaluations.length > 0 && <Card title={t("Legacy Evaluation history (before the merge)")} testId="evaluation-history">
-      <Timeline empty="" entries={evaluations.map((item) => ({
+      <Timeline id="legacy-history" empty="" entries={evaluations.map((item) => ({
         id: item.id, date: formatDateTime(item.createdAt, language),
         title: `${t("Evaluation {period}", { period: formatPeriod(item.period, language) })}${revisionTag(evaluations, item, t)}`,
         status: evaluationStatus(item), actor: item.actor, href: `/performance/${item.id}`,

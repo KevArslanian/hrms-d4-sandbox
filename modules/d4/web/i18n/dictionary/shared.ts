@@ -51,6 +51,9 @@ export const shared = {
   "Next page": { id: "Halaman berikutnya" },
   // DataTable nouns (the noun prop)
   "employees": { id: "pegawai", enOne: "employee" },
+  "history entries": { id: "riwayat", enOne: "history entry" },
+  "periods": { id: "periode", enOne: "period" },
+  "participants": { id: "peserta", enOne: "participant" },
   "days": { id: "hari", enOne: "day" },
   "requirements": { id: "kebutuhan", enOne: "requirement" },
   "trainings": { id: "pelatihan", enOne: "training" },

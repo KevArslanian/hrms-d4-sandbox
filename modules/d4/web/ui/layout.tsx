@@ -7,6 +7,7 @@ import { useEffect, type ReactNode } from "react";
 import { useD4 } from "../data/D4DataProvider";
 import { useLanguage } from "../i18n/LanguageProvider";
 import { Avatar, Button, ClampedText, cx, StatusBadge } from "./primitives";
+import { PagedList } from "./DataTable";
 
 /* ---------- Page header ---------- */
 
@@ -125,9 +126,17 @@ export function DetailHeader({ crumbs, name, meta, status, actions }: {
 
 export type TimelineEntry = { id: string; date: string; title: string; status?: string; actor: string; body?: ReactNode; href?: string };
 
-export function Timeline({ entries, empty }: { entries: TimelineEntry[]; empty: string }) {
+// Paged like every other D4 list: a live employee profile reached 104 history entries on 13 Dec 2026.
+// `paged={false}` only where an outer list already pages (Performance Review history pages its periods).
+export function Timeline({ entries, empty, id = "history-list", paged = true }: { entries: TimelineEntry[]; empty: string; id?: string; paged?: boolean }) {
   const { t } = useLanguage();
   if (!entries.length) return <StateView kind="empty" title={t("Belum ada riwayat")} text={empty} />;
+  if (!paged) return <TimelineList entries={entries} />;
+  return <PagedList id={id} items={entries} itemKey={(entry) => entry.id} noun="history entries">{(visible) => <TimelineList entries={visible} />}</PagedList>;
+}
+
+function TimelineList({ entries }: { entries: readonly TimelineEntry[] }) {
+  const { t } = useLanguage();
   return <ol className="relative space-y-4 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-line">
     {entries.map((entry) => <li key={entry.id} data-testid={`timeline-${entry.id}`} className="relative pl-9">
       <span aria-hidden="true" className="absolute left-0 top-4 flex size-6 items-center justify-center rounded-full border-2 border-primary-500 bg-surface"><span className="size-2 rounded-full bg-primary-500" /></span>
