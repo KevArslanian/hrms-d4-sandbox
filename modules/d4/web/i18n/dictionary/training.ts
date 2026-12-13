@@ -45,7 +45,7 @@ export const training = {
   "training/activity": { id: "pelatihan/aktivitas" },
   "date": { id: "tanggal" },
   "result": { id: "hasil" },
-  "notes": { id: "catatan" },
+  "notes": { id: "catatan", enOne: "note" },
   "Training yang Completed tidak boleh bertanggal setelah hari ini.": { en: "A Completed training cannot be dated after today.", id: "Pelatihan berstatus Selesai tidak boleh bertanggal setelah hari ini." },
   "Training tersimpan dan terhubung ke development requirement-nya.": { id: "Pelatihan tersimpan dan terhubung ke kebutuhan pengembangannya.", en: "Training saved and linked to its development requirement." },
   "Training selalu terhubung ke development requirement sebagai sumbernya.": { id: "Pelatihan selalu terhubung ke kebutuhan pengembangan sebagai sumbernya.", en: "A training is always linked to a development requirement as its source." },
