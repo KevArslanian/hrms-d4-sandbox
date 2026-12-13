@@ -206,7 +206,7 @@ export function PerformanceHistoryPage({ employeeId }: { employeeId: string }) {
           <Timeline empty="" entries={versions.map((item) => ({
             id: item.id, date: formatDateTime(item.createdAt, language),
             title: `${item.roleName} · ${formatScorecard(item)}${revisionTag(scorecards, item, t)}`, status: scorecardStatus(item), actor: item.actor, href: `/performance/scorecard/${item.id}`,
-            body: `${t("Evaluation date")} ${formatDate(item.evaluationDate || item.createdAt, language)} · ${t("Catalog {version} · Evaluator {name}", { version: item.definitionVersion, name: item.evaluatorName || "—" })}${item.generalNotes ? ` · ${item.generalNotes}` : ""}`,
+            body: `${t("Evaluation date")}: ${formatDate(item.evaluationDate || item.createdAt, language)} · ${t("Catalog {version} · Evaluator {name}", { version: item.definitionVersion, name: item.evaluatorName || "—" })}${item.generalNotes ? ` · ${item.generalNotes}` : ""}`,
           }))} />
         </section>;
       })}</div>
@@ -216,7 +216,7 @@ export function PerformanceHistoryPage({ employeeId }: { employeeId: string }) {
         id: item.id, date: formatDateTime(item.createdAt, language),
         title: `${t("Evaluation {period}", { period: formatPeriod(item.period, language) })}${revisionTag(evaluations, item, t)}`,
         status: evaluationStatus(item), actor: item.actor, href: `/performance/${item.id}`,
-        body: <>{t("Evaluation date")} {formatDate(item.evaluationDate || item.createdAt, language)} · {t("Evaluator: {name}", { name: item.evaluator || "—" })}{item.generalNotes ? ` · ${item.generalNotes}` : ""}</>,
+        body: <>{t("Evaluation date")}: {formatDate(item.evaluationDate || item.createdAt, language)} · {t("Evaluator: {name}", { name: item.evaluator || "—" })}{item.generalNotes ? ` · ${item.generalNotes}` : ""}</>,
       }))} />
     </Card>}
     {linkedNeeds.length > 0 && <Card title={t("Development from Performance Review")} testId="development-linked-to-evaluations">

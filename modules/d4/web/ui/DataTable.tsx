@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, ChevronLeft, ChevronRight, MoveHorizontal, SearchX } from "lucide-react";
-import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { pinJustSaved } from "../data/selectors";
 import { useLanguage } from "../i18n/LanguageProvider";
@@ -205,9 +205,9 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
  * Page state for a list: 10 rows per page by default. Other rows (a search or filter) start again at page 1; a re-render with
  * the same rows (toast, saved edit) keeps the page. Shared by DataTable and the People Dashboard summary dialogs.
  */
-export function usePaging<T>(rows: readonly T[], rowKey: (row: T) => string) {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+export function usePaging<T>(rows: readonly T[], rowKey: (row: T) => string, start?: PagePlace) {
+  const [page, setPage] = useState(start?.page ?? 1);
+  const [pageSize, setPageSize] = useState(start?.pageSize ?? 10);
   const signature = rows.map(rowKey).join("\n");
   const [pagedRows, setPagedRows] = useState(signature);
   if (pagedRows !== signature) { setPagedRows(signature); setPage(1); }
@@ -216,33 +216,51 @@ export function usePaging<T>(rows: readonly T[], rowKey: (row: T) => string) {
   return { current, pageCount, pageSize, setPage, setPageSize, visible: rows.slice((current - 1) * pageSize, current * pageSize) };
 }
 
+type PagePlace = { page: number; pageSize: number };
+
+/**
+ * Where each list inside a dialog was, by list id. A dashboard summary dialog closes while an action form is open and
+ * reopens after it, so its lists remount; this keeps their page and page size until the dialog itself is closed.
+ */
+export const PageMemory = createContext<Map<string, PagePlace> | null>(null);
+
+/** A list paged with the table footer, for lists that are not tables (dialog lists). `id` prefixes its test ids. */
+export function PagedList<T>({ id, items, itemKey, noun, children }: { id: string; items: readonly T[]; itemKey: (item: T) => string; noun: string; children: (visible: readonly T[]) => ReactNode }) {
+  const memory = useContext(PageMemory);
+  const paging = usePaging(items, itemKey, memory?.get(id));
+  const phone = usePhone();
+  const { current, pageSize } = paging;
+  useEffect(() => { memory?.set(id, { page: current, pageSize }); }, [memory, id, current, pageSize]);
+  return <>{children(paging.visible)}<Pagination paging={paging} total={items.length} noun={noun} phone={phone} testIdPrefix={`${id}-`} className="mt-2 border-t border-line" /></>;
+}
+
 const mark = (value: number) => `\u0001${value}\u0002`;
 const boldNumbers = (text: string) => text.split(/\u0001(.*?)\u0002/).map((part, index) => index % 2 ? <b key={index} className="font-semibold text-ink">{part}</b> : part);
 
 /** The table footer: "Showing x–y of z", Per page picker and page numbers, the same for every paged list (WCAG 3.2.4). */
-export function Pagination({ paging, total, noun, phone, className, onChange }: {
-  paging: ReturnType<typeof usePaging>; total: number; noun: string; phone: boolean; className?: string; onChange?: () => void;
+export function Pagination({ paging, total, noun, phone, className, onChange, testIdPrefix = "" }: {
+  paging: ReturnType<typeof usePaging>; total: number; noun: string; phone: boolean; className?: string; onChange?: () => void; testIdPrefix?: string;
 }) {
   const { t } = useLanguage();
   const { current, pageCount, pageSize, setPage, setPageSize } = paging;
   const goTo = (next: number) => { if (next === current) return; setPage(next); onChange?.(); };
   const first = total ? (current - 1) * pageSize + 1 : 0;
-  return <footer className={cx("flex flex-wrap items-center justify-between gap-3 py-3 text-xs text-ink-2", className)}>
+  return <footer data-no-autofocus className={cx("flex flex-wrap items-center justify-between gap-3 py-3 text-xs text-ink-2", className)}>
       <div className="flex flex-wrap items-center gap-3">
         {/* Numbers in bold, a divider, then the lower-case label before the picker with its chevron on the right of the number:
             the class design system Pagination (Figma PISD node 8496:1650), checked 13 Dec 2026. Wording stays Christa's. */}
-        <span data-testid="table-count">{boldNumbers(t("Showing {first}–{last} of {total} {noun}", { first: mark(first), last: mark(Math.min(current * pageSize, total)), total: mark(total), noun: t(noun, { count: total }) }))}</span>
+        <span data-testid={`${testIdPrefix}table-count`}>{boldNumbers(t("Showing {first}–{last} of {total} {noun}", { first: mark(first), last: mark(Math.min(current * pageSize, total)), total: mark(total), noun: t(noun, { count: total }) }))}</span>
         <span aria-hidden="true" className="h-4 w-px bg-line" />
-        <span className="flex items-center gap-2.5">{t("per page")}<PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); onChange?.(); }} /></span>
+        <span className="flex items-center gap-2.5">{t("per page")}<PageSizeSelect testIdPrefix={testIdPrefix} value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); onChange?.(); }} /></span>
       </div>
       {/* Plain numbers with the current page in a filled circle and bare arrows, as in the class design system. A phone shows the
           current page ±1 so 36 px items and both arrows fit 375 px; the rare wider case (7 pages) wraps instead of being clipped. */}
       <nav aria-label={t("Pagination")} className="flex flex-wrap items-center justify-end">
-        <button type="button" data-testid="btn-page-prev" aria-label={t("Previous page")} disabled={current === 1} onClick={() => goTo(current - 1)} className={cx(pageItem, "text-ink disabled:opacity-40")}><span className={cx(pageDot, "group-enabled:group-hover:bg-primary-50")}><ChevronLeft aria-hidden="true" className="size-4" /></span></button>
+        <button type="button" data-testid={`${testIdPrefix}btn-page-prev`} aria-label={t("Previous page")} disabled={current === 1} onClick={() => goTo(current - 1)} className={cx(pageItem, "text-ink disabled:opacity-40")}><span className={cx(pageDot, "group-enabled:group-hover:bg-primary-50")}><ChevronLeft aria-hidden="true" className="size-4" /></span></button>
         {pageWindow(current, pageCount, phone ? 1 : 2).map((number, index) => number === "gap" ? <span key={`gap-${index}`} aria-hidden="true" className="px-0.5 text-ink-3">…</span> :
-          <button key={number} type="button" data-testid={`btn-page-${number}`} aria-current={number === current ? "page" : undefined} onClick={() => goTo(number)} className={cx(pageItem, "font-semibold")}>
+          <button key={number} type="button" data-testid={`${testIdPrefix}btn-page-${number}`} aria-current={number === current ? "page" : undefined} onClick={() => goTo(number)} className={cx(pageItem, "font-semibold")}>
             <span className={cx(pageDot, number === current ? "bg-primary-500 text-white" : "text-ink-2 group-hover:bg-primary-50 group-hover:text-ink")}>{number}</span></button>)}
-        <button type="button" data-testid="btn-page-next" aria-label={t("Next page")} disabled={current === pageCount} onClick={() => goTo(current + 1)} className={cx(pageItem, "text-ink disabled:opacity-40")}><span className={cx(pageDot, "group-enabled:group-hover:bg-primary-50")}><ChevronRight aria-hidden="true" className="size-4" /></span></button>
+        <button type="button" data-testid={`${testIdPrefix}btn-page-next`} aria-label={t("Next page")} disabled={current === pageCount} onClick={() => goTo(current + 1)} className={cx(pageItem, "text-ink disabled:opacity-40")}><span className={cx(pageDot, "group-enabled:group-hover:bg-primary-50")}><ChevronRight aria-hidden="true" className="size-4" /></span></button>
       </nav>
     </footer>;
 }
@@ -288,7 +306,7 @@ function PhoneRows<T>({ rows, columns, rowKey, actions, pinned, things, label, s
  * Rows-per-page picker in the same dropdown style as the filters instead of the OS-native <select>.
  * Portalled with fixed position (like RowActionMenu) because the table card clips overflow.
  */
-function PageSizeSelect({ value, onChange }: { value: number; onChange: (size: number) => void }) {
+function PageSizeSelect({ value, onChange, testIdPrefix }: { value: number; onChange: (size: number) => void; testIdPrefix: string }) {
   const { t } = useLanguage();
   const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -302,16 +320,17 @@ function PageSizeSelect({ value, onChange }: { value: number; onChange: (size: n
       const target = event.target as Node;
       if (!list.current?.contains(target) && !trigger.current?.contains(target)) setPosition(null);
     };
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { setPosition(null); trigger.current?.focus(); } };
+    // Capture phase, stopped here: inside a dialog the same Escape must not also reach FormModal and close the dialog.
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { event.stopPropagation(); setPosition(null); trigger.current?.focus(); } };
     const close = () => setPosition(null);
     document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
     list.current?.querySelector<HTMLElement>("[aria-selected=true] button")?.focus();
     return () => {
       document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
     };
@@ -335,14 +354,14 @@ function PageSizeSelect({ value, onChange }: { value: number; onChange: (size: n
   }
 
   return <>
-    <button ref={trigger} type="button" data-testid="select-page-size" aria-label={t("Rows per page")} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={toggle}
+    <button ref={trigger} type="button" data-testid={`${testIdPrefix}select-page-size`} aria-label={t("Rows per page")} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={toggle}
       className="inline-flex h-9 w-[84px] items-center justify-between rounded-lg border border-line bg-surface pl-3.5 pr-2 text-sm font-semibold text-ink hover:border-primary-500 focus-visible:outline-2 focus-visible:outline-primary-500">
       {value}<ChevronDown aria-hidden="true" className={cx("size-4 text-ink-2 transition-transform", open && "rotate-180")} />
     </button>
-    {open && createPortal(<ul ref={list} id={listId} role="listbox" data-testid="options-page-size" aria-label={t("Rows per page")} onKeyDown={onListKey}
+    {open && createPortal(<ul ref={list} id={listId} role="listbox" data-testid={`${testIdPrefix}options-page-size`} aria-label={t("Rows per page")} onKeyDown={onListKey}
       style={{ top: position.top, left: position.left, width: position.width }} className="fixed z-[70] rounded-[10px] border border-line bg-surface p-1.5 text-sm shadow-card">
       {PAGE_SIZES.map((size) => <li key={size} role="option" aria-selected={size === value}>
-        <button type="button" data-testid={`option-page-size-${size}`} onClick={() => { onChange(size); setPosition(null); trigger.current?.focus(); }}
+        <button type="button" data-testid={`${testIdPrefix}option-page-size-${size}`} onClick={() => { onChange(size); setPosition(null); trigger.current?.focus(); }}
           className={cx("flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-ink hover:bg-primary-50 focus:bg-primary-50 focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-primary-600", size === value && "font-semibold text-primary-600")}>
           <Check aria-hidden="true" className={cx("size-4 shrink-0", size !== value && "invisible")} />{size}
         </button>

@@ -8,7 +8,7 @@ import type { D4LiveSnapshot, KpiAssessment, KpiDailyEntry } from "../../../supa
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { catalogFor, KPI_TARGET, type KpiCatalog } from "../../../kpi/catalog";
 import { NO_TRAINING, orgFilters, periodOptions, byProgress, byRecent, canAssess, canFinalize, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScore, formatScorecard, includesText, lastSavedBy, listScore, pendingCompilation, positionOf, scorecardsOf, trainingHistory, trainings, trainingsOf, visibleEmployees } from "../../data/selectors";
-import { DataTable, PersonCell } from "../../ui/DataTable";
+import { DataTable, PagedList, PersonCell } from "../../ui/DataTable";
 import { FilterBar, FormModal, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
@@ -330,10 +330,11 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
     </ul> : <p data-testid="alerts-empty" className="text-sm text-ink-3">{t("Tidak ada alert untuk daftar ini.")}</p>}
     {peopleFor && <FormModal title={peopleFor.title} description={[`${peopleFor.count} ${peopleFor.detail}`, writer && peopleFor.action].filter(Boolean).join(" ")} onClose={() => setPeopleFor(null)}
       footer={<Button data-testid="btn-close-alert-people" onClick={() => setPeopleFor(null)}>{t("Close")}</Button>}>
-      <ul data-testid="alert-people" className="divide-y divide-line">{peopleFor.targets.map((target) => <li key={target.href} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
+      <PagedList id="alert-people" items={peopleFor.targets} itemKey={(target) => target.href} noun="employees">{(visible) =>
+      <ul data-testid="alert-people" className="divide-y divide-line">{visible.map((target) => <li key={target.href} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
         <span className="min-w-0"><span className="block truncate text-sm text-ink">{target.name}</span>{ownNote(peopleFor, target)}</span>
         <AlertActions alert={peopleFor} target={target} canAct={canAct(peopleFor)(target)} onStart={start} />
-      </li>)}</ul>
+      </li>)}</ul>}</PagedList>
     </FormModal>}
     {form?.kind === "assign" && form.target.scorecardId && <DevelopmentFormModal employeeId={form.target.employeeId} sourceType="performance_context" sourceRef={form.target.scorecardId} onClose={() => setForm(null)}
       onSaved={(needId) => setSaved({ text: t("Development requirement untuk {name} tersimpan.", { name: form.target.name }), href: `/development/${needId}` })} />}

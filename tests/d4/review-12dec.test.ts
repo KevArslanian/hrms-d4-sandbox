@@ -46,9 +46,11 @@ describe("lecturer review 12 Dec 2026", () => {
     expect(layout.slice(layout.indexOf("export function Breadcrumb"), layout.indexOf("</nav>"))).toMatch(/<Link[^]*?className="[^"]*\bmin-h-9\b/);
   });
 
-  it("pages every People Dashboard summary dialog list with the table footer (13 Dec 2026)", () => {
+  it("pages every People Dashboard dialog list with the table footer (13 Dec 2026)", () => {
     const tiles = sources.find(({ path }) => path.endsWith("dashboard/SummaryTiles.tsx"))!.source;
-    expect(tiles).toMatch(/<Pagination /);
+    const dashboard = sources.find(({ path }) => path.endsWith("dashboard/DashboardPages.tsx"))!.source;
+    expect(tiles.match(/<PagedList /g)?.length).toBe(4);
+    expect(dashboard).not.toMatch(/peopleFor\.targets\.map\(/);
     expect(tiles.match(/\{rows\.map\(/g) ?? []).toEqual([]);
     expect(tiles.match(/members\.(notReviewed|invalid|reviewed)\.map\(/g) ?? []).toEqual([]);
   });
@@ -56,5 +58,7 @@ describe("lecturer review 12 Dec 2026", () => {
   it("dates every Performance Review history entry by its save time", () => {
     const performance = sources.find(({ path }) => path.endsWith("performance/PerformancePages.tsx"))!.source;
     expect(performance).not.toMatch(/date: [^\n]*formatDate\(item\.evaluationDate/);
+    const profile = readFileSync("modules/d4/web/features/dashboard/summary.ts", "utf8");
+    expect(profile.slice(profile.indexOf("scorecardsOf(snapshot, employeeId)"))).toMatch(/^[^]*?date: formatDateTime\(item\.createdAt/);
   });
 });

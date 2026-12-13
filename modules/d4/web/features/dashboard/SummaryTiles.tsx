@@ -7,7 +7,7 @@ import type { DailyCompilation } from "../../../kpi/daily";
 import { performanceBand } from "../../../kpi/scale";
 import { alertHref, canAssess, canFinalize, formatDate, formatPeriod, formatScorecard, type Snapshot } from "../../data/selectors";
 import { FormModal } from "../../ui/forms";
-import { Pagination, usePaging, usePhone } from "../../ui/DataTable";
+import { PageMemory, PagedList } from "../../ui/DataTable";
 import { Button, ButtonLink, cx, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
 import { BulkTrainingModal } from "../training/BulkModals";
@@ -57,7 +57,8 @@ export function SummaryTiles({ snapshot, rows, period, noKpi, open: requested, o
   // The dialog named in the URL, if that tile can open now (a link may name a list the filters have since emptied).
   const open = tiles.find((tile) => tile.key === requested && tile.opens)?.key ?? null;
   const show = (key: TileKey) => { setSaved(null); onOpen(key); };
-  const close = () => { onOpen(""); setSaved(null); };
+  const [places] = useState(() => new Map<string, { page: number; pageSize: number }>());
+  const close = () => { onOpen(""); setSaved(null); places.clear(); };
   const back = () => setAction(null);
   const notice = (text: string, href: string) => setSaved({ text, href });
 
@@ -77,13 +78,13 @@ export function SummaryTiles({ snapshot, rows, period, noKpi, open: requested, o
       })}
     </section>
 
-    {open && !action && <TileDialog tile={open} period={period} members={members} needIds={members.dev.flatMap((row) => needsWithoutTrainingOf(snapshot, row.employee.id).map((need) => need.needId))} employees={rows.length} reviewable={reviewable} onClose={close}>
+    {open && !action && <PageMemory.Provider value={places}><TileDialog tile={open} period={period} members={members} needIds={members.dev.flatMap((row) => needsWithoutTrainingOf(snapshot, row.employee.id).map((need) => need.needId))} employees={rows.length} reviewable={reviewable} onClose={close}>
       {saved && <div className="mb-4"><SavedNotice text={saved.text} href={saved.href} /></div>}
       {open === "total" && <EmployeeList rows={rows} />}
       {open === "dev" && <NeedList snapshot={snapshot} rows={members.dev} onAction={setAction} />}
       {open === "training" && <TrainingList snapshot={snapshot} rows={members.training} onAction={setAction} />}
       {open === "kpi" && <ReviewList snapshot={snapshot} period={period} members={members} onAction={setAction} />}
-    </TileDialog>}
+    </TileDialog></PageMemory.Provider>}
 
     {action?.kind === "training" && <TrainingFormModal employeeId={action.employeeId} developmentNeedId={action.needId} onClose={back}
       onSaved={(id) => notice(t("Training untuk {name} tersimpan.", { name: action.name }), `/training/${id}`)} />}
@@ -140,11 +141,6 @@ function Empty() {
 }
 
 /** A dialog list paged like the tables (13 Dec 2026): the Employees tile alone listed every employee, about 250 on live. */
-function Paged<T>({ items, itemKey, children }: { items: readonly T[]; itemKey: (item: T) => string; children: (visible: readonly T[]) => ReactNode }) {
-  const paging = usePaging(items, itemKey);
-  const phone = usePhone();
-  return <>{children(paging.visible)}<Pagination paging={paging} total={items.length} noun="employees" phone={phone} className="mt-2 border-t border-line" /></>;
-}
 const personKey = (row: SummaryRow) => row.employee.id;
 
 /** One line under a person: what the item is on the left, its action on the right; wraps under it on phones. */
@@ -169,7 +165,7 @@ function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
       <span className="min-w-0 flex-1 basis-56">{t("Employee")}</span>
       <span className="flex items-center gap-3"><span className="w-32">KPI</span><span className="md:w-44">{t("Competency")}</span><span className="invisible hidden items-center gap-1 text-sm md:inline-flex">{detail}</span></span>
     </div>
-    <Paged items={rows} itemKey={personKey}>{(visible) => <ul className="divide-y divide-line">
+    <PagedList id="summary-total" items={rows} itemKey={personKey} noun="employees">{(visible) => <ul className="divide-y divide-line">
     {visible.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-56"><Person row={row} /></div>
       {/* Fixed widths, so KPI, badges and the link line up from row to row like table columns. The KPI column fits
@@ -181,7 +177,7 @@ function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
         <Link href={profileHref(row)} aria-label={t("View Detail") + ": " + row.employee.fullName} className="inline-flex items-center gap-1 font-semibold text-primary-600 hover:underline">{detail}</Link>
       </div>
     </li>)}
-    </ul>}</Paged>
+    </ul>}</PagedList>
   </>;
 }
 
@@ -195,7 +191,7 @@ function NeedList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: read
     <span className="text-sm text-ink-2">{t("{count} requirement belum punya training.", { count: waiting.length })}</span>
     <Button variant="primary" data-testid="btn-summary-create-training-all" onClick={() => onAction({ kind: "bulk-training", needs: waiting, name: "" })}>{t("Add Training for all ({count})", { count: waiting.length })}</Button>
   </div>}
-  <Paged items={rows} itemKey={personKey}>{(visible) => <ul className="divide-y divide-line">
+  <PagedList id="summary-dev" items={rows} itemKey={personKey} noun="employees">{(visible) => <ul className="divide-y divide-line">
     {visible.map((row) => {
       const writer = canAssess(snapshot, row.employee.id);
       return <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="py-4 first:pt-0 last:pb-0">
@@ -209,14 +205,14 @@ function NeedList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: read
         </ul>
       </li>;
     })}
-  </ul>}</Paged>
+  </ul>}</PagedList>
   </>;
 }
 
 function TrainingList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: readonly SummaryRow[]; onAction: (action: Action) => void }) {
   const { t, language } = useLanguage();
   if (!rows.length) return <Empty />;
-  return <Paged items={rows} itemKey={personKey}>{(visible) => <ul className="divide-y divide-line">
+  return <PagedList id="summary-training" items={rows} itemKey={personKey} noun="employees">{(visible) => <ul className="divide-y divide-line">
     {visible.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="py-4 first:pt-0 last:pb-0">
       <Person row={row} />
       <ul className="mt-2 space-y-2">
@@ -227,13 +223,13 @@ function TrainingList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: 
         </Item>)}
       </ul>
     </li>)}
-  </ul>}</Paged>;
+  </ul>}</PagedList>;
 }
 
 function Section({ title, items, testId, children }: { title: string; items: readonly SummaryRow[]; testId: string; children: (item: SummaryRow) => ReactNode }) {
   return <section data-testid={testId} className="mt-6 first:mt-0">
     <h3 className="text-sm font-semibold text-ink">{title} <span className="font-normal tabular-nums text-ink-3">({items.length})</span></h3>
-    <Paged items={items} itemKey={personKey}>{(visible) => <ul className="mt-2 divide-y divide-line">{visible.map(children)}</ul>}</Paged>
+    <PagedList id={testId} items={items} itemKey={personKey} noun="employees">{(visible) => <ul className="mt-2 divide-y divide-line">{visible.map(children)}</ul>}</PagedList>
   </section>;
 }
 

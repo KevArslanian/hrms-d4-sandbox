@@ -512,7 +512,8 @@ export function FormModal({ title, description, size = "md", onClose, children, 
     const previous = document.activeElement as HTMLElement | null;
     const body = dialog.current?.querySelector<HTMLElement>("[data-modal-body]");
     // Buttons count: Employee, Period and Date are dropdown and calendar buttons, and they come before the text fields.
-    (body?.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])") ?? dialog.current)?.focus();
+    ([...body?.querySelectorAll<HTMLElement>("input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])") ?? []]
+      .find((element) => !element.closest("[data-no-autofocus]")) ?? dialog.current)?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") { if (confirmingRef.current) setConfirming(false); else requestClose(); }
       if (event.key !== "Tab" || !dialog.current) return;

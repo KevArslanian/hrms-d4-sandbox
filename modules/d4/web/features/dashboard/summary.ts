@@ -325,8 +325,9 @@ export function employeeHistory(snapshot: Snapshot, employeeId: string, t: Trans
   for (const item of scorecardsOf(snapshot, employeeId)) {
     const on = item.evaluationDate || item.createdAt;
     entries.push({ id: `performance-${item.id}`, kind: "performance", day: dayOf(on), createdAt: item.createdAt, actor: item.actor,
-      date: `${formatPeriod(item.period, t.language)} · ${formatDate(on, t.language)}`, status: performanceBand(item.overallScore, item.definitionVersion) ?? undefined,
-      title: `Performance Review ${formatPeriod(item.period, t.language)} · ${formatScorecard(item)}`, body: `Evaluator ${item.evaluatorName || "—"}`, href: `/performance/scorecard/${item.id}` });
+      // Saved time in the head like every other entry (Delta, 13 Dec 2026); the evaluation day moves to the body.
+      date: formatDateTime(item.createdAt, t.language), status: performanceBand(item.overallScore, item.definitionVersion) ?? undefined,
+      title: `${t("Performance Review")} ${formatPeriod(item.period, t.language)} · ${formatScorecard(item)}`, body: `${t("Evaluation date")}: ${formatDate(on, t.language)} · ${t("Evaluator")}: ${item.evaluatorName || "—"}`, href: `/performance/scorecard/${item.id}` });
   }
   for (const need of needsOf(snapshot, employeeId)) {
     const versions = developmentHistory(snapshot, need.needId);
