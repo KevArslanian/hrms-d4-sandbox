@@ -37,7 +37,7 @@ const step = (snapshot: Snapshot, needId: string) => nextStep(snapshot, needOf(s
 describe("the requirement status follows its training", () => {
   it("moves a new requirement to Planned on its first training and to In Progress when it starts, as new revisions", async () => {
     const source = await hrSource();
-    const needId = await source.createDevelopment({ employeeId: ALFA, sourceType: "performance_context", sourceRef: "KPI-ALFA", objective: "Naikkan ketepatan laporan", priority: "Medium", notes: "", method: "Coaching", pic: "Bu Maya" });
+    const { id: needId } = await source.createDevelopment({ employeeId: ALFA, sourceType: "performance_context", sourceRef: "KPI-ALFA", objective: "Naikkan ketepatan laporan", priority: "Medium", notes: "", method: "Coaching", pic: "Bu Maya" });
     expect(step(await source.loadSnapshot(), needId)).toEqual({ kind: "create", retraining: false });
     // Dated today: it is finished below, and a training gets its result only from its date on.
     const trainingId = await source.createTraining({ employeeId: ALFA, developmentNeedId: needId, activity: "Coaching laporan", date: localToday(), status: "Planned", result: "", notes: "" });

@@ -164,7 +164,7 @@ describe("Recent change label (follow-up 15 Nov 2026)", () => {
   });
 
   it("shows the time of a save and keeps a plain date a date", () => {
-    expect(formatDateTime("2026-11-15T09:05:00.000Z")).toMatch(/^\d{1,2} Nov 2026, \d{2}:\d{2}$/);
+    expect(formatDateTime("2026-11-15T09:05:00.000Z")).toMatch(/^\d{1,2} Nov 2026, \d{2}:\d{2}:\d{2}$/);
     expect(formatDateTime("2026-11-15")).toBe(formatDate("2026-11-15"));
     expect(formatDateTime(undefined)).toBe("—");
   });

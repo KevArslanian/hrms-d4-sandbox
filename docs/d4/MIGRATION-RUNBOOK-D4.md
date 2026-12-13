@@ -230,47 +230,35 @@ Migrasi `20261124130000_d4_kpi_from_d1.sql`. Isinya: mulai periode 2026-11, KPI 
   3. `drop view public.d4_kpi_position_roles, public.d4_kpi_catalog_rows, public.d4_kpi_d1_position_roles, public.d4_kpi_d1_catalog;`
   4. Kembalikan tiga constraint (5 baris, `role_order` 1..10) hanya jika belum ada scorecard atau entri harian dengan jumlah baris lain. Aplikasi otomatis kembali membaca tabel begitu view hilang.
 
-## Periode terbuka dan tertutup (24 Nov 2026): belum diterapkan
+## Periode terbuka dan tertutup (8 Des 2026): belum diterapkan
 
-Migrasi `20261124150000_d4_period_reopenings.sql`. Isinya:
-- tabel `d4_period_reopenings` (insert-only; HR menambah baris atas namanya sendiri, semua role D4 membaca);
-- fungsi `d4_period_is_open(period, today)`;
-- trigger `*_open_period` pada `d4_kpi_assessments` dan `d4_performance_evaluations`. Trigger ini menolak periode tertutup dan mengisi `evaluation_date` dengan hari ini (WIB).
+Migrasi `20261208120000_d4_period_first_finalization.sql` menggantikan `20261124150000_d4_period_reopenings.sql`. File lama tidak pernah diterapkan di live (tabel `d4_period_reopenings` tidak ada, PGRST205) dan tidak perlu dijalankan lagi. Isinya:
+- fungsi `d4_period_is_open(period, today)` tanpa tabel pembukaan: bulan berjalan dan bulan lalu (WIB), mulai `2026-09`;
+- trigger `*_open_period` pada `d4_kpi_assessments` dan `d4_performance_evaluations`. Trigger menolak periode yang belum dimulai dan sebelum September 2026, lalu mengisi `evaluation_date` dengan hari ini (WIB);
+- di periode tertutup, `d4_kpi_assessments` menerima baris pertama seorang pegawai untuk periode itu dan menolak baris berikutnya (revisi), sedangkan `d4_performance_evaluations` menolak semua;
+- `drop table if exists public.d4_period_reopenings`.
 
-**Butuh izin PO.**
+**Butuh izin PO.** File SQL Editor: `~/Downloads/D4-migrasi-RLS-dan-periode-tertutup-SQL-Editor.sql` (berisi `20261120120000` lalu `20261208120000` dalam satu transaksi). Jangan jalankan bundel lama `D4-migrasi-RLS-dan-buka-ulang-periode-SQL-Editor.sql`.
 
-- **Yang sudah berlaku tanpa migrasi, begitu aplikasi di-deploy:**
-  - API dan form memakai aturan default: bulan berjalan dan bulan lalu terbuka.
-  - Tanggal evaluasi selalu hari penyimpanan.
-  - Tanpa tabel, tidak ada periode lama yang bisa dibuka kembali.
-- **Dampak di live (dicek read-only, 24 Nov 2026):**
-  - Scorecard tersimpan: 2026-01 1 baris, 2026-09 18, 2026-10 45, 2026-11 31. Evaluasi lama: 2026-10 2 baris. Tidak ada yang diubah.
-  - Mulai deploy, Performance Review baru atau revisi untuk September ditolak. Oktober tertutup pada 1 Desember.
-  - Skrip Katalon yang menyimpan Performance Review untuk periode lama akan mendapat 422. Pakai periode berjalan, atau buka kembali periodenya setelah migrasi diterapkan.
-- **Diuji lokal:** Postgres 16, kasus T1–T10 lulus:
-  - matriks aturan, termasuk 1 Desember dan pergantian tahun;
-  - tanggal evaluasi mundur diganti hari ini;
-  - periode tertutup, belum mulai, dan sebelum September ditolak di kedua tabel;
-  - Manager tidak bisa membuka periode, dan HR tidak bisa memakai nama orang lain;
-  - periode di bawah 2026-09, `open_until` sebelum awal periode, dan alasan pendek ditolak;
-  - tidak ada UPDATE atau DELETE;
-  - Employee membaca, `anon` ditolak;
-  - baris terbaru menutup periode lagi.
+- **Alasan:** sejak 1 Des 2026 Performance Review hanya dibuat lewat finalisasi Daily KPI (Mas Bram). Daily KPI hanya bisa diisi di bulan berjalan dan tidak bisa diubah, sehingga finalisasi pertama bulan lalu yang terlambat tidak dapat dipakai untuk mengubah angka. Aturan 24 Nov membuat HR tidak dapat memfinalisasi Oktober sama sekali setelah 1 Desember.
+- **Yang sudah berlaku tanpa migrasi, begitu aplikasi di-deploy:** API memakai aturan yang sama, tanggal evaluasi selalu hari penyimpanan, dan tombol Buka Kembali Periode hilang. Tanpa migrasi, insert langsung lewat PostgREST belum dibatasi.
+- **Diuji lokal:** Postgres 16, tiga urutan: file lama lalu file baru, file baru saja, dan file baru dua kali. Hasil pada tanggal uji 2026-12-08:
+  - Oktober: scorecard pertama diterima dengan tanggal diganti hari ini; scorecard kedua untuk pegawai yang sama ditolak; scorecard pertama pegawai lain diterima;
+  - November menerima dua scorecard;
+  - 2027-01 dan 2026-08 ditolak;
+  - `d4_performance_evaluations` menolak Oktober dan menerima Desember;
+  - tabel `d4_period_reopenings` terhapus.
 - **Urutan:** deploy aplikasi lebih dulu, lalu terapkan file ini dalam satu transaksi. Catat di `supabase_migrations.schema_migrations` dengan `created_by = 'd4-runbook'`.
-- **Membuka kembali periode (setelah migrasi):** HR memakai Performance Review → Buka Kembali Periode. Tanpa aplikasi, jalankan di SQL Editor dengan `actor_employee_id` diisi id HR yang meminta:
-
-  ```sql
-  insert into public.d4_period_reopenings (period, open_until, reason, actor_employee_id)
-  values ('2026-09', '2026-11-30', 'Penilaian September terlambat dicatat', '<uuid HR>');
-  -- Menutup lebih awal: tambah baris baru dengan open_until kemarin.
-  ```
 - **Cek sesudah (read-only):**
 
   ```sql
-  select p, public.d4_period_is_open(p) from (values ('2026-09'), ('2026-10'), ('2026-11'), ('2026-12')) v(p);
-  -- Hasil 24 Nov tanpa pembukaan: f, t, t, f.
+  select p, public.d4_period_is_open(p, date '2026-12-08') from (values ('2026-09'), ('2026-10'), ('2026-11'), ('2026-12')) v(p);
+  -- Hasil: f, f, t, t.
+  select to_regclass('public.d4_period_reopenings');
+  -- null.
   ```
-- **Rollback:** hapus trigger `d4_kpi_assessments_open_period` dan `d4_performance_evaluations_open_period`, lalu fungsi `d4_require_open_period` dan `d4_period_is_open`, lalu tabel `d4_period_reopenings`.
+- **Finalisasi bersamaan:** trigger mengunci pasangan pegawai dan periode (`pg_advisory_xact_lock`) sebelum mengecek baris yang sudah ada, sehingga dua HR yang memfinalisasi pegawai yang sama di periode tertutup pada saat bersamaan menghasilkan satu scorecard; yang kedua menunggu lalu ditolak (diuji dengan dua sesi Postgres).
+- **Rollback:** hapus trigger `d4_kpi_assessments_open_period` dan `d4_performance_evaluations_open_period`, lalu fungsi `d4_require_open_period()` dan `d4_period_is_open(text, date)`, lalu hapus versi `20261208120000` dari `schema_migrations`. Jangan menjalankan ulang `20261124150000`, karena trigger ketatnya menolak finalisasi pertama yang diterima aplikasi. Untuk bundel SQL Editor, pakai `~/Downloads/D4-rollback-RLS-dan-periode-tertutup.sql`, yang juga membatalkan `20261120120000`; bila `20261206120000` diterapkan sesudah bundel, jalankan ulang migrasi itu setelah rollback.
 
 ## HR Manager menjadi HR (6 Des 2026): belum diterapkan
 
@@ -278,18 +266,16 @@ Migrasi `20261206120000_d4_hr_manager_is_hr.sql` mengganti `d4_current_role()` s
 
 **Butuh izin PO dan pemberitahuan di grup WEB DEV**, karena fungsi ini dibaca oleh semua policy D4 di database bersama.
 
-Sejak 7 Des 2026 aplikasi sandbox sudah memperlakukan HR Manager sebagai HR tanpa migrasi ini (`effectiveRole` di `modules/d4/shared/rules.ts`), sehingga finalisasi dan revisi Daily KPI sudah berjalan karena policy insert `d4_kpi_assessments` menerima HR maupun MANAGER. Migrasi ini tetap dibutuhkan untuk dua hal: peran di database menjadi HR (policy lain dan view `d4_user_access` membaca nilai yang sama) dan Buka Kembali Periode oleh HR Manager, karena policy insert `d4_period_reopenings` hanya menerima HR dari database. Setelah migrasi diterapkan, `effectiveRole` tidak mengubah apa pun. Karena tombol Buka Kembali Periode sudah tampil untuk HR Manager, terapkan migrasi ini sebelum atau bersamaan dengan `20261124150000`, bukan sesudahnya; bila `20261124150000` diterapkan lebih dulu, HR Manager menerima 403 dari database saat membuka kembali periode.
+Sejak 7 Des 2026 aplikasi sandbox sudah memperlakukan HR Manager sebagai HR tanpa migrasi ini (`effectiveRole` di `modules/d4/shared/rules.ts`), sehingga finalisasi dan revisi Daily KPI sudah berjalan karena policy insert `d4_kpi_assessments` menerima HR maupun MANAGER. Migrasi ini tetap dibutuhkan supaya peran di database menjadi HR (policy lain dan view `d4_user_access` membaca nilai yang sama). Setelah migrasi diterapkan, `effectiveRole` tidak mengubah apa pun.
 
-- **Alasan:** sejak PR #111 hanya HR yang dapat memfinalisasi Performance Review dari Daily KPI dan membuka kembali periode. Pola `*-MGR` membuat semua HR Manager menjadi Manager, sedangkan HR hanya `POS-HR`, sehingga tidak ada akun HR Manager yang dapat memfinalisasi. Pratinjau fixture justru memakai HR Manager sebagai aktor HR.
-- **Yang berubah:** hanya peran akun berjabatan `HCC-HR-MGR`, dengan syarat `20261120120000` sudah diterapkan. Bila belum, migrasi ini sekaligus membawa filter registrasi APPROVED/PROVISIONED, sehingga akun PENDING juga kehilangan peran; karena itu urutan di bawah wajib diikuti. HR dan Manager berbeda pada dua aksi saja: finalisasi Daily KPI dan Buka Kembali Periode (API, UI, dan policy insert `d4_period_reopenings`). Hak baca dan aksi tulis lain sama, dan aturan "tidak untuk diri sendiri" tetap berlaku.
-- **Urutan:** pastikan dahulu `20261120120000` sudah diterapkan, karena definisi ini mempertahankan filter registrasi APPROVED/PROVISIONED dari migrasi itu. Buka Kembali Periode juga membutuhkan `20261124150000` (tabel `d4_period_reopenings` dan policy insert khusus HR); tanpa migrasi itu HR Manager dapat memfinalisasi, tetapi penyimpanan pembukaan periode tetap dijawab `REOPENING_NOT_READY`. Aplikasi tidak perlu di-deploy ulang; peran dibaca dari database pada setiap request.
+- **Alasan:** sejak PR #111 hanya HR yang dapat memfinalisasi Performance Review dari Daily KPI. Pola `*-MGR` membuat semua HR Manager menjadi Manager, sedangkan HR hanya `POS-HR`, sehingga tidak ada akun HR Manager yang dapat memfinalisasi. Pratinjau fixture justru memakai HR Manager sebagai aktor HR.
+- **Yang berubah:** hanya peran akun berjabatan `HCC-HR-MGR`, dengan syarat `20261120120000` sudah diterapkan. Bila belum, migrasi ini sekaligus membawa filter registrasi APPROVED/PROVISIONED, sehingga akun PENDING juga kehilangan peran; karena itu urutan di bawah wajib diikuti. HR dan Manager berbeda pada satu aksi saja: finalisasi Daily KPI (Buka Kembali Periode dihapus 8 Des 2026). Hak baca dan aksi tulis lain sama, dan aturan "tidak untuk diri sendiri" tetap berlaku.
+- **Urutan:** pastikan dahulu `20261120120000` sudah diterapkan, karena definisi ini mempertahankan filter registrasi APPROVED/PROVISIONED dari migrasi itu. Aplikasi tidak perlu di-deploy ulang; peran dibaca dari database pada setiap request.
 - **Cek sebelum (read-only), simpan hasilnya untuk rollback:**
 
   ```sql
   select pg_get_functiondef('public.d4_current_role'::regproc);
   -- Definisi harus sudah memuat registration_status in ('APPROVED', 'PROVISIONED'); bila belum, terapkan 20261120120000 dahulu.
-  select to_regclass('public.d4_period_reopenings');
-  -- null berarti 20261124150000 belum diterapkan.
   ```
 - **Diuji lokal:** Postgres 16, sepuluh akun uji dengan fungsi lama dan baru. Hanya HR Manager yang berubah (MANAGER menjadi HR). `POS-HR` dan `DEMO-D3-HR` tetap HR, Tax Manager tetap Manager, Director tetap Management, Associate Officer HR (`HCC-HRA-*`) dan pegawai lain tetap Employee, akun PENDING dan nonaktif tetap tanpa peran. Menjalankan file dua kali tidak menimbulkan galat.
 - **Cek sesudah (read-only):**

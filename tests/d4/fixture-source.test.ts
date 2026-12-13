@@ -180,6 +180,18 @@ describe("development and training (fixture)", () => {
     await expect(source.createDevelopment(draft)).rejects.toThrow(/belum selesai/);
   });
 
+  // Katalon TC-D4-004-01 reran with one source and objective on 24 and 30 Nov 2026 and left four to five identical requirements.
+  it("returns the open requirement with the same source and objective instead of a copy", async () => {
+    const needs = async () => latestDevelopment(await source.loadSnapshot()).filter((item) => item.employeeId === HOLLY);
+    const draft = { employeeId: HOLLY, sourceType: "role_change" as const, sourceRef: ALFA, objective: "Naikkan perencanaan strategis", priority: "High" as const, notes: "", pic: "Mrs. Maya" };
+    const before = (await needs()).length;
+    const { id: first } = await source.createDevelopment(draft);
+    expect(await source.createDevelopment({ ...draft, objective: "  naikkan  PERENCANAAN strategis " })).toEqual({ id: first, existing: true });
+    expect(await needs()).toHaveLength(before + 1);
+    expect((await source.createDevelopment({ ...draft, employeeId: ALFA })).id).not.toBe(first);
+    expect((await source.createDevelopment({ ...draft, sourceRef: MERCURY })).existing).toBeUndefined();
+  });
+
   it("moves the requirement with its trainings and refuses a manual status (13 Nov 2026)", async () => {
     const status = async () => latestDevelopment(await source.loadSnapshot()).find((item) => item.needId === "FIX-D4-DEV-001")!.status;
     expect(await status()).toBe("Planned"); // FIX-D4-TRN-001 is Planned

@@ -15,7 +15,7 @@ import { useLanguage } from "../i18n/LanguageProvider";
 import { LanguageToggle } from "../i18n/LanguageToggle";
 import { IdleLogout } from "./IdleLogout";
 import { useVisitedPages } from "./layout";
-import { cx, slug } from "./primitives";
+import { buttonClass, cx, slug } from "./primitives";
 
 // People Dashboard first: it is the HR landing page and the summary the other five pages feed (decision 13 Nov 2026).
 export const D4_MENU = [
@@ -212,7 +212,7 @@ function NotificationBell() {
       {items.length ? items.map((item) => <Link key={item.id} href={item.href} onClick={close} data-testid="notification-item" className="block rounded-xl px-3 py-2.5 hover:bg-muted">
         <span className="flex items-center gap-2 text-sm font-semibold text-ink"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-danger" />{item.title}</span>
         <span className="mt-0.5 block text-xs text-ink-2">{item.text}</span>
-        <span className="mt-2 inline-block text-xs font-semibold text-primary-600">{item.action}</span>
+        <span className={cx("mt-2", buttonClass("secondary", "sm"))}>{item.action}</span>
       </Link>) : <p className="px-3 py-2.5 text-sm text-ink-3">{t("Tidak ada notifikasi.")}</p>}
     </div>}
   </div>;

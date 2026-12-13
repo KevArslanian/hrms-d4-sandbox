@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { compareCompetencies } from "@/modules/d4/competency/service";
 import { indicatorsFor, KPI_V51_CATALOG } from "@/modules/d4/kpi/catalog";
 import { d4ReferenceFixture } from "@/modules/d4/shared/fixtures";
@@ -24,8 +24,12 @@ let source: D4DataSource;
 beforeEach(() => {
   // The fixture source waits 250 ms per read to imitate the network; run it immediately.
   vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void) => { run(); return 0; }) as unknown as typeof setTimeout);
+  // A fixed day: October is still open (period rule, 24 Nov 2026) and the fixture's Daily KPI fills 1 to 6 November.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-15T03:00:00Z"));
   source = createFixtureSource();
 });
+afterEach(() => { vi.useRealTimers(); });
 
 async function latestIsmiAssessment() {
   return [...(await source.loadSnapshot()).competency].filter((item) => item.employeeId === ALFA).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
@@ -44,7 +48,7 @@ describe("competency gap is not resolved automatically", () => {
     await expect(source.closeDevelopment("FIX-D4-DEV-001")).rejects.toThrow(/level saat ini 2/);
     await source.createEvaluation({ employeeId: ALFA, period: "2026-10", evaluationDate: "2026-10-01", evaluator: "x", status: "completed", reviewStatus: "Needs Review", overallScore: 5, aspects: [], generalNotes: "Sangat baik.", evidenceReference: null });
     const lines = indicatorsFor({ rows: KPI_V51_CATALOG }, 10).map((row) => ({ indicator_order: row.indicator_order, kpi_name: row.kpi_name, weight_percent: row.weight_percent, target: "", actual: "", raw_score: 5, comment: "" }));
-    await source.createKpiAssessment({ employeeId: ALFA, roleOrder: 10, period: "2026-10", status: "completed", lines, generalNotes: "Catatan uji.", evidenceReference: "DOC-1" });
+    await source.createKpiAssessment({ employeeId: ALFA, roleOrder: 10, period: "2026-11", status: "completed", lines, generalNotes: "Catatan uji.", evidenceReference: "DOC-1" });
 
     const snapshot = await source.loadSnapshot();
     expect(latestTraining(snapshot).find((item) => item.trainingId === "FIX-D4-TRN-001")?.status).toBe("Completed");

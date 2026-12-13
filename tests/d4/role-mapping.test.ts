@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { effectiveRole } from "@/modules/d4/shared/rules";
 
-// The D4 role comes from d4_current_role() in the database, and only HR finalizes Daily KPI and reopens periods.
+// The D4 role comes from d4_current_role() in the database, and only HR finalizes Daily KPI.
 // '%-MGR' once made the HR Manager a MANAGER, so no HR Manager could finalize (6 Dec 2026). A later migration that
 // redefines the function must keep HCC-HR-MGR in the HR list, ahead of the '%-MGR' pattern.
 describe("d4_current_role mapping", () => {
