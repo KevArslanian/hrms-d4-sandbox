@@ -101,6 +101,8 @@ export interface D4LiveSnapshot {
   readonly trainingVersions: readonly TrainingVersion[];
   /** Undefined when D3's notes could not be read; the rest of D4 still loads. */
   readonly d3Feedback?: readonly D3Feedback[];
+  /** The account's role in D3 (d3_user_access), which is what D3's RLS on those notes goes by: null when the account is not in D3, undefined when it was not read. */
+  readonly d3Role?: string | null;
 }
 
 export function latestDevelopment(snapshot: Pick<D4LiveSnapshot, "developmentVersions">): DevelopmentNeedVersion[] {

@@ -103,7 +103,7 @@ function toTrainingVersions(trainingRows: readonly RawTraining[], trainingVersio
 interface RawD3Feedback { id: number | string; employee_id: string; given_by: string | null; date: string; title: string | null; feedback_type: string; category: string | null; feedback_text: string | null; follow_up_text: string | null; target_date: string | null; follow_up_status: string | null; progress_note: string | null; created_at: string }
 interface RawD3Link { b2_register_id: string; employee_id: string }
 interface RawD3Person { id: string; full_name: string | null }
-interface RawD3FeedbackSet { feedback: RawD3Feedback[]; links: RawD3Link[]; people: RawD3Person[] }
+interface RawD3FeedbackSet { feedback: RawD3Feedback[]; links: RawD3Link[]; people: RawD3Person[]; role?: string | null }
 
 /** Notes of D3 employees who have a D4 account; the rest have no profile in D4 to show them on. */
 export function toD3Feedback(set: RawD3FeedbackSet | undefined, reference: ReferenceDataSnapshot): D3Feedback[] | undefined {
@@ -187,7 +187,7 @@ export class SupabaseD4Repository implements ReferenceDataRepository {
       // "*": naming follow_up would fail the whole snapshot before migration 20261020130000.
       allRows(() => this.client.from("d4_training_versions").select("*").order("created_at", { ascending: false }).order("id")),
       allRows(() => this.client.from("d4_kpi_daily_entries").select("id,employee_id,entry_date,period,definition_version,role_order,role_name,lines,overall_score,created_at").order("created_at", { ascending: false }).order("id")),
-    ]), this.loadD3Feedback()]);
+    ]), this.loadD3Feedback(user.id)]);
     if (accessError) throw databaseError(accessError, "Hak akses");
     if (!access) throw new ApiError("FORBIDDEN", "Anda sudah login, tetapi akun ini belum punya akses ke data HRMS. Hubungi admin HRMS untuk mengaktifkan role Anda.");
     const kpiRows = take(kpiResult, "KPI") as RawKpi[];
@@ -239,7 +239,7 @@ export class SupabaseD4Repository implements ReferenceDataRepository {
     const trainingVersions = toTrainingVersions(trainingRows, trainingVersionRows, actor);
     const actorPosition = reference.positions.find((position) => position.id === reference.employees.find((employee) => employee.id === access.employee_id)?.positionId);
     return { reference, role: effectiveRole(access.app_role, actorPosition?.code), actorEmployeeId: access.employee_id,
-      kpi, kpiAssessments, kpiDaily, performance, competency, developmentVersions, trainingVersions, d3Feedback: toD3Feedback(feedbackRows, reference) };
+      kpi, kpiAssessments, kpiDaily, performance, competency, developmentVersions, trainingVersions, d3Feedback: toD3Feedback(feedbackRows, reference), d3Role: feedbackRows?.role };
   }
 
   /**
@@ -247,14 +247,16 @@ export class SupabaseD4Repository implements ReferenceDataRepository {
    * (HR all, a manager their direct reports, an employee their own, Management nothing).
    * A failure leaves the notes out instead of failing the whole snapshot.
    */
-  private async loadD3Feedback(): Promise<RawD3FeedbackSet | undefined> {
-    const [feedback, links, people] = await Promise.all([
+  private async loadD3Feedback(userId: string): Promise<RawD3FeedbackSet | undefined> {
+    const [feedback, links, people, d3Access] = await Promise.all([
       allRows(() => this.client.from("d3_employee_feedback").select("id,employee_id,given_by,date,title,feedback_type,category,feedback_text,follow_up_text,target_date,follow_up_status,progress_note,created_at").order("id")),
-      allRows(() => this.client.from("d3_b2_employee_sources").select("b2_register_id,employee_id").order("employee_id")),
+      allRows(() => this.client.from("d3_b2_employee_sources").select("b2_register_id,employee_id").order("b2_register_id")),
       allRows(() => this.client.from("d3_employee").select("id,full_name").order("id")),
+      // D3's own role for this account can differ from its D4 role; the card's empty text goes by it.
+      this.client.from("d3_user_access").select("app_role").eq("auth_user_id", userId).maybeSingle(),
     ]);
-    if (feedback.error || links.error || people.error || !feedback.data || !links.data || !people.data) return undefined;
-    return { feedback: feedback.data as RawD3Feedback[], links: links.data as RawD3Link[], people: people.data as RawD3Person[] };
+    if (feedback.error || links.error || people.error || d3Access.error || !feedback.data || !links.data || !people.data) return undefined;
+    return { feedback: feedback.data as RawD3Feedback[], links: links.data as RawD3Link[], people: people.data as RawD3Person[], role: (d3Access.data as { app_role: string } | null)?.app_role ?? null };
   }
 
   /**

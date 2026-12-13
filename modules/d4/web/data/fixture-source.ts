@@ -193,6 +193,7 @@ function initialSnapshot(): D4LiveSnapshot {
     developmentVersions: developmentFixtureVersions,
     trainingVersions: trainingFixtureVersions,
     d3Feedback: feedbackFixture(alfa, dian, desty),
+    d3Role: FIXTURE_ROLE,
   };
 }
 

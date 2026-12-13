@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { d4ReferenceFixture } from "@/modules/d4/shared/fixtures";
+import { ownRecords } from "@/modules/d4/server/snapshot";
 import { toD3Feedback } from "@/modules/d4/supabase/repository";
 import { feedbackOf } from "@/modules/d4/web/features/dashboard/D3FeedbackCard";
 
@@ -52,5 +53,17 @@ describe("D3 notes shown in D4", () => {
     expect(employee.d3Feedback?.every((item) => item.employeeId === employee.actorEmployeeId)).toBe(true);
     expect((await fixtureAs("MANAGER")).d3Feedback).toEqual([]);
     expect((await fixtureAs("MANAGEMENT")).d3Feedback).toEqual([]);
+  });
+
+  it("keeps an employee to their own D3 notes on the server too, whatever role the account has in D3", async () => {
+    const hr = await fixtureAs("HR");
+    const asEmployee = ownRecords({ ...hr, role: "EMPLOYEE", actorEmployeeId: ALFA });
+    expect(asEmployee.d3Feedback?.length).toBeGreaterThan(0);
+    expect(asEmployee.d3Feedback?.every((item) => item.employeeId === ALFA)).toBe(true);
+  });
+
+  it("passes the account's D3 role along so the card can explain an empty list", async () => {
+    expect((await fixtureAs("MANAGEMENT")).d3Role).toBe("MANAGEMENT");
+    expect(toD3Feedback({ feedback: [], links: [], people: [], role: null }, d4ReferenceFixture)).toEqual([]);
   });
 });
