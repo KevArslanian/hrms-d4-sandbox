@@ -220,7 +220,7 @@ export function TrainingDetailPage({ trainingId }: { trainingId: string }) {
   const visible = new Set(visibleEmployees(snapshot).map((item) => item.id));
   const session = sessionMembers(trainings(snapshot).filter((item) => visible.has(item.employeeId)), record);
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Training Tracking"), href: "/training" }, { label: t("Detail") }]} backHref="/training"
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Training Tracking"), href: "/training" }, { label: t("Detail") }]}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), record.activity]} status={record.status}
       actions={<>
         <ButtonLink href={`/training/${record.trainingId}/history`} icon={<History className="size-4" />} testId="view-history">{t("View History")}</ButtonLink>
@@ -255,7 +255,7 @@ export function TrainingDetailPage({ trainingId }: { trainingId: string }) {
             data-testid={`btn-record-${pending === "result" ? "result" : pending === "follow-up" ? "follow-up" : "reassessment"}`}>{pending === "result" ? t("Record Result") : pending === "follow-up" ? t("Record Follow-up") : t("Record Reassessment")}</Button></div>}
         </Card>}
         {notPassed && followUp && <Card title={t("Follow-up")} testId="training-follow-up">
-          <p className="text-sm text-ink"><span data-testid="follow-up-value" className="font-semibold">{followUp.followUp && t(followUp.followUp)}</span> · {formatDate(followUp.createdAt, language)} · {followUp.actor}</p>
+          <p className="text-sm text-ink"><span data-testid="follow-up-value" className="font-semibold">{followUp.followUp && t(followUp.followUp)}</span> · {formatDateTime(followUp.createdAt, language)} · {followUp.actor}</p>
           {followUp.notes && <ClampedText className="mt-2 text-sm text-ink-2">{followUp.notes}</ClampedText>}
           {retrainings.map((item) => <div key={item.trainingId} data-testid={`retraining-${item.trainingId}`} className="mt-3"><SourceChip label="Retraining" reference={`${item.activity} · ${t(statusLabel(item.status))}`} href={`/training/${item.trainingId}`} /></div>)}
         </Card>}
@@ -284,7 +284,7 @@ export function TrainingHistoryPage({ trainingId }: { trainingId: string }) {
   const employee = record && employeeById(snapshot, record.employeeId);
   if (!record || !employee || !visibleEmployees(snapshot).some((item) => item.id === employee.id)) return <NotFound what={t("Training")} backHref="/training" backLabel={t("Back to Training Tracking")} />;
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Training Tracking"), href: "/training" }, { label: t("History") }]} backHref={`/training/${record.trainingId}`}
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Training Tracking"), href: "/training" }, { label: t("Detail"), href: `/training/${record.trainingId}` }, { label: t("History") }]}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), record.activity]} status={record.status} />
     <Card title={t("Training history")} testId="status-history">
       <Timeline empty={t("Belum ada revisi.")} entries={trainingHistory(snapshot, record.trainingId).map((item) => ({

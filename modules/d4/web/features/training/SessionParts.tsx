@@ -10,7 +10,7 @@ import { msg } from "../../../shared/text";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { sessionPeople } from "./rows";
 import { Button, Notice, StatusBadge } from "../../ui/primitives";
-import { FormModal } from "../../ui/forms";
+import { FormModal, SuggestField } from "../../ui/forms";
 
 const STATUS_ORDER = ["Planned", "In Progress", "Completed", "Cancelled"];
 
@@ -107,21 +107,28 @@ function useOpenSessions(): OpenSession[] {
 }
 
 /**
- * Under every Training / activity field. A session only groups when the name and date match, so a name typed slightly
- * differently made a second "session" of the same training. The field suggests the names of open sessions (pass `listId`
- * to the input's `list`), and says when the name and date join one, or which date to pick to join it.
- * `min` and `max` are the dates the form accepts, so it never offers a date the save refuses. `blocked`: the form's
- * requirements are already on the typed session, so it does not invite them to join it.
+ * The Training / activity field of every training form. A session only groups when the name and date match, so a name
+ * typed slightly differently made a second "session" of the same training; the field suggests the names of open
+ * sessions. It used the browser's own suggestion list, which drew a dark popup and an arrow on a field people type into
+ * (lecturer review, 12 Dec 2026), so it uses the design-system list without the arrow.
  */
-export function SessionHint({ listId, activity, date, min, max, blocked, onPickDate }: { listId: string; activity: string; date: string; min?: string; max?: string; blocked?: boolean; onPickDate: (date: string) => void }) {
+export function SessionActivityField({ label, testId, value, onChange, error }: { label: string; testId: string; value: string; onChange: (value: string) => void; error?: string }) {
+  const names = [...new Set(useOpenSessions().map((item) => item.activity))];
+  return <SuggestField label={label} testId={testId} required maxLength={200} value={value} onChange={onChange} suggestions={names} chevron={false} error={error} className="sm:col-span-2" />;
+}
+
+/**
+ * Under every Training / activity field: says when the name and date join an open session, or which date to pick to
+ * join it. `min` and `max` are the dates the form accepts, so it never offers a date the save refuses. `blocked`: the
+ * form's requirements are already on the typed session, so it does not invite them to join it.
+ */
+export function SessionHint({ activity, date, min, max, blocked, onPickDate }: { activity: string; date: string; min?: string; max?: string; blocked?: boolean; onPickDate: (date: string) => void }) {
   const { t, language } = useLanguage();
   const sessions = useOpenSessions();
-  const names = [...new Set(sessions.map((item) => item.activity))];
   const typed = activity.trim() && trainingSessionKey({ activity, date: "" });
   const sameName = typed ? sessions.filter((item) => trainingSessionKey({ activity: item.activity, date: "" }) === typed && (!min || item.date >= min) && (!max || item.date <= max)) : [];
   const joins = !blocked && sameName.find((item) => item.date === date);
   return <>
-    <datalist id={listId}>{names.map((name) => <option key={name} value={name} />)}</datalist>
     {joins ? <div className="sm:col-span-2"><Notice><span data-testid="session-join-hint">{t("Masuk ke sesi yang sudah ada: {activity}, {date}, {count} peserta.", { activity: joins.activity, date: formatDate(joins.date, language), count: joins.count })}</span></Notice></div>
       : !blocked && sameName.some((item) => item.date !== date) && <div className="sm:col-span-2"><Notice>
         <span data-testid="session-date-hint">{t("Sesi dengan nama ini ada pada tanggal lain. Pilih tanggalnya agar peserta tergabung:")}</span>{" "}

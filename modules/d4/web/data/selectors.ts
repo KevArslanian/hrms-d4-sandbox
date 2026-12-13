@@ -365,9 +365,9 @@ export function formatDate(value: string | undefined, language?: Language | null
   return Number.isNaN(date.getTime()) ? value : `${date.getDate()} ${(language === "id" ? MONTH_LOCAL_ID : MONTH_LOCAL).format(date)} ${date.getFullYear()}`;
 }
 
-const TIME_LOCAL = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const TIME_LOCAL = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-/** Date and local time of a save, so changes on the same day can be told apart. A plain date stays a date. */
+/** Date and local time of a save, to the second (lecturer review, 12 Dec 2026), so changes close together can be told apart. A plain date stays a date. */
 export function formatDateTime(value: string | undefined, language?: Language | null): string {
   if (!value || value.length === 10) return formatDate(value, language);
   const date = new Date(value);

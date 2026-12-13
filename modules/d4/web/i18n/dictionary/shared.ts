@@ -64,7 +64,6 @@ export const shared = {
   "Actions for {name}": { id: "Aksi untuk {name}" },
   "Actual": { id: "Aktual" },
   "Add Training": { id: "Tambah Training" },
-  "Back": { id: "Kembali" },
   "Belum ada revisi.": { en: "No revisions yet." },
   "Cancel": { id: "Batal" },
   "Catalog": { id: "Katalog" },
