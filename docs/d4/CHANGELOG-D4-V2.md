@@ -1206,3 +1206,13 @@ Sumber: Delta 13 Des 2026, meneruskan masukan "katanya komentar itu dari D3 buka
 - **Data live saat diperiksa (13 Des, baca saja):** 33 catatan dari 7 akun HR; 15 catatan untuk 8 pegawai yang punya akun D4. Belum ada catatan dari atasan. Masukan bahwa pegawai saling memberi komentar tidak sesuai aturan D3: yang boleh menulis hanya HR dan atasan langsung.
 - **Pengecekan:** test `tests/d4/d3-feedback.test.ts` (pencocokan akun, pemberi tidak terbaca, urutan, aturan baca per peran di data contoh); preview 1440 px dan 375 px dalam ID dan EN, termasuk teks 2.000 karakter, kata tanpa spasi, dan 11 catatan (satu halaman lebih satu baris). Peran Pegawai, Manager, dan Management dicek lewat test data contoh, belum dibuka di layar.
 - **Katalon:** `data-testid` baru saja (`card-d3-feedback`, `d3-feedback-*`); tidak ada objek lama yang berubah.
+
+## Catatan D3 milik sendiri tampil, dan alasan kartu kosong lebih jelas · 13 Des 2026
+
+Sumber: cek situs live bersama Delta 13 Des 2026 setelah PR #131. Profil Angela Dellarosa (4 catatan di D3) menampilkan kartu kosong "Belum ada catatan".
+
+- **Penyebab 1, peran berbeda:** akun Deltaoga Putra berperan HR di D4 (dari posisinya), tetapi di D3 (`d3_user_access`) masih EMPLOYEE. RLS D3 hanya memberi pegawai catatan miliknya sendiri, jadi catatan pegawai lain memang tidak dikirim D3. Sebaliknya, akun yang HR di D3 (misalnya Prabowo Subinarto) bisa membaca 33 catatan, tetapi di D4 hanya melihat profilnya sendiri. Dicek dengan meniru sesi kedua akun di database (baca saja, transaksi dibatalkan).
+- **Penyebab 2, bug D4:** RLS D3 tidak memberi pegawai baris miliknya di `d3_b2_employee_sources`, sehingga 2 catatan untuk akun itu sendiri gagal dicocokkan. Kini catatan milik sendiri dicocokkan lewat baris `d3_user_access` akun itu (`employee_id`).
+- **Teks kosong:** akun yang di D3 berperan pegawai dan membuka profil orang lain kini membaca bahwa D3 hanya memberi catatan miliknya sendiri, bukan "Belum ada catatan".
+- **Belum diubah:** agar HR di D4 melihat catatan semua pegawai, ada dua jalan: tim D3 mengubah peran akun HR D4 di `d3_user_access`, atau D4 membuat view baca seperti `d4_employee_skills` yang menyaring dengan peran D4. Jalan kedua adalah migrasi dan butuh izin PO.
+

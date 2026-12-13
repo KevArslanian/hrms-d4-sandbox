@@ -66,4 +66,9 @@ describe("D3 notes shown in D4", () => {
     expect((await fixtureAs("MANAGEMENT")).d3Role).toBe("MANAGEMENT");
     expect(toD3Feedback({ feedback: [], links: [], people: [], role: null }, d4ReferenceFixture)).toEqual([]);
   });
+
+  it("matches an employee's own notes through their own D3 access row when D3 hides their source link", () => {
+    const notes = toD3Feedback({ feedback: [row(1, D3_ALFA), row(2, D3_NO_ACCOUNT)], links: [], people: [], role: "EMPLOYEE", ownD3Id: D3_ALFA }, d4ReferenceFixture, ALFA);
+    expect(notes?.map((item) => [item.id, item.employeeId])).toEqual([["1", ALFA]]);
+  });
 });

@@ -171,6 +171,7 @@ export const dashboard = {
   "Akun Anda belum terdaftar di D3, jadi catatan dari D3 tidak bisa dibaca.": { en: "Your account is not registered in D3, so notes from D3 cannot be read." },
   "D3 tidak menampilkan catatan tentang akun Manager sendiri; catatan hanya terlihat untuk bawahan langsung Anda.": { en: "D3 does not show notes about a manager's own account; you only see notes about your direct reports." },
   "Peran akun Anda di D3 tidak punya akses baca ke catatan ini.": { en: "Your account's role in D3 cannot read these notes." },
+  "Di D3 akun Anda tercatat sebagai pegawai, jadi D3 hanya memberikan catatan untuk Anda sendiri. Catatan pegawai lain baru tampil bila peran akun Anda di D3 adalah HR.": { en: "In D3 your account is an employee, so D3 only gives your own notes. Other employees' notes appear once your account's role in D3 is HR." },
   "Belum ada catatan yang bisa Anda lihat. D3 hanya menampilkan catatan untuk bawahan langsung Anda.": { en: "No notes you can see yet. D3 only shows notes about your direct reports." },
   "Belum ada catatan dari HR atau atasan untuk Anda.": { en: "No notes from HR or your manager yet." },
   "Belum ada catatan dari HR atau atasan untuk pegawai ini.": { en: "No notes from HR or a manager for this employee yet." },
