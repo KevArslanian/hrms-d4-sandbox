@@ -1,7 +1,6 @@
 "use client";
 
 import { HIGH_ABOVE, performanceBand, scaleMaxOf, scoreText, UNDER_BELOW } from "../../../kpi/scale";
-import Link from "next/link";
 import { History, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { catalogFor } from "../../../kpi/catalog";
@@ -12,7 +11,7 @@ import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { canFinalize, developmentNeeds, employeeById, employeeMeta, evaluationsOf, formatDate, formatDateTime, formatGap, formatPeriod, formatScorecard, thisMonth } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { DetailHeader, NotFound } from "../../ui/layout";
-import { Button, ButtonLink, Card, ClampedText, DetailField, InfoGrid, Notice, SourceChip, StatusBadge } from "../../ui/primitives";
+import { Button, ButtonLink, Card, ClampedText, DetailField, InfoGrid, Notice, SavedNotice, SourceChip, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal } from "./FinalizeDailyModal";
 import { LineComment, targetLabel, weighted } from "./KpiFormModal";
 
@@ -33,7 +32,7 @@ export function SavedScorecardNotice({ scorecard }: { scorecard?: KpiAssessment 
   const snapshot = useSnapshot();
   const { t, language } = useLanguage();
   if (!scorecard) return null;
-  return <div data-testid="saved-scorecard"><Notice>{t("Performance Review {name} · {period} tersimpan ({score}).", { name: employeeById(snapshot, scorecard.employeeId)?.fullName ?? "", period: formatPeriod(scorecard.period, language), score: formatScorecard(scorecard) })} <Link href={`/performance/scorecard/${scorecard.id}`} className="font-semibold underline">{t("View Detail")}</Link></Notice></div>;
+  return <SavedNotice testId="saved-scorecard" text={t("Performance Review {name} · {period} tersimpan ({score}).", { name: employeeById(snapshot, scorecard.employeeId)?.fullName ?? "", period: formatPeriod(scorecard.period, language), score: formatScorecard(scorecard) })} href={`/performance/scorecard/${scorecard.id}`} />;
 }
 
 export function KpiDetailPage({ id }: { id: string }) {

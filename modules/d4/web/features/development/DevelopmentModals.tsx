@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import type { DevelopmentNeedVersion, DevelopmentPriority, DevelopmentSourceType } from "../../../development/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
@@ -9,7 +8,7 @@ import { msg, plainText, type Translate } from "../../../shared/text";
 import { assessableEmployees, currentGap, DEFAULT_SOURCE_TYPE, developmentById, developmentNeeds, employeeById, formatDate, formatPeriod, latestCurrentPositionAssessment, objectiveFromFinding, objectiveWithMethod, positionOf, scorecardsOf, sourceFinding, sourceTypeLabel, today, trainings, type Snapshot } from "../../data/selectors";
 import { FormError, FormModal, ModalActions, ReadOnlyField, SearchSelectField, SelectField, SuggestField, TextAreaField, TextField } from "../../ui/forms";
 import { useLanguage } from "../../i18n/LanguageProvider";
-import { Notice, statusLabel } from "../../ui/primitives";
+import { ButtonLink, Notice, statusLabel } from "../../ui/primitives";
 import { picOptions } from "./rows";
 
 const DUPLICATE_NOTICE = msg("Requirement dengan sumber dan tujuan yang sama masih terbuka. Menyimpan tidak membuat salinan baru, dan Prioritas, Metode, PIC, serta Catatan di form ini tidak ikut tersimpan; ubah lewat requirement tersebut.");
@@ -81,6 +80,7 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
   const [touched, setTouched] = useState(false);
   const options = useMemo(() => sourceOptions(snapshot, employee, type, t), [snapshot, employee, type, t]);
   const selectedEmployee = employeeById(snapshot, employee);
+  const needsAssessment = type === "competency_gap" && selectedEmployee && !latestCurrentPositionAssessment(snapshot, selectedEmployee);
   const suggestion = objectiveWithMethod(suggested, method);
   const duplicate = employee && reference && objective.trim() ? openNeedSameObjective(developmentNeeds(snapshot), { employeeId: employee, sourceType: type, sourceRef: reference, objective }) : undefined;
   function pickReference(ref: string) {
@@ -134,13 +134,16 @@ export function DevelopmentFormModal({ employeeId, sourceType, sourceRef, onClos
           {options.map((item) => <option key={item.ref} value={item.ref} disabled={item.covered}>{item.label}{item.covered ? ` · ${t("sudah ada requirement yang terbuka")}` : ""}</option>)}
         </SelectField>
         {employee && options.length > 0 && options.every((item) => item.covered) && <div className="sm:col-span-2"><Notice tone="warning">{t("Setiap gap kompetensi pegawai ini sudah memiliki development requirement yang belum selesai. Perbarui yang sudah ada di Development Requirement.")}</Notice></div>}
-        {employee && !options.length && <div className="sm:col-span-2"><Notice tone="warning">{type === "competency_gap" && selectedEmployee && !latestCurrentPositionAssessment(snapshot, selectedEmployee)
-          ? <>{t("Simpan dulu penilaian kompetensi untuk posisi aktif pegawai ini; development requirement dibuat dari gap yang sudah tersimpan.")} <Link href={`/competency/${employee}`} data-testid="link-assess-competency" className="font-semibold text-primary-600 underline">{t("Buka penilaian kompetensi pegawai ini")}</Link></>
+        {employee && !options.length && <div className="sm:col-span-2"><Notice tone="warning"
+          action={needsAssessment && <ButtonLink href={`/competency/${employee}`} size="sm" testId="assess-competency">{t("Buka penilaian kompetensi pegawai ini")}</ButtonLink>}>
+          {needsAssessment
+          ? t("Simpan dulu penilaian kompetensi untuk posisi aktif pegawai ini; development requirement dibuat dari gap yang sudah tersimpan.")
           : t("Pegawai ini belum memiliki sumber bertipe {type}. Development tidak dibuat hanya karena waktu sudah berlalu.", { type: t(sourceTypeLabel[type]) })}</Notice></div>}
         <TextField label={t("Development objective")} testId="development-objective" required maxLength={500} value={objective} onChange={(event) => setObjective(event.target.value)} placeholder={t(OBJECTIVE_EXAMPLE)}
           error={touched && !objective.trim() ? t("Development objective wajib diisi.") : undefined} className="sm:col-span-2"
           helper={`${suggested && objective === suggestion ? `${method.trim() ? t("Diisi dari gap kompetensi dan Method; boleh diubah.") : t("Diisi dari gap kompetensi; boleh diubah.")} ${t(OBJECTIVE_HINT)}` : `${t(OBJECTIVE_HINT)} ${t(OBJECTIVE_EXAMPLE)}.`}`} />
-        {duplicate && <div className="sm:col-span-2" data-testid="development-duplicate"><Notice tone="warning">{t(DUPLICATE_NOTICE)} <Link href={`/development/${duplicate.needId}`} className="font-semibold underline">{t("View Detail")}</Link></Notice></div>}
+        {duplicate && <div className="sm:col-span-2" data-testid="development-duplicate"><Notice tone="warning"
+          action={<ButtonLink href={`/development/${duplicate.needId}`} size="sm" testId="development-duplicate">{t("View Detail")}</ButtonLink>}>{t(DUPLICATE_NOTICE)}</Notice></div>}
         <PrioritySelect value={priority} onChange={setPriority} />
         <ReadOnlyField label={t("Created date")} testId="created-date" value={formatDate(today(), language)} />
         <MethodField value={method} onChange={chooseMethod} helper={t("Opsional, tetapi bila sudah diketahui akan ikut masuk ke objective sebagai cara menutup gap.")} />
