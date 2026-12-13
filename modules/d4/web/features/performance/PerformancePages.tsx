@@ -151,7 +151,7 @@ export function PerformanceDetailPage({ id }: { id: string }) {
       status={evaluationStatus(evaluation)}
       actions={<>
         <ButtonLink href={`/performance/history/${employee.id}`} icon={<History className="size-4" />} testId="view-history">{t("View History")}</ButtonLink>
-        {scorecard && <ButtonLink href={`/performance/scorecard/${scorecard.id}`} icon={<Target className="size-4" />}>Performance Review</ButtonLink>}
+        {scorecard && <ButtonLink href={`/performance/scorecard/${scorecard.id}`} icon={<Target className="size-4" />}>{t("Performance Review")}</ButtonLink>}
       </>} />
     <Notice tone="info">{t("Evaluasi ini dicatat sebelum KPI dan Notes digabung menjadi satu Performance Review. Data lama hanya dapat dibaca.")}</Notice>
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
@@ -204,19 +204,19 @@ export function PerformanceHistoryPage({ employeeId }: { employeeId: string }) {
         return <section key={period} data-testid={`history-period-${period}`}>
           <h3 className="mb-3 font-display text-sm font-semibold text-ink">{formatPeriod(period, language)} <span className="font-normal text-ink-3">· {versions.length > 1 ? t("{count} versi, yang dipakai versi terbaru", { count: versions.length }) : t("1 versi")}</span></h3>
           <Timeline empty="" entries={versions.map((item) => ({
-            id: item.id, date: formatDate(item.evaluationDate || item.createdAt, language),
+            id: item.id, date: formatDateTime(item.createdAt, language),
             title: `${item.roleName} · ${formatScorecard(item)}${revisionTag(scorecards, item, t)}`, status: scorecardStatus(item), actor: item.actor, href: `/performance/scorecard/${item.id}`,
-            body: `${t("Catalog {version} · Evaluator {name}", { version: item.definitionVersion, name: item.evaluatorName || "—" })}${item.generalNotes ? ` · ${item.generalNotes}` : ""}`,
+            body: `${t("Evaluation date")}: ${formatDate(item.evaluationDate || item.createdAt, language)} · ${t("Catalog {version} · Evaluator {name}", { version: item.definitionVersion, name: item.evaluatorName || "—" })}${item.generalNotes ? ` · ${item.generalNotes}` : ""}`,
           }))} />
         </section>;
       })}</div>
     </Card>
     {evaluations.length > 0 && <Card title={t("Legacy Evaluation history (before the merge)")} testId="evaluation-history">
       <Timeline empty="" entries={evaluations.map((item) => ({
-        id: item.id, date: `${formatPeriod(item.period, language)} · ${formatDate(item.evaluationDate || item.createdAt, language)}`,
+        id: item.id, date: formatDateTime(item.createdAt, language),
         title: `${t("Evaluation {period}", { period: formatPeriod(item.period, language) })}${revisionTag(evaluations, item, t)}`,
         status: evaluationStatus(item), actor: item.actor, href: `/performance/${item.id}`,
-        body: <>{t("Evaluator: {name}", { name: item.evaluator || "—" })}{item.generalNotes ? ` · ${item.generalNotes}` : ""}</>,
+        body: <>{t("Evaluation date")}: {formatDate(item.evaluationDate || item.createdAt, language)} · {t("Evaluator: {name}", { name: item.evaluator || "—" })}{item.generalNotes ? ` · ${item.generalNotes}` : ""}</>,
       }))} />
     </Card>}
     {linkedNeeds.length > 0 && <Card title={t("Development from Performance Review")} testId="development-linked-to-evaluations">

@@ -43,7 +43,7 @@ export function KpiDetailPage({ id }: { id: string }) {
   const [savedId, setSavedId] = useState("");
   const scorecard = (snapshot.kpiAssessments ?? []).find((item) => item.id === id);
   const employee = scorecard && employeeById(snapshot, scorecard.employeeId);
-  if (!scorecard || !employee) return <NotFound what="Performance Review" backHref="/performance" backLabel={t("Back to Performance Review")} />;
+  if (!scorecard || !employee) return <NotFound what={t("Performance Review")} backHref="/performance" backLabel={t("Back to Performance Review")} />;
   const evaluation = evaluationsOf(snapshot, employee.id).find((item) => item.period === scorecard.period);
   const needs = developmentNeeds(snapshot).filter((item) => item.sourceType === "performance_context" && item.sourceRef === scorecard.id);
   const totalWeight = scorecard.lines.reduce((sum, line) => sum + line.weight_percent, 0);

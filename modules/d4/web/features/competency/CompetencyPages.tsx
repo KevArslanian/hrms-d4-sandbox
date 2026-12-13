@@ -50,7 +50,7 @@ function ClosingRequirement({ snapshot, need }: { snapshot: Snapshot; need: Deve
   return <div className="flex max-w-[280px] flex-col items-start gap-1.5">
     <Link href={`/development/${need.needId}`} data-testid="link-gap-requirement" className="line-clamp-2 font-semibold text-primary-600 [overflow-wrap:anywhere] hover:underline">{need.objective}</Link>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><StatusBadge status={need.status} /><ReassessmentBadge snapshot={snapshot} needId={need.needId} compact /></div>
-    {training && <CellText testId="gap-training" className="text-xs text-ink-3">{`Training: ${training.activity} · ${t(statusLabel(training.status === "Completed" && training.result ? training.result : training.status))}`}</CellText>}
+    {training && <CellText testId="gap-training" className="text-xs text-ink-3">{`${t("Training")}: ${training.activity} · ${t(statusLabel(training.status === "Completed" && training.result ? training.result : training.status))}`}</CellText>}
   </div>;
 }
 
@@ -106,7 +106,7 @@ export function CompetencyListPage() {
         { key: "employee", header: t("Employee"), cell: (row) => <PersonCell name={row.employee.fullName} code={row.employee.employeeId} /> },
         { key: "position", header: t("Position"), wrap: true, cell: (row) => row.position },
         { key: "department", header: t("Department"), wrap: true, optional: true, cell: (row) => departmentOf(snapshot, row.employee)?.name ?? "—" },
-        { key: "requirements", header: "Requirement", className: "tabular-nums", optional: true, cell: (row) => row.findings.length || "—" },
+        { key: "requirements", header: t("Requirement count"), className: "tabular-nums", optional: true, cell: (row) => row.findings.length || "—" },
         // Before the assessment is saved there is no gap to count yet (K19).
         { key: "gaps", header: "Gap", className: "tabular-nums", cell: (row) => row.status === "Not Evaluated" ? "—" : row.findings.filter((item) => item.status === "Gap").length || "—" },
         { key: "status", header: t("Status"), cell: (row) => <StatusBadge status={row.status} /> },
@@ -202,7 +202,7 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
       <p data-testid="gap-logic" className="px-6 pb-4 text-xs leading-5 text-ink-3"><Bold text={t("Difference = level dimiliki − level dibutuhkan. Negatif dengan bukti berarti {gap}; level atau bukti yang belum ada berarti {insufficient}. Gap tertutup hanya bila penilaian baru menunjukkan level sudah memenuhi; requirement atau training yang Completed tidak menutupnya sendiri.")} words={{ gap: "Gap", insufficient: t("Insufficient Data") }} /></p>
       <div className="overflow-x-auto">
         <table data-testid="competency-gap-table" className="w-full text-left text-sm max-md:block md:min-w-[980px]">
-          <thead className="bg-app text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-3 max-md:hidden"><tr><th className="px-5 py-2.5">{t("Competency")}</th><th className="px-5 py-2.5">{t("Required")}</th><th className="px-5 py-2.5">{t("Actual")}</th><th className="px-5 py-2.5">{t("Difference")}</th><th className="px-5 py-2.5">{t("Evidence")}</th><th className="px-5 py-2.5">{t("Status")}</th><th className="px-5 py-2.5">Development requirement</th></tr></thead>
+          <thead className="bg-app text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-3 max-md:hidden"><tr><th className="px-5 py-2.5">{t("Competency")}</th><th className="px-5 py-2.5">{t("Required")}</th><th className="px-5 py-2.5">{t("Actual")}</th><th className="px-5 py-2.5">{t("Difference")}</th><th className="px-5 py-2.5">{t("Evidence")}</th><th className="px-5 py-2.5">{t("Status")}</th><th className="px-5 py-2.5">{t("Development Requirement")}</th></tr></thead>
           <tbody className="max-md:block">{(gap?.findings ?? []).map((finding) => {
             // The unfinished requirement first; a completed one stays visible but does not block raising a new one for a gap that remains.
             const linked = closingRequirement(needs, employee.id, finding.requirementId);
@@ -217,7 +217,7 @@ export function CompetencyDetailPage({ employeeId }: { employeeId: string }) {
               <td data-testid="gap-difference" data-label={t("Difference")} className={cx("px-5 py-3 tabular-nums", stacked, logic.difference !== null && logic.difference < 0 && "font-semibold text-danger")}>{formatDifference(logic.difference)}</td>
               <td data-label={t("Evidence")} className={cx("max-w-[240px] px-5 py-3 text-ink-2 max-md:col-span-3 max-md:max-w-none", stacked)}>{finding.evidenceNotes?.trim() || t("Belum ada bukti")}</td>
               <td data-label={t("Status")} className={cx("max-w-[220px] px-5 py-3 max-md:col-span-3 max-md:max-w-none", stacked)}><StatusBadge status={finding.status} /><span data-testid="gap-reason" className="mt-1.5 block text-xs leading-4 text-ink-3">{logic.reason}</span></td>
-              <td data-testid="gap-requirement" data-label="Development requirement" className={cx("px-5 py-3 max-md:col-span-3", stacked)}>
+              <td data-testid="gap-requirement" data-label={t("Development Requirement")} className={cx("px-5 py-3 max-md:col-span-3", stacked)}>
                 <div className="flex flex-col items-start gap-2">
                   {linked && <ClosingRequirement snapshot={snapshot} need={linked} />}
                   {!open && finding.status === "Gap" && (writer
@@ -264,7 +264,7 @@ export function CompetencyHistoryPage({ employeeId }: { employeeId: string }) {
       <Timeline empty={t("Belum ada penilaian kompetensi yang tersimpan untuk pegawai ini.")} entries={saved.map((item) => ({
         id: item.id, date: formatDateTime(item.createdAt, language), status: item.overallStatus, actor: item.actor,
         title: `${positionTitle(snapshot, item.positionId, item.positionTitle, t)} · ${item.context === "role-change" ? `${t("position change")} · ${t("Efektif {date}", { date: formatDate(item.effectiveDate, language) })}` : t("current position")}`,
-        body: [`${item.findings.length} requirement · ${item.findings.filter((finding) => finding.status === "Gap").length} gap · ${item.findings.filter((finding) => finding.status === "Bukti Belum Cukup").length} insufficient data`, assessedWithText(item.assessedWith, t)].filter(Boolean).join(" · "),
+        body: [t("{requirements} requirement · {gaps} gap · {insufficient} insufficient data", { requirements: item.findings.length, gaps: item.findings.filter((finding) => finding.status === "Gap").length, insufficient: item.findings.filter((finding) => finding.status === "Bukti Belum Cukup").length }), assessedWithText(item.assessedWith, t)].filter(Boolean).join(" · "),
       }))} />
     </Card>
   </>;

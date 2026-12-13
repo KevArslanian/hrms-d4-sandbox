@@ -35,7 +35,7 @@ export function sourceOptions(snapshot: ReturnType<typeof useSnapshot>, employee
   if (type === "role_change") return snapshot.competency.filter((item) => item.employeeId === employeeId && item.context === "role-change")
     .map((item) => ({ ref: item.id, label: t("Position change assessment · {date}", { date: formatDate(item.effectiveDate, t.language) }) }));
   return scorecardsOf(snapshot, employeeId).filter((item) => item.status === "completed")
-    .map((item) => ({ ref: item.id, label: `Performance Review ${formatPeriod(item.period, t.language)} · ${item.evaluatorName || "—"}` }));
+    .map((item) => ({ ref: item.id, label: `${t("Performance Review")} ${formatPeriod(item.period, t.language)} · ${item.evaluatorName || "—"}` }));
 }
 
 // B12 (interview D4, 14 Oct 2026): internal/external training, certification, coaching. Free text stays allowed.

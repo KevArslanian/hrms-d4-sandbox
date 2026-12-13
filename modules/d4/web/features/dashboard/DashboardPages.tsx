@@ -8,7 +8,7 @@ import type { D4LiveSnapshot, KpiAssessment, KpiDailyEntry } from "../../../supa
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { catalogFor, KPI_TARGET, type KpiCatalog } from "../../../kpi/catalog";
 import { NO_TRAINING, orgFilters, periodOptions, byProgress, byRecent, canAssess, canFinalize, canWrite, currentCompetencyStatus, currentGap, departmentOf, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScore, formatScorecard, includesText, lastSavedBy, listScore, pendingCompilation, positionOf, scorecardsOf, trainingHistory, trainings, trainingsOf, visibleEmployees } from "../../data/selectors";
-import { DataTable, PersonCell } from "../../ui/DataTable";
+import { DataTable, PagedList, PersonCell } from "../../ui/DataTable";
 import { FilterBar, FormModal, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
 import { DetailHeader, NotFound, PageHeader, Timeline } from "../../ui/layout";
 import { RowActionMenu } from "../../ui/RowActionMenu";
@@ -132,7 +132,7 @@ function PeopleDashboard() {
         // Position and department share one column so the nine summary columns fit at 1440px.
         { key: "position", header: t("Position / Department"), wrap: true, secondary: true, cell: (row) => <><span className="block">{row.position}</span><span className="block text-xs text-ink-3">{departmentOf(snapshot, row.employee)?.name ?? "—"}</span></> },
         // No Period column: every row shows the period chosen in the filter, which the filter bar already says (24 Nov 2026).
-        { key: "kpi", header: daily ? `Daily KPI (/${listScale})` : `Total KPI (/${listScale})`, className: "tabular-nums", cell: (row) => <ScoreCell scorecard={row.scorecard} compiled={row.compiled} listScale={listScale} /> },
+        { key: "kpi", header: daily ? `${t("Daily KPI")} (/${listScale})` : `Total KPI (/${listScale})`, className: "tabular-nums", cell: (row) => <ScoreCell scorecard={row.scorecard} compiled={row.compiled} listScale={listScale} /> },
         { key: "gap", header: t("Competency"), cell: (row) => <StatusBadge status={row.gap} /> },
         { key: "needs", header: t("Open dev."), className: "tabular-nums", secondary: true, cell: (row) => row.openNeeds || "—" },
         // Wraps so "Completed, awaiting follow-up" takes two lines; on one line the table scrolled sideways at 1024 and 768 px.
@@ -330,10 +330,11 @@ function AlertsCard({ snapshot, rows, period }: { snapshot: D4LiveSnapshot; rows
     </ul> : <p data-testid="alerts-empty" className="text-sm text-ink-3">{t("Tidak ada alert untuk daftar ini.")}</p>}
     {peopleFor && <FormModal title={peopleFor.title} description={[`${peopleFor.count} ${peopleFor.detail}`, writer && peopleFor.action].filter(Boolean).join(" ")} onClose={() => setPeopleFor(null)}
       footer={<Button data-testid="btn-close-alert-people" onClick={() => setPeopleFor(null)}>{t("Close")}</Button>}>
-      <ul data-testid="alert-people" className="divide-y divide-line">{peopleFor.targets.map((target) => <li key={target.href} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
+      <PagedList id="alert-people" items={peopleFor.targets} itemKey={(target) => target.href} noun="employees">{(visible) =>
+      <ul data-testid="alert-people" className="divide-y divide-line">{visible.map((target) => <li key={target.href} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
         <span className="min-w-0"><span className="block truncate text-sm text-ink">{target.name}</span>{ownNote(peopleFor, target)}</span>
         <AlertActions alert={peopleFor} target={target} canAct={canAct(peopleFor)(target)} onStart={start} />
-      </li>)}</ul>
+      </li>)}</ul>}</PagedList>
     </FormModal>}
     {form?.kind === "assign" && form.target.scorecardId && <DevelopmentFormModal employeeId={form.target.employeeId} sourceType="performance_context" sourceRef={form.target.scorecardId} onClose={() => setForm(null)}
       onSaved={(needId) => setSaved({ text: t("Development requirement untuk {name} tersimpan.", { name: form.target.name }), href: `/development/${needId}` })} />}
@@ -355,7 +356,7 @@ function AlertActions({ alert, target, canAct, onStart }: { alert: DashboardAler
  *  210 px. The page name stays in the accessible name, so a screen reader's list of links does not repeat "Open". */
 function AlertLink({ href, testId }: { href: string; testId: string }) {
   const { t } = useLanguage();
-  return <Link href={href} data-testid={testId} aria-label={t("Buka {page}", { page: ALERT_PAGES[href.split(/[/?]/)[1]] ?? "" })}
+  return <Link href={href} data-testid={testId} aria-label={t("Buka {page}", { page: t(ALERT_PAGES[href.split(/[/?]/)[1]] ?? "") })}
     className={`${ALERT_LINK} inline-flex shrink-0 items-center gap-1 whitespace-nowrap`}>{t("Buka")}<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" /></Link>;
 }
 
@@ -434,7 +435,7 @@ export function EmployeeProfilePage({ employeeId, initialPeriod = "", own = fals
         {gap?.findings.length ? <ul className="space-y-2.5">{gap.findings.map((item) => <li key={item.requirementId} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{item.competencyName} <span className="text-ink-3">· level {item.actualLevel ?? "—"} / min. {item.requiredLevel}</span></span><StatusBadge status={item.status} /></li>)}</ul>
           : <p className="text-sm text-ink-3">{t("Belum ada persyaratan untuk posisi ini.")}</p>}
       </Card>
-      <Card title="Development & Training" actions={<SourceLink href="/development" />}>
+      <Card title={t("Development & Training")} actions={<SourceLink href="/development" />}>
         {needs.length ? <ul className="space-y-3">{needs.map((need) => {
           const linked = employeeTraining.filter((item) => item.developmentNeedId === need.needId);
           return <li key={need.needId} className="rounded-xl border border-line p-3">

@@ -45,4 +45,29 @@ describe("lecturer review 12 Dec 2026", () => {
     const layout = sources.find(({ path }) => path.endsWith("ui/layout.tsx"))!.source;
     expect(layout.slice(layout.indexOf("export function Breadcrumb"), layout.indexOf("</nav>"))).toMatch(/<Link[^]*?className="[^"]*\bmin-h-9\b/);
   });
+
+  it("pages every People Dashboard dialog list with the table footer (13 Dec 2026)", () => {
+    const tiles = sources.find(({ path }) => path.endsWith("dashboard/SummaryTiles.tsx"))!.source;
+    const dashboard = sources.find(({ path }) => path.endsWith("dashboard/DashboardPages.tsx"))!.source;
+    expect(tiles.match(/<PagedList /g)?.length).toBe(4);
+    expect(dashboard).not.toMatch(/peopleFor\.targets\.map\(/);
+    expect(tiles.match(/\{rows\.map\(/g) ?? []).toEqual([]);
+    expect(tiles.match(/members\.(notReviewed|invalid|reviewed)\.map\(/g) ?? []).toEqual([]);
+  });
+
+  // Delta, 13 Dec 2026: in ID mode forms still read Development Requirement or Training. A label written straight into
+  // the markup skips the dictionary test, so look for one here. The menu labels are translated where they render.
+  it("writes no English feature name straight into a label, title, header or element text", () => {
+    const raw = /(label|title|header|placeholder|what|kind)(=|: )["`][^"`]*\b(Training|Requirement|Development|Retraining|Performance Review|Daily KPI|Competency Gap)\b|>[^<>{}]*\b(Training|Requirement|Development|Retraining)\b[^<>{}]*</;
+    const found = sources.filter(({ path }) => !path.endsWith("ui/AppShell.tsx"))
+      .flatMap(({ path, source }) => source.split("\n").filter((line) => raw.test(line) && !line.trim().startsWith("//")).map((line) => `${path}: ${line.trim().slice(0, 80)}`));
+    expect(found).toEqual([]);
+  });
+
+  it("dates every Performance Review history entry by its save time", () => {
+    const performance = sources.find(({ path }) => path.endsWith("performance/PerformancePages.tsx"))!.source;
+    expect(performance).not.toMatch(/date: [^\n]*formatDate\(item\.evaluationDate/);
+    const profile = readFileSync("modules/d4/web/features/dashboard/summary.ts", "utf8");
+    expect(profile.slice(profile.indexOf("scorecardsOf(snapshot, employeeId)"))).toMatch(/^[^]*?date: formatDateTime\(item\.createdAt/);
+  });
 });
