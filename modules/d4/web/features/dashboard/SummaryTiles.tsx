@@ -7,6 +7,7 @@ import type { DailyCompilation } from "../../../kpi/daily";
 import { performanceBand } from "../../../kpi/scale";
 import { alertHref, canAssess, canFinalize, formatDate, formatPeriod, formatScorecard, type Snapshot } from "../../data/selectors";
 import { FormModal } from "../../ui/forms";
+import { Pagination, usePaging, usePhone } from "../../ui/DataTable";
 import { Button, ButtonLink, cx, Notice, SavedNotice, StatusBadge } from "../../ui/primitives";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
 import { BulkTrainingModal } from "../training/BulkModals";
@@ -138,6 +139,14 @@ function Empty() {
   return <p data-testid="summary-dialog-empty" className="text-sm text-ink-3">{t("Tidak ada pegawai lagi di daftar ini.")}</p>;
 }
 
+/** A dialog list paged like the tables (13 Dec 2026): the Employees tile alone listed every employee, about 250 on live. */
+function Paged<T>({ items, itemKey, children }: { items: readonly T[]; itemKey: (item: T) => string; children: (visible: readonly T[]) => ReactNode }) {
+  const paging = usePaging(items, itemKey);
+  const phone = usePhone();
+  return <>{children(paging.visible)}<Pagination paging={paging} total={items.length} noun="employees" phone={phone} className="mt-2 border-t border-line" /></>;
+}
+const personKey = (row: SummaryRow) => row.employee.id;
+
 /** One line under a person: what the item is on the left, its action on the right; wraps under it on phones. */
 function Item({ testId, children, action }: { testId: string; children: ReactNode; action?: ReactNode }) {
   return <li data-testid={testId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-app px-3 py-2.5">
@@ -160,8 +169,8 @@ function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
       <span className="min-w-0 flex-1 basis-56">{t("Employee")}</span>
       <span className="flex items-center gap-3"><span className="w-32">KPI</span><span className="md:w-44">{t("Competency")}</span><span className="invisible hidden items-center gap-1 text-sm md:inline-flex">{detail}</span></span>
     </div>
-    <ul className="divide-y divide-line">
-    {rows.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+    <Paged items={rows} itemKey={personKey}>{(visible) => <ul className="divide-y divide-line">
+    {visible.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-56"><Person row={row} /></div>
       {/* Fixed widths, so KPI, badges and the link line up from row to row like table columns. The KPI column fits
           "88.35 / 100" on one line; at 96 px a decimal score broke in two on the live data. The header is hidden from
@@ -172,7 +181,7 @@ function EmployeeList({ rows }: { rows: readonly SummaryRow[] }) {
         <Link href={profileHref(row)} aria-label={t("View Detail") + ": " + row.employee.fullName} className="inline-flex items-center gap-1 font-semibold text-primary-600 hover:underline">{detail}</Link>
       </div>
     </li>)}
-    </ul>
+    </ul>}</Paged>
   </>;
 }
 
@@ -186,8 +195,8 @@ function NeedList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: read
     <span className="text-sm text-ink-2">{t("{count} requirement belum punya training.", { count: waiting.length })}</span>
     <Button variant="primary" data-testid="btn-summary-create-training-all" onClick={() => onAction({ kind: "bulk-training", needs: waiting, name: "" })}>{t("Add Training for all ({count})", { count: waiting.length })}</Button>
   </div>}
-  <ul className="divide-y divide-line">
-    {rows.map((row) => {
+  <Paged items={rows} itemKey={personKey}>{(visible) => <ul className="divide-y divide-line">
+    {visible.map((row) => {
       const writer = canAssess(snapshot, row.employee.id);
       return <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="py-4 first:pt-0 last:pb-0">
         <Person row={row} />
@@ -200,15 +209,15 @@ function NeedList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: read
         </ul>
       </li>;
     })}
-  </ul>
+  </ul>}</Paged>
   </>;
 }
 
 function TrainingList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: readonly SummaryRow[]; onAction: (action: Action) => void }) {
   const { t, language } = useLanguage();
   if (!rows.length) return <Empty />;
-  return <ul className="divide-y divide-line">
-    {rows.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="py-4 first:pt-0 last:pb-0">
+  return <Paged items={rows} itemKey={personKey}>{(visible) => <ul className="divide-y divide-line">
+    {visible.map((row) => <li key={row.employee.id} data-testid={`summary-person-${row.employee.id}`} className="py-4 first:pt-0 last:pb-0">
       <Person row={row} />
       <ul className="mt-2 space-y-2">
         {trainingsInProgress(snapshot, row.employee.id).map((training) => <Item key={training.trainingId} testId={`summary-training-${training.trainingId}`}
@@ -218,13 +227,13 @@ function TrainingList({ snapshot, rows, onAction }: { snapshot: Snapshot; rows: 
         </Item>)}
       </ul>
     </li>)}
-  </ul>;
+  </ul>}</Paged>;
 }
 
-function Section({ title, count, testId, children }: { title: string; count: number; testId: string; children: ReactNode }) {
+function Section({ title, items, testId, children }: { title: string; items: readonly SummaryRow[]; testId: string; children: (item: SummaryRow) => ReactNode }) {
   return <section data-testid={testId} className="mt-6 first:mt-0">
-    <h3 className="text-sm font-semibold text-ink">{title} <span className="font-normal tabular-nums text-ink-3">({count})</span></h3>
-    <ul className="mt-2 divide-y divide-line">{children}</ul>
+    <h3 className="text-sm font-semibold text-ink">{title} <span className="font-normal tabular-nums text-ink-3">({items.length})</span></h3>
+    <Paged items={items} itemKey={personKey}>{(visible) => <ul className="mt-2 divide-y divide-line">{visible.map(children)}</ul>}</Paged>
   </section>;
 }
 
@@ -238,8 +247,8 @@ function ReviewList({ snapshot, period, members, onAction }: { snapshot: Snapsho
   const scorecardLink = (item: SummaryRow, label: string) => item.scorecard && <Link href={`/performance/scorecard/${item.scorecard.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:underline">{label}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>;
   if (!members.notReviewed.length && !members.invalid.length && !members.reviewed.length) return <Empty />;
   return <>
-    {members.notReviewed.length > 0 && <Section title={t("Belum direview")} count={members.notReviewed.length} testId="summary-review-missing">
-      {members.notReviewed.map((item) => {
+    {members.notReviewed.length > 0 && <Section title={t("Belum direview")} items={members.notReviewed} testId="summary-review-missing">
+      {(item) => {
         const writer = canFinalize(snapshot, item.employee.id);
         const name = item.employee.fullName;
         const compiled = item.compiled;
@@ -247,22 +256,22 @@ function ReviewList({ snapshot, period, members, onAction }: { snapshot: Snapsho
           <span className="inline-flex items-center gap-2 text-sm tabular-nums text-ink">{formatScorecard({ overallScore: compiled.total, definitionVersion: compiled.definitionVersion })}<StatusBadge status="Compiled" /></span>
           {writer && <Button variant="secondary" data-testid={`btn-summary-finalize-${item.employee.id}`} onClick={() => onAction({ kind: "finalize", employeeId: item.employee.id, compiled, name })}>{t("Finalize")}</Button>}
         </> : <span data-testid={`summary-no-daily-${item.employee.id}`} className="text-sm text-ink-3">{t("Belum ada Daily KPI")}</span>);
-      })}
+      }}
     </Section>}
-    {members.invalid.length > 0 && <Section title={t("Data tidak valid")} count={members.invalid.length} testId="summary-review-invalid">
-      {members.invalid.map((item) => row(item, <>
+    {members.invalid.length > 0 && <Section title={t("Data tidak valid")} items={members.invalid} testId="summary-review-invalid">
+      {(item) => row(item, <>
         <span className="text-xs text-danger">{t("Total bobot KPI tidak 100%")}</span>
         {scorecardLink(item, t("View"))}
-      </>))}
+      </>)}
     </Section>}
-    {members.reviewed.length > 0 && <Section title={t("Sudah direview")} count={members.reviewed.length} testId="summary-review-done">
-      {members.reviewed.map((item) => {
+    {members.reviewed.length > 0 && <Section title={t("Sudah direview")} items={members.reviewed} testId="summary-review-done">
+      {(item) => {
         const band = item.scorecard && performanceBand(item.scorecard.overallScore, item.scorecard.definitionVersion);
         return row(item, <>
           <span className="inline-flex items-center gap-2 text-sm font-semibold tabular-nums text-ink">{item.scorecard && formatScorecard(item.scorecard)}{band && <StatusBadge status={band} />}</span>
           {scorecardLink(item, t("View"))}
         </>);
-      })}
+      }}
     </Section>}
     {members.noKpi.length > 0 && <div className="mt-6"><Notice>{t("{count} pegawai tidak punya KPI di katalog {period}, jadi tidak bisa direview dan tidak dihitung: {names}.", { count: members.noKpi.length, period: formatPeriod(period, language), names: members.noKpi.map((item) => item.employee.fullName).join(", ") })}</Notice></div>}
   </>;

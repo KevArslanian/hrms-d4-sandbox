@@ -45,4 +45,16 @@ describe("lecturer review 12 Dec 2026", () => {
     const layout = sources.find(({ path }) => path.endsWith("ui/layout.tsx"))!.source;
     expect(layout.slice(layout.indexOf("export function Breadcrumb"), layout.indexOf("</nav>"))).toMatch(/<Link[^]*?className="[^"]*\bmin-h-9\b/);
   });
+
+  it("pages every People Dashboard summary dialog list with the table footer (13 Dec 2026)", () => {
+    const tiles = sources.find(({ path }) => path.endsWith("dashboard/SummaryTiles.tsx"))!.source;
+    expect(tiles).toMatch(/<Pagination /);
+    expect(tiles.match(/\{rows\.map\(/g) ?? []).toEqual([]);
+    expect(tiles.match(/members\.(notReviewed|invalid|reviewed)\.map\(/g) ?? []).toEqual([]);
+  });
+
+  it("dates every Performance Review history entry by its save time", () => {
+    const performance = sources.find(({ path }) => path.endsWith("performance/PerformancePages.tsx"))!.source;
+    expect(performance).not.toMatch(/date: [^\n]*formatDate\(item\.evaluationDate/);
+  });
 });

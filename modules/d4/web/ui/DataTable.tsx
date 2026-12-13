@@ -50,6 +50,7 @@ const onPhoneChange = (listener: () => void) => {
   return () => query?.removeEventListener("change", listener);
 };
 const isPhone = () => typeof window !== "undefined" && Boolean(window.matchMedia?.(PHONE).matches);
+export const usePhone = () => useSyncExternalStore(onPhoneChange, isPhone, () => false);
 
 // The ⋮ column stays pinned to the right edge, so row actions remain reachable when long names push the table wider than the screen.
 // Its edge shadow shows only while columns are actually scrolled underneath it.
@@ -107,19 +108,11 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
   const chosenNoun = selection?.noun ?? noun;
   const chosenThings = t(chosenNoun);
   const tableLabel = label ?? things.charAt(0).toUpperCase() + things.slice(1);
-  const phone = useSyncExternalStore(onPhoneChange, isPhone, () => false);
+  const phone = usePhone();
   const cards = phone && rows.length > 0;
   const pinned = justSaved && rows[0];
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  // Other rows (a search or filter) start again at page 1; a re-render with the same rows (toast, saved edit) keeps the page.
-  const signature = rows.map(rowKey).join("\n");
-  const [pagedRows, setPagedRows] = useState(signature);
-  if (pagedRows !== signature) { setPagedRows(signature); setPage(1); }
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  const current = Math.min(page, pageCount);
-  const visible = rows.slice((current - 1) * pageSize, current * pageSize);
-  const first = rows.length ? (current - 1) * pageSize + 1 : 0;
+  const paging = usePaging(rows, rowKey);
+  const { visible } = paging;
   const scroller = useRef<HTMLDivElement>(null);
   const [covered, setCovered] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -144,7 +137,7 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
   const selectableKeys = selection ? visible.filter(selection.selectable).map(rowKey) : [];
   const allChosen = selectableKeys.length > 0 && selectableKeys.every((key) => selection!.selected.has(key));
   const some = selectableKeys.some((key) => selection!.selected.has(key)) && !allChosen;
-  const goTo = (next: number) => { if (next === current) return; setPage(next); if (selection?.selected.size) selection.onChange(new Set()); };
+  const clearSelection = () => { if (selection?.selected.size) selection.onChange(new Set()); };
   const toggle = (key: string, on: boolean) => {
     const next = new Set(selection!.selected);
     if (on) next.add(key); else next.delete(key);
@@ -204,11 +197,38 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
         <p className="max-w-md text-xs text-ink-3">{emptyText}</p>
       </div>}
     </div>}
-    {rows.length > 0 && <footer className={cx("flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 text-xs text-ink-2", cellX)}>
+    {rows.length > 0 && <Pagination paging={paging} total={rows.length} noun={noun} phone={phone} className={cx("border-t border-line", cellX)} onChange={clearSelection} />}
+  </section>;
+}
+
+/**
+ * Page state for a list: 10 rows per page by default. Other rows (a search or filter) start again at page 1; a re-render with
+ * the same rows (toast, saved edit) keeps the page. Shared by DataTable and the People Dashboard summary dialogs.
+ */
+export function usePaging<T>(rows: readonly T[], rowKey: (row: T) => string) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const signature = rows.map(rowKey).join("\n");
+  const [pagedRows, setPagedRows] = useState(signature);
+  if (pagedRows !== signature) { setPagedRows(signature); setPage(1); }
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const current = Math.min(page, pageCount);
+  return { current, pageCount, pageSize, setPage, setPageSize, visible: rows.slice((current - 1) * pageSize, current * pageSize) };
+}
+
+/** The table footer: "Showing x–y of z", Per page picker and page numbers, the same for every paged list (WCAG 3.2.4). */
+export function Pagination({ paging, total, noun, phone, className, onChange }: {
+  paging: ReturnType<typeof usePaging>; total: number; noun: string; phone: boolean; className?: string; onChange?: () => void;
+}) {
+  const { t } = useLanguage();
+  const { current, pageCount, pageSize, setPage, setPageSize } = paging;
+  const goTo = (next: number) => { if (next === current) return; setPage(next); onChange?.(); };
+  const first = total ? (current - 1) * pageSize + 1 : 0;
+  return <footer className={cx("flex flex-wrap items-center justify-between gap-3 py-3 text-xs text-ink-2", className)}>
       <div className="flex flex-wrap items-center gap-3">
-        <span data-testid="table-count">{t("Showing {first}–{last} of {total} {noun}", { first, last: Math.min(current * pageSize, rows.length), total: rows.length, noun: t(noun, { count: rows.length }) })}</span>
+        <span data-testid="table-count">{t("Showing {first}–{last} of {total} {noun}", { first, last: Math.min(current * pageSize, total), total, noun: t(noun, { count: total }) })}</span>
         {/* Label before the picker ("Per halaman [10 ▾]"), as in the class design system and Christa's reference of 4 Dec 2026. */}
-        <span className="flex items-center gap-2.5">{t("Per page")}<PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); if (selection?.selected.size) selection.onChange(new Set()); }} /></span>
+        <span className="flex items-center gap-2.5">{t("Per page")}<PageSizeSelect value={pageSize} onChange={(size) => { setPageSize(size); setPage(1); onChange?.(); }} /></span>
       </div>
       {/* Plain numbers with the current page in a filled circle and bare arrows, as in the class design system. A phone shows the
           current page ±1 so 36 px items and both arrows fit 375 px; the rare wider case (7 pages) wraps instead of being clipped. */}
@@ -219,8 +239,7 @@ export function DataTable<T>({ rows: sorted, columns, rowKey, actions, emptyTitl
             <span className={cx(pageDot, number === current ? "bg-primary-500 text-white" : "text-ink-2 group-hover:bg-primary-50 group-hover:text-ink")}>{number}</span></button>)}
         <button type="button" data-testid="btn-page-next" aria-label={t("Next page")} disabled={current === pageCount} onClick={() => goTo(current + 1)} className={cx(pageItem, "text-ink disabled:opacity-40")}><span className={cx(pageDot, "group-enabled:group-hover:bg-primary-50")}><ChevronRight aria-hidden="true" className="size-4" /></span></button>
       </nav>
-    </footer>}
-  </section>;
+    </footer>;
 }
 
 /** Phone layout of DataTable: the first column heads the card beside its checkbox and ⋮, the other columns follow as label and value. */
