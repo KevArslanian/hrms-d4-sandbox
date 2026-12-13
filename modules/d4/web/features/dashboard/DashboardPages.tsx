@@ -18,6 +18,7 @@ import { dailyEntriesOf, type DailyCompilation } from "../../../kpi/daily";
 import { HIGH_ABOVE, performanceBand, scaleMaxOf, scoreText, UNDER_BELOW } from "../../../kpi/scale";
 import { averageScores, BANDS, COMPETENCY_ORDER, competencySlices, dashboardAlerts, defaultPeriod, employeeHistory, gapRanking, matchesDashboardFilters, needsWithoutTrainingOf, openNeedCount, performanceSlices, profilePeriod, reviewCounts, trainingsInProgress, validScorecard, withoutKpiRole, type AlertTarget, type DashboardAlert, type Slice } from "./summary";
 import { SummaryTiles, type SummaryRow } from "./SummaryTiles";
+import { D3FeedbackCard } from "./D3FeedbackCard";
 import { DevelopmentFormModal } from "../development/DevelopmentModals";
 import { FinalizeDailyModal } from "../kpi/FinalizeDailyModal";
 import { useLanguage } from "../../i18n/LanguageProvider";
@@ -443,6 +444,7 @@ export function EmployeeProfilePage({ employeeId, initialPeriod = "", own = fals
           </li>;
         })}</ul> : <p className="text-sm text-ink-3">{t("Belum ada development requirement.")}</p>}
       </Card>
+      <D3FeedbackCard snapshot={snapshot} employeeId={employee.id} self={self} />
       <Card title={t("Employee history")} testId="employee-history" className="xl:col-span-2">
         <Timeline empty={t("Belum ada riwayat penilaian, development, atau training untuk pegawai ini.")} entries={employeeHistory(snapshot, employee.id, t)} />
         <p className="mt-4 text-xs leading-5 text-ink-3">{t("Gabungan riwayat Competency Gap, Performance Review, Development Requirement, dan Training, terbaru di atas. Riwayat posisi hanya dari penilaian perubahan posisi; aplikasi ini tidak menyimpan riwayat jabatan.")}</p>

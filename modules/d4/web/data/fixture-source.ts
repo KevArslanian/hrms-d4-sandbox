@@ -7,7 +7,7 @@ import { performanceFixtureRecords } from "../../performance/fixtures";
 import { validatePerformanceInput } from "../../performance/validation";
 import { d4ReferenceFixture } from "../../shared/fixtures";
 import { assertDailyDate, assertDailyNotFilled, assertEffectiveDate, assertGapAssessed, assertNeedOpen, assertNoDuplicateTraining, assertNoOpenNeed, assertFinalizablePeriod, assertNotSelf, assertPeriodOpen, assertPeriodRevision, assertPicFilled, assertPicNotEmployee, assertTrainingChange, assertTrainingDate, assertTrainingHeld, assertTrainingResult, canFillDaily, closeGapBlockedReason, closeGapNotes, localMonth, localToday, nextDevelopmentRevision, openNeedSameObjective, openTrainingCount, planTrainingCompletion, retrainingNotes, trainingSyncRevision } from "../../shared/rules";
-import type { D4LiveSnapshot, KpiAssessment, KpiAssessmentLine, KpiDailyEntry } from "../../supabase/types";
+import type { D3Feedback, D4LiveSnapshot, KpiAssessment, KpiAssessmentLine, KpiDailyEntry } from "../../supabase/types";
 import { latestDevelopment, latestTraining } from "../../supabase/types";
 import { trainingFixtureVersions } from "../../training/fixtures";
 import type { TrainingFollowUp } from "../../training/types";
@@ -192,7 +192,24 @@ function initialSnapshot(): D4LiveSnapshot {
     }],
     developmentVersions: developmentFixtureVersions,
     trainingVersions: trainingFixtureVersions,
+    d3Feedback: feedbackFixture(alfa, dian, desty),
   };
+}
+
+/** D3 notes (d3_employee_feedback): a long one, a follow-up, an unbroken word, no writer name, and 11 for one employee (one page plus one). */
+function feedbackFixture(alfa: string, dian: string, desty: string): D3Feedback[] {
+  const note = (id: string, employeeId: string, date: string, type: string, category: string, title: string | null, text: string, extra: Partial<D3Feedback> = {}): D3Feedback => ({
+    id, employeeId, givenBy: "Mrs. Maya", date, type, category, title, text, followUp: null, targetDate: null, followUpStatus: "NEW", progressNote: null, createdAt: `${date}T08:00:00.000Z`, ...extra,
+  });
+  return [
+    note("FIX-D3-FB-001", alfa, "2026-12-02", "PERFORMANCE_NOTE", "OTHER", "Laporan bulanan tepat waktu", "Laporan keuangan November diserahkan dua hari sebelum tenggat dan tidak ada revisi dari Finance Manager."),
+    note("FIX-D3-FB-002", alfa, "2026-12-05", "IMPROVEMENT", "QUALITY", "Rekonsiliasi bank perlu dicek ulang sebelum diserahkan ke atasan, terutama transaksi antarbank dan biaya administrasi bulanan",
+      "Selisih rekonsiliasi bank ditemukan pada tiga transaksi antarbank. ".repeat(30).trim(),
+      { followUp: "Ikut pelatihan rekonsiliasi bank dan pakai daftar periksa sebelum menyerahkan laporan.", targetDate: "2026-12-31", followUpStatus: "IN_PROGRESS", progressNote: "Sudah mendaftar sesi pelatihan 18 Desember." }),
+    note("FIX-D3-FB-003", alfa, "2026-11-20", "APPRECIATION", "TEAMWORK", null, `Membantu tim pajak saat tutup buku: ${"terimakasihbanyak".repeat(18)}`, { givenBy: null, followUpStatus: "COMPLETED" }),
+    note("FIX-D3-FB-004", dian, "2026-12-01", "APPRECIATION", "SERVICE", "Respons cepat", "Pertanyaan vendor dijawab di hari yang sama selama satu bulan penuh.", { followUpStatus: "READ" }),
+    ...Array.from({ length: 11 }, (_, i) => note(`FIX-D3-FB-1${String(i).padStart(2, "0")}`, desty, `2026-11-${String(i + 1).padStart(2, "0")}`, "PERFORMANCE_NOTE", "DISCIPLINE", `Catatan harian ${i + 1}`, `Hadir tepat waktu pada hari ke-${i + 1}.`)),
+  ];
 }
 
 /** What RLS returns to an employee: only their own records, so detail URLs of others show NotFound. */
@@ -200,8 +217,14 @@ function ownRecords(snapshot: D4LiveSnapshot): D4LiveSnapshot {
   const own = <T extends { employeeId: string }>(items: readonly T[]) => items.filter((item) => item.employeeId === snapshot.actorEmployeeId);
   return {
     ...snapshot, performance: own(snapshot.performance), kpiAssessments: own(snapshot.kpiAssessments ?? []), kpiDaily: own(snapshot.kpiDaily ?? []), competency: own(snapshot.competency),
-    developmentVersions: own(snapshot.developmentVersions), trainingVersions: own(snapshot.trainingVersions),
+    developmentVersions: own(snapshot.developmentVersions), trainingVersions: own(snapshot.trainingVersions), d3Feedback: own(snapshot.d3Feedback ?? []),
   };
+}
+
+/** What D3's RLS returns for its notes: HR all, an employee their own (ownRecords), a manager only direct reports (none in the fixture), Management none. */
+function asD3Allows(snapshot: D4LiveSnapshot): D4LiveSnapshot {
+  if (snapshot.role === "EMPLOYEE") return ownRecords(snapshot);
+  return snapshot.role === "HR" ? snapshot : { ...snapshot, d3Feedback: [] };
 }
 
 const now = () => new Date().toISOString();
@@ -223,7 +246,7 @@ export function createFixtureSource(): D4DataSource {
   };
   return {
     mode: "fixture",
-    async loadSnapshot() { await delay(); return state.role === "EMPLOYEE" ? ownRecords(state) : state; },
+    async loadSnapshot() { await delay(); return asD3Allows(state); },
     async loadKpiCatalog() { return seedCatalogSet(state.reference.positions); },
     async createEvaluation({ revisionOf, ...draft }) {
       assertWriter();
