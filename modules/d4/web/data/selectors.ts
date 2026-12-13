@@ -126,6 +126,11 @@ export const latestEvaluation = (snapshot: Snapshot, employeeId: string) => eval
 export function scorecardsOf(snapshot: Snapshot, employeeId: string): KpiAssessment[] {
   return [...(indexOf(snapshot).scorecards.get(employeeId) ?? [])];
 }
+/** Version row of a detail page; legacy evaluations show it too (revision list 29 Nov 2026, 2.6). */
+export function versionText<T extends { id: string; employeeId: string; period: string; createdAt: string }>(records: readonly T[], record: T, t: Translate = plainText) {
+  const n = revisionNumber(records, record);
+  return n > 1 ? t("Revision {n}", { n }) : t("First review");
+}
 /** " · Revision n" for the second and later record of the same period; empty for the first. */
 export function revisionTag<T extends { id: string; employeeId: string; period: string; createdAt: string }>(records: readonly T[], record: T, t: Translate = plainText) {
   const n = revisionNumber(records, record);

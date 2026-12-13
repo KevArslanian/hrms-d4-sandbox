@@ -3,7 +3,7 @@ import type { CompetencyAssessment } from "@/modules/d4/competency/types";
 import type { DevelopmentNeedVersion } from "@/modules/d4/development/types";
 import { assertDevelopmentChange, assertTrainingResult, passedTrainingCount, assertGapAssessed, assertNotFutureDate, assertEvaluationInPeriod, assertTrainingDate, assertEffectiveDate, assertTrainingHeld, assertPicNotEmployee, assertNoDuplicateTraining, nextDevelopmentRevision, openTrainingCount, isTrainingRollback, localMonth, localToday, reassessmentOf, retrainedAt, revisionNumber } from "@/modules/d4/shared/rules";
 import type { EmployeeReference } from "@/modules/d4/shared/types";
-import { assessableEmployees, inTrainingOrPositionChange, canWrite, currentCompetencyStatus, currentGap, latestCurrentPositionAssessment, objectiveFromFinding, objectiveWithMethod, revisionChanges, revisionTag, visibleEmployees, type Snapshot } from "@/modules/d4/web/data/selectors";
+import { assessableEmployees, inTrainingOrPositionChange, canWrite, currentCompetencyStatus, currentGap, latestCurrentPositionAssessment, objectiveFromFinding, objectiveWithMethod, revisionChanges, revisionTag, versionText, visibleEmployees, type Snapshot } from "@/modules/d4/web/data/selectors";
 import type { TrainingStatus } from "@/modules/d4/training/types";
 
 const ALFA = "d4000000-0000-4000-8000-000000000009";
@@ -42,6 +42,10 @@ describe("revision numbering", () => {
   it("counts only the same employee and period", () => {
     expect(records.map((item) => revisionNumber(records, item))).toEqual([1, 2, 1]);
     expect(records.map((item) => revisionTag(records, item))).toEqual(["", " · Revision 2", ""]);
+  });
+  // Revision list 29 Nov 2026, 2.6: the legacy evaluation detail shows the same Version row as a Performance Review.
+  it("names the Version row of any detail page, legacy evaluations included", () => {
+    expect(records.map((item) => versionText(records, item))).toEqual(["First review", "Revision 2", "First review"]);
   });
 });
 
