@@ -9,7 +9,7 @@ import type { PerformanceEvaluation } from "../../../performance/types";
 import type { EmployeeReference } from "../../../shared/types";
 import type { KpiAssessment } from "../../../supabase/types";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
-import { orgFilters, periodOptions, byProgress, byRecent, canFinalize, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatGap, formatPeriod, formatScorecard, includesText, lastSavedBy, latestScorecard, listScore, pendingCompilation, positionOf, revisionTag, scorecardsOf, thisMonth, visibleEmployees } from "../../data/selectors";
+import { orgFilters, periodOptions, byProgress, byRecent, canFinalize, departmentOf, describeSource, developmentNeeds, employeeById, employeeMeta, employeeSearchText, evaluationsOf, formatDate, formatDateTime, formatGap, formatPeriod, formatScorecard, includesText, lastSavedBy, latestScorecard, listScore, pendingCompilation, positionOf, revisionTag, scorecardsOf, thisMonth, visibleEmployees } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { CellText, DataTable, PersonCell } from "../../ui/DataTable";
 import { FilterBar, PeriodFilter, SearchInput, SelectFilter, SortFilter } from "../../ui/forms";
@@ -146,7 +146,7 @@ export function PerformanceDetailPage({ id }: { id: string }) {
   const needs = developmentNeeds(snapshot).filter((item) => item.sourceType === "performance_context" && item.sourceRef === evaluation.id);
 
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Performance Review"), href: "/performance" }, { label: t("Legacy Evaluation") }]} backHref={`/performance/history/${employee.id}`}
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Performance Review"), href: "/performance" }, { label: t("History"), href: `/performance/history/${employee.id}` }, { label: t("Legacy Evaluation") }]}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), t("Period {period}", { period: formatPeriod(evaluation.period, language) })]}
       status={evaluationStatus(evaluation)}
       actions={<>
@@ -167,7 +167,7 @@ export function PerformanceDetailPage({ id }: { id: string }) {
       <div className="space-y-6">
         <Card title={t("Reference")} testId="evidence">
           <p className="text-sm text-ink-2 [overflow-wrap:anywhere]">{evaluation.evidenceReference || t("Belum ada reference.")}</p>
-          <p className="mt-1 text-xs text-ink-3">{t("Recorded by {actor} · {date}", { actor: evaluation.actor, date: formatDate(evaluation.createdAt, language) })}</p>
+          <p className="mt-1 text-xs text-ink-3">{t("Recorded by {actor} · {date}", { actor: evaluation.actor, date: formatDateTime(evaluation.createdAt, language) })}</p>
         </Card>
         {needs.length > 0 && <Card title={t("Related records")} testId="related-records">
           <div className="flex flex-col items-start gap-2">
@@ -191,7 +191,7 @@ export function PerformanceHistoryPage({ employeeId }: { employeeId: string }) {
   const title = positionOf(snapshot, employee)?.title;
   const linkedNeeds = developmentNeeds(snapshot).filter((need) => need.employeeId === employee.id && need.sourceType === "performance_context");
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Performance Review"), href: "/performance" }, { label: t("History") }]} backHref="/performance"
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Performance Review"), href: "/performance" }, { label: t("History") }]}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), scorecards.length === 1 ? t("{count} saved review", { count: scorecards.length }) : t("{count} saved reviews", { count: scorecards.length })]}
  />
     {title && catalogSet && !(catalog && roleForPosition(catalog, employee.positionId)) && <Notice tone="warning">{noKpiText(catalog?.version, t)}</Notice>}

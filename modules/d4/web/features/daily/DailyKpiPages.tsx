@@ -429,7 +429,7 @@ export function DailyKpiEmployeePage({ employeeId }: { employeeId: string }) {
   if (!employee || !visibleEmployees(snapshot).some((item) => item.id === employeeId)) return <NotFound what={t("Employee")} backHref="/daily-kpi" backLabel={t("Back to Daily KPI")} />;
   const entries = dailyEntriesOf(snapshot.kpiDaily ?? [], employeeId, period).reverse();
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Daily KPI"), href: "/daily-kpi" }, { label: t("Entries") }]} backHref="/daily-kpi"
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Daily KPI"), href: "/daily-kpi" }, { label: t("Entries") }]}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), t("Period {period}", { period: formatPeriod(period, language) })]}
       actions={<ButtonLink href={`/daily-kpi/${employeeId}/history`} icon={<History className="size-4" />} testId="view-history">{t("View History")}</ButtonLink>} />
     {!snapshot.kpiDaily ? <Notice tone="warning">{t(NOT_READY)}</Notice> : <Card title={t("Daily entries")} testId="daily-entries"
@@ -450,7 +450,7 @@ export function DailyKpiHistoryPage({ employeeId }: { employeeId: string }) {
   if (!employee || !visibleEmployees(snapshot).some((item) => item.id === employeeId)) return <NotFound what={t("Employee")} backHref="/daily-kpi" backLabel={t("Back to Daily KPI")} />;
   const items = dailyHistoryOf(snapshot.kpiDaily ?? [], employeeId, period);
   return <>
-    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Daily KPI"), href: "/daily-kpi" }, { label: t("History") }]} backHref={`/daily-kpi/${employeeId}`}
+    <DetailHeader crumbs={[{ label: "HRMS" }, { label: t("Daily KPI"), href: "/daily-kpi" }, { label: t("Entries"), href: `/daily-kpi/${employeeId}` }, { label: t("History") }]}
       name={employee.fullName} meta={[...employeeMeta(snapshot, employee, t), t("Period {period}", { period: formatPeriod(period, language) })]} />
     {!snapshot.kpiDaily ? <Notice tone="warning">{t(NOT_READY)}</Notice> : <Card title={t("Daily KPI history")} testId="daily-history"
       actions={<div className="w-48"><PeriodFilter testId="daily-period" value={period} onChange={(value) => setPeriod(value || periods[0])} emptyOption={false} options={periods.map((item) => ({ value: item, label: formatPeriod(item, language) }))} /></div>}>
